@@ -1,0 +1,792 @@
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -10930,4 +10930,20 @@
+ <translation id="7569086281598831900">Abrir novas guias ao lado da guia atual</translation>
+ <translation id="1011077088225102127">Sempre abrir <ph name="SITE"/> neste espaço</translation>
+ <translation id="4906716008163797761">Parar de abrir <ph name="SITE"/> sempre neste espaço</translation>
++<translation id="903094364995076976">Clique em um atalho para trocá-lo, ou apague-o para desativá-lo</translation>
++<translation id="2279051792571591988">Restaurar padrões</translation>
++<translation id="27359090552011655">Apagar atalho</translation>
++<translation id="5210365745912300556">Fechar guia</translation>
++<translation id="7998918019931843664">Reabrir guia fechada</translation>
++<translation id="2291643155573394834">Próxima guia</translation>
++<translation id="7748528009589593815">Guia anterior</translation>
++<translation id="4472238866074455951">Próximo espaço</translation>
++<translation id="5020679335735860114">Espaço anterior</translation>
++<translation id="5670941165073711888">Recolher ou expandir a barra lateral</translation>
++<translation id="8544399613213499119">Ir para a barra de endereço</translation>
++<translation id="3520607907652684566">Copiar endereço da página</translation>
++<translation id="1829244130665387512">Localizar na página</translation>
++<translation id="3254409185687681395">Adicionar página aos favoritos</translation>
++<translation id="4471385409549756595">Nova janela privada</translation>
++<translation id="8151185429379586178">Ferramentas do desenvolvedor</translation>
+ </translationbundle>
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -39,4 +39,73 @@
+   <message name="IDS_SORA_TAB_CXMENU_UNROUTE_SITE" desc="Label of the tab context menu item that stops new tabs on the tab's site from always opening in the tab's workspace (space).">
+     Stop always opening <ph name="SITE">$1<ex>example.com</ex></ph> in this space
+   </message>
++  <message name="IDS_SORA_SETTINGS_SHORTCUTS_TITLE" desc="Title of the appearance setting that lists the keyboard shortcuts the user can change.">
++    Keyboard shortcuts
++  </message>
++  <message name="IDS_SORA_SETTINGS_SHORTCUTS_DESCRIPTION" desc="Description under the keyboard shortcuts setting title.">
++    Click a shortcut to change it, or clear it to turn it off
++  </message>
++  <message name="IDS_SORA_SETTINGS_SHORTCUTS_RESET" desc="Button that puts back all the default keyboard shortcuts.">
++    Restore defaults
++  </message>
++  <message name="IDS_SORA_SETTINGS_SHORTCUTS_EDIT" desc="Accessible name of the button that edits a keyboard shortcut.">
++    Edit shortcut
++  </message>
++  <message name="IDS_SORA_SETTINGS_SHORTCUTS_CLEAR" desc="Accessible name of the button that clears a keyboard shortcut.">
++    Clear shortcut
++  </message>
++  <message name="IDS_SORA_SHORTCUT_NEW_TAB" desc="Keyboard shortcut list: open a new tab.">
++    New tab
++  </message>
++  <message name="IDS_SORA_SHORTCUT_CLOSE_TAB" desc="Keyboard shortcut list: close the tab.">
++    Close tab
++  </message>
++  <message name="IDS_SORA_SHORTCUT_RESTORE_TAB" desc="Keyboard shortcut list: reopen the last closed tab.">
++    Reopen closed tab
++  </message>
++  <message name="IDS_SORA_SHORTCUT_NEXT_TAB" desc="Keyboard shortcut list: go to the next tab.">
++    Next tab
++  </message>
++  <message name="IDS_SORA_SHORTCUT_PREVIOUS_TAB" desc="Keyboard shortcut list: go to the previous tab.">
++    Previous tab
++  </message>
++  <message name="IDS_SORA_SHORTCUT_NEXT_SPACE" desc="Keyboard shortcut list: go to the next workspace (space).">
++    Next space
++  </message>
++  <message name="IDS_SORA_SHORTCUT_PREVIOUS_SPACE" desc="Keyboard shortcut list: go to the previous workspace (space).">
++    Previous space
++  </message>
++  <message name="IDS_SORA_SHORTCUT_TOGGLE_SIDEBAR" desc="Keyboard shortcut list: collapse or expand the sidebar with the tabs.">
++    Collapse or expand the sidebar
++  </message>
++  <message name="IDS_SORA_SHORTCUT_FOCUS_LOCATION" desc="Keyboard shortcut list: go to the address bar.">
++    Go to the address bar
++  </message>
++  <message name="IDS_SORA_SHORTCUT_COPY_URL" desc="Keyboard shortcut list: copy the page's address.">
++    Copy page address
++  </message>
++  <message name="IDS_SORA_SHORTCUT_RELOAD" desc="Keyboard shortcut list: reload the page.">
++    Reload
++  </message>
++  <message name="IDS_SORA_SHORTCUT_FIND" desc="Keyboard shortcut list: find in the page.">
++    Find in page
++  </message>
++  <message name="IDS_SORA_SHORTCUT_BOOKMARK" desc="Keyboard shortcut list: bookmark the page.">
++    Bookmark this page
++  </message>
++  <message name="IDS_SORA_SHORTCUT_HISTORY" desc="Keyboard shortcut list: open the history.">
++    History
++  </message>
++  <message name="IDS_SORA_SHORTCUT_DOWNLOADS" desc="Keyboard shortcut list: open the downloads.">
++    Downloads
++  </message>
++  <message name="IDS_SORA_SHORTCUT_NEW_WINDOW" desc="Keyboard shortcut list: open a new window.">
++    New window
++  </message>
++  <message name="IDS_SORA_SHORTCUT_NEW_INCOGNITO_WINDOW" desc="Keyboard shortcut list: open a new private (incognito) window.">
++    New private window
++  </message>
++  <message name="IDS_SORA_SHORTCUT_DEV_TOOLS" desc="Keyboard shortcut list: open the developer tools.">
++    Developer tools
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/resources/settings/BUILD.gn b/chrome/browser/resources/settings/BUILD.gn
+--- a/chrome/browser/resources/settings/BUILD.gn
++++ b/chrome/browser/resources/settings/BUILD.gn
+@@ -204,6 +204,8 @@
+     "appearance_page/appearance_page_index.ts",
+     "appearance_page/home_url_input.html.ts",
+     "appearance_page/home_url_input.ts",
++    "appearance_page/sora_shortcuts.html.ts",
++    "appearance_page/sora_shortcuts.ts",
+     "autofill_page/account_card.html.ts",
+     "autofill_page/account_card.ts",
+     "autofill_page/autofill_ai_add_or_edit_dialog.html.ts",
+@@ -590,6 +592,7 @@
+     "appearance_page/appearance_page.css",
+     "appearance_page/appearance_page_index.css",
+     "appearance_page/home_url_input.css",
++    "appearance_page/sora_shortcuts.css",
+     "autofill_page/account_card.css",
+     "autofill_page/autofill_ai_add_or_edit_dialog.css",
+     "autofill_page/autofill_ai_entries_list.css",
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+@@ -228,6 +228,8 @@
+         label="$i18n{soraNewTabNextToActive}">
+     </settings-toggle-button>
+ 
++    <settings-sora-shortcuts class="hr"></settings-sora-shortcuts>
++
+     ${this.showCtrlTabMru_ ? html`
+       <settings-toggle-button class="hr" id="ctrlTabMru"
+           pref-key="browser.ctrl_tab_mru" label="$i18n{ctrlTabMru}">
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
+@@ -11,6 +11,7 @@
+ import '../controls/settings_toggle_button.js';
+ import '../settings_page/settings_section.js';
+ import './home_url_input.js';
++import './sora_shortcuts.js';
+ import '../controls/settings_dropdown_menu.js';
+ 
+ import {PrefService} from '/shared/settings/prefs2/pref_service.js';
+diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
+--- a/chrome/browser/ui/BUILD.gn
++++ b/chrome/browser/ui/BUILD.gn
+@@ -1043,6 +1043,7 @@
+   public = [ "browser_ui_prefs.h" ]
+   sources = [ "browser_ui_prefs.cc" ]
+   deps = [
++    ":sora_keyboard_shortcuts",
+     "//chrome/browser/profiles:profile",
+     "//chrome/browser/ui:ui_features",
+     "//chrome/browser/upgrade_detector",
+@@ -1102,6 +1103,23 @@
+       "//ui/base",
+     ]
+   }
++}
++
++source_set("sora_keyboard_shortcuts") {
++  sources = [
++    "sora_keyboard_shortcuts.cc",
++    "sora_keyboard_shortcuts.h",
++  ]
++  public_deps = [ "//base" ]
++  deps = [
++    ":accelerator_table",
++    "//chrome/app:command_ids",
++    "//chrome/app:generated_resources",
++    "//chrome/browser/ui/actions:command_id_to_action_id",
++    "//components/pref_registry",
++    "//components/prefs",
++    "//ui/base",
++  ]
+ }
+ 
+ source_set("accelerator_table") {
+diff --git a/chrome/browser/ui/browser_ui_prefs.cc b/chrome/browser/ui/browser_ui_prefs.cc
+--- a/chrome/browser/ui/browser_ui_prefs.cc
++++ b/chrome/browser/ui/browser_ui_prefs.cc
+@@ -11,6 +11,7 @@
+ #include "build/branding_buildflags.h"
+ #include "build/build_config.h"
+ #include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/ui/sora_keyboard_shortcuts.h"
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/browser/upgrade_detector/upgrade_detector.h"
+ #include "chrome/common/buildflags.h"
+@@ -122,6 +123,8 @@
+   registry->RegisterIntegerPref(prefs::kSessionRestoreInfoBarTimesShown, 0);
+ #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+ 
++  sora::RegisterKeyboardShortcutsPref(registry);
++
+   registry->RegisterBooleanPref(prefs::kHomePageIsNewTabPage, true,
+                                 pref_registration_flags);
+   registry->RegisterBooleanPref(prefs::kShowHomeButton, false,
+diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
+--- a/chrome/browser/ui/views/frame/BUILD.gn
++++ b/chrome/browser/ui/views/frame/BUILD.gn
+@@ -774,6 +774,7 @@
+     "//chrome/browser:browser_public_dependencies",
+   ]
+   deps = [
++    "//chrome/browser/ui:sora_keyboard_shortcuts",
+     ":app_menu_button",
+     ":browser_frame_view",
+     ":browser_native_widget",
+diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
+--- a/chrome/browser/ui/views/frame/browser_view.cc
++++ b/chrome/browser/ui/views/frame/browser_view.cc
+@@ -120,6 +120,7 @@
+ #include "chrome/browser/ui/side_panel/side_panel_enums.h"
+ #include "chrome/browser/ui/side_panel/side_panel_registry.h"
+ #include "chrome/browser/ui/side_panel/side_panel_ui.h"
++#include "chrome/browser/ui/sora_keyboard_shortcuts.h"
+ #include "chrome/browser/ui/tabs/alert/tab_alert_controller.h"
+ #include "chrome/browser/ui/tabs/features.h"
+ #include "chrome/browser/ui/tabs/organizer/organizer_panel_controller.h"
+@@ -1056,6 +1057,17 @@
+ #endif
+ 
+   registrar_.Init(GetProfile()->GetPrefs());
++  registrar_.Add(sora::kKeyboardShortcuts,
++                 base::BindRepeating(
++                     [](BrowserView* view) {
++                       if (views::FocusManager* const focus_manager =
++                               view->GetFocusManager()) {
++                         focus_manager->UnregisterAccelerators(view);
++                         view->accelerator_table_.clear();
++                         view->LoadAccelerators();
++                       }
++                     },
++                     base::Unretained(this)));
+   registrar_.Add(
+       prefs::kFullscreenAllowed,
+       base::BindRepeating(&BrowserView::UpdateFullscreenAllowedFromPolicy,
+@@ -5692,7 +5704,8 @@
+       browser_->GetProfile()->IsOffTheRecord() &&
+       browser_->GetProfile()->GetOTRProfileID().IsCaptivePortal();
+ #endif
+-  const std::vector<AcceleratorMapping> accelerator_list(GetAcceleratorList());
++  std::vector<AcceleratorMapping> accelerator_list(GetAcceleratorList());
++  sora::ApplyCustomShortcuts(*GetProfile()->GetPrefs(), accelerator_list);
+   for (const auto& entry : accelerator_list) {
+     // In app mode, only allow accelerators of allowlisted commands to pass
+     // through.
+diff --git a/chrome/browser/ui/webui/settings/BUILD.gn b/chrome/browser/ui/webui/settings/BUILD.gn
+--- a/chrome/browser/ui/webui/settings/BUILD.gn
++++ b/chrome/browser/ui/webui/settings/BUILD.gn
+@@ -18,6 +18,7 @@
+     "custom_home_pages_table_model.h",
+     "device_tab_visibility_handler.h",
+     "dictation_handler.h",
++    "sora_shortcuts_handler.h",
+     "downloads_handler.h",
+     "font_handler.h",
+     "glic_handler.h",
+@@ -151,6 +152,7 @@
+     "custom_home_pages_table_model.cc",
+     "device_tab_visibility_handler.cc",
+     "dictation_handler.cc",
++    "sora_shortcuts_handler.cc",
+     "downloads_handler.cc",
+     "font_handler.cc",
+     "glic_handler.cc",
+@@ -263,6 +265,7 @@
+     "//chrome/browser/sync",
+     "//chrome/browser/themes",
+     "//chrome/browser/ui:browser_commands",
++    "//chrome/browser/ui:sora_keyboard_shortcuts",
+     "//chrome/browser/ui:browser_tabrestore",
+     "//chrome/browser/ui:browser_window_header",
+     "//chrome/browser/ui:chrome_pages",
+diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -620,6 +620,11 @@
+        IDS_SETTINGS_SHOW_TAB_GROUPS_IN_BOOKMARKS_BAR},
+       {"autoPinNewTabGroups", IDS_SETTINGS_AUTO_PIN_NEW_TAB_GROUPS},
+       {"soraNewTabNextToActive", IDS_SORA_SETTINGS_NEW_TAB_NEXT_TO_ACTIVE},
++      {"soraShortcutsTitle", IDS_SORA_SETTINGS_SHORTCUTS_TITLE},
++      {"soraShortcutsDescription", IDS_SORA_SETTINGS_SHORTCUTS_DESCRIPTION},
++      {"soraShortcutsReset", IDS_SORA_SETTINGS_SHORTCUTS_RESET},
++      {"soraShortcutsEdit", IDS_SORA_SETTINGS_SHORTCUTS_EDIT},
++      {"soraShortcutsClear", IDS_SORA_SETTINGS_SHORTCUTS_CLEAR},
+       {"hoverCardTitle", IDS_SETTINGS_HOVER_CARD_TITLE},
+       {"showHoverCardImages", IDS_SETTINGS_SHOW_HOVER_CARD_IMAGES},
+       {"showHoverCardMemoryUsage", IDS_SETTINGS_SHOW_HOVER_CARD_MEMORY_USAGE},
+diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui/webui/settings/settings_ui.cc
+--- a/chrome/browser/ui/webui/settings/settings_ui.cc
++++ b/chrome/browser/ui/webui/settings/settings_ui.cc
+@@ -95,6 +95,7 @@
+ #include "chrome/browser/ui/webui/settings/settings_telemetry_handler.h"
+ #include "chrome/browser/ui/webui/settings/shared_settings_localized_strings_provider.h"
+ #include "chrome/browser/ui/webui/settings/site_settings_handler.h"
++#include "chrome/browser/ui/webui/settings/sora_shortcuts_handler.h"
+ #include "chrome/browser/ui/webui/theme_source.h"
+ #include "chrome/browser/universal_optout/universal_optout_service_factory.h"
+ #include "chrome/common/channel_info.h"
+@@ -265,6 +266,7 @@
+         std::make_unique<DeviceTabVisibilityHandler>(profile));
+   }
+   AddSettingsPageUIHandler(std::make_unique<DictationHandler>());
++  AddSettingsPageUIHandler(std::make_unique<SoraShortcutsHandler>());
+   AddSettingsPageUIHandler(std::make_unique<DownloadsHandler>(profile));
+   AddSettingsPageUIHandler(std::make_unique<ExtensionControlHandler>());
+   AddSettingsPageUIHandler(std::make_unique<FontHandler>(profile));
+diff --git a/chrome/browser/ui/sora_keyboard_shortcuts.cc b/chrome/browser/ui/sora_keyboard_shortcuts.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/sora_keyboard_shortcuts.cc
+@@ -0,0 +1,107 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/sora_keyboard_shortcuts.h"
++
++#include <algorithm>
++
++#include "base/strings/string_number_conversions.h"
++#include "base/values.h"
++#include "chrome/app/chrome_command_ids.h"
++#include "chrome/browser/ui/accelerator_table.h"
++#include "chrome/browser/ui/actions/command_id_to_action_id.h"
++#include "chrome/grit/generated_resources.h"
++#include "components/pref_registry/pref_registry_syncable.h"
++#include "components/prefs/pref_service.h"
++#include "ui/base/accelerators/accelerator.h"
++#include "ui/base/accelerators/command.h"
++
++namespace sora {
++
++namespace {
++
++constexpr CustomizableCommand kCommands[] = {
++    {IDC_NEW_TAB, IDS_SORA_SHORTCUT_NEW_TAB},
++    {IDC_CLOSE_TAB, IDS_SORA_SHORTCUT_CLOSE_TAB},
++    {IDC_RESTORE_TAB, IDS_SORA_SHORTCUT_RESTORE_TAB},
++    {IDC_SELECT_NEXT_TAB, IDS_SORA_SHORTCUT_NEXT_TAB},
++    {IDC_SELECT_PREVIOUS_TAB, IDS_SORA_SHORTCUT_PREVIOUS_TAB},
++    {IDC_FOCUS_NEXT_TAB_GROUP, IDS_SORA_SHORTCUT_NEXT_SPACE},
++    {IDC_FOCUS_PREV_TAB_GROUP, IDS_SORA_SHORTCUT_PREVIOUS_SPACE},
++    {IDC_TOGGLE_VERTICAL_TABS_COLLAPSE, IDS_SORA_SHORTCUT_TOGGLE_SIDEBAR},
++    {IDC_FOCUS_LOCATION, IDS_SORA_SHORTCUT_FOCUS_LOCATION},
++    {IDC_COPY_URL, IDS_SORA_SHORTCUT_COPY_URL},
++    {IDC_RELOAD, IDS_SORA_SHORTCUT_RELOAD},
++    {IDC_FIND, IDS_SORA_SHORTCUT_FIND},
++    {IDC_BOOKMARK_THIS_TAB, IDS_SORA_SHORTCUT_BOOKMARK},
++    {IDC_SHOW_HISTORY, IDS_SORA_SHORTCUT_HISTORY},
++    {IDC_SHOW_DOWNLOADS, IDS_SORA_SHORTCUT_DOWNLOADS},
++    {IDC_NEW_WINDOW, IDS_SORA_SHORTCUT_NEW_WINDOW},
++    {IDC_NEW_INCOGNITO_WINDOW, IDS_SORA_SHORTCUT_NEW_INCOGNITO_WINDOW},
++    {IDC_DEV_TOOLS, IDS_SORA_SHORTCUT_DEV_TOOLS},
++};
++
++bool IsCustomizable(int command_id) {
++  return std::ranges::any_of(kCommands, [command_id](const auto& command) {
++    return command.command_id == command_id;
++  });
++}
++
++}  // namespace
++
++base::span<const CustomizableCommand> GetCustomizableCommands() {
++  return kCommands;
++}
++
++void RegisterKeyboardShortcutsPref(user_prefs::PrefRegistrySyncable* registry) {
++  registry->RegisterDictionaryPref(kKeyboardShortcuts);
++}
++
++void ApplyCustomShortcuts(const PrefService& prefs,
++                          std::vector<AcceleratorMapping>& accelerators) {
++  for (const auto [key, value] : prefs.GetDict(kKeyboardShortcuts)) {
++    int command_id = 0;
++    if (!base::StringToInt(key, &command_id) || !IsCustomizable(command_id) ||
++        !value.is_string()) {
++      continue;
++    }
++    std::erase_if(accelerators, [command_id](const AcceleratorMapping& entry) {
++      return entry.command_id == command_id;
++    });
++    if (value.GetString().empty()) {
++      continue;
++    }
++    const ui::Accelerator accelerator =
++        ui::Command::StringToAccelerator(value.GetString());
++    if (accelerator.IsEmpty()) {
++      continue;
++    }
++    std::erase_if(accelerators,
++                  [&accelerator](const AcceleratorMapping& entry) {
++                    return entry.keycode == accelerator.key_code() &&
++                           entry.modifiers == accelerator.modifiers();
++                  });
++    accelerators.push_back({accelerator.key_code(), accelerator.modifiers(),
++                            command_id,
++                            chrome::GetActionIdForCommandId(command_id)});
++  }
++}
++
++std::string GetCurrentShortcut(const PrefService& prefs, int command_id) {
++  std::vector<AcceleratorMapping> accelerators = GetAcceleratorList();
++  ApplyCustomShortcuts(prefs, accelerators);
++  for (const AcceleratorMapping& entry : accelerators) {
++    if (entry.command_id != command_id) {
++      continue;
++    }
++    std::string shortcut = ui::Command::AcceleratorToString(
++        ui::Accelerator(entry.keycode, entry.modifiers));
++    if (!shortcut.empty()) {
++      return shortcut;
++    }
++  }
++  return std::string();
++}
++
++}  // namespace sora
+diff --git a/chrome/browser/ui/sora_keyboard_shortcuts.h b/chrome/browser/ui/sora_keyboard_shortcuts.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/sora_keyboard_shortcuts.h
+@@ -0,0 +1,40 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_SORA_KEYBOARD_SHORTCUTS_H_
++#define CHROME_BROWSER_UI_SORA_KEYBOARD_SHORTCUTS_H_
++
++#include <string>
++#include <vector>
++
++#include "base/containers/span.h"
++
++struct AcceleratorMapping;
++class PrefService;
++
++namespace user_prefs {
++class PrefRegistrySyncable;
++}
++
++namespace sora {
++
++inline constexpr char kKeyboardShortcuts[] = "sora.keyboard_shortcuts";
++
++struct CustomizableCommand {
++  int command_id;
++  int label_id;
++};
++
++base::span<const CustomizableCommand> GetCustomizableCommands();
++
++void RegisterKeyboardShortcutsPref(user_prefs::PrefRegistrySyncable* registry);
++
++void ApplyCustomShortcuts(const PrefService& prefs,
++                          std::vector<AcceleratorMapping>& accelerators);
++
++std::string GetCurrentShortcut(const PrefService& prefs, int command_id);
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_UI_SORA_KEYBOARD_SHORTCUTS_H_
+diff --git a/chrome/browser/ui/webui/settings/sora_shortcuts_handler.cc b/chrome/browser/ui/webui/settings/sora_shortcuts_handler.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/webui/settings/sora_shortcuts_handler.cc
+@@ -0,0 +1,113 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/webui/settings/sora_shortcuts_handler.h"
++
++#include <string>
++#include <vector>
++
++#include "base/functional/bind.h"
++#include "base/strings/string_number_conversions.h"
++#include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/ui/sora_keyboard_shortcuts.h"
++#include "components/prefs/pref_service.h"
++#include "components/prefs/scoped_user_pref_update.h"
++#include "content/public/browser/web_ui.h"
++#include "ui/base/accelerators/accelerator.h"
++#include "ui/base/accelerators/command.h"
++#include "ui/base/l10n/l10n_util.h"
++#include "ui/events/keycodes/keyboard_codes.h"
++
++namespace settings {
++
++namespace {
++
++bool IsValidShortcut(const ui::Accelerator& accelerator) {
++  if (accelerator.IsEmpty()) {
++    return false;
++  }
++  const ui::KeyboardCode key = accelerator.key_code();
++  return ui::Accelerator::MaskOutKeyEventFlags(accelerator.modifiers()) != 0 ||
++         (key >= ui::VKEY_F1 && key <= ui::VKEY_F24);
++}
++
++}  // namespace
++
++void SoraShortcutsHandler::RegisterMessages() {
++  web_ui()->RegisterMessageCallback(
++      "soraGetShortcuts",
++      base::BindRepeating(&SoraShortcutsHandler::HandleGetShortcuts,
++                          base::Unretained(this)));
++  web_ui()->RegisterMessageCallback(
++      "soraSetShortcut",
++      base::BindRepeating(&SoraShortcutsHandler::HandleSetShortcut,
++                          base::Unretained(this)));
++  web_ui()->RegisterMessageCallback(
++      "soraResetShortcuts",
++      base::BindRepeating(&SoraShortcutsHandler::HandleResetShortcuts,
++                          base::Unretained(this)));
++}
++
++base::ListValue SoraShortcutsHandler::GetShortcuts() {
++  const PrefService& prefs = *Profile::FromWebUI(web_ui())->GetPrefs();
++  base::ListValue list;
++  for (const sora::CustomizableCommand& command :
++       sora::GetCustomizableCommands()) {
++    list.Append(base::DictValue()
++                    .Set("commandId", command.command_id)
++                    .Set("label", l10n_util::GetStringUTF16(command.label_id))
++                    .Set("shortcut",
++                         sora::GetCurrentShortcut(prefs, command.command_id)));
++  }
++  return list;
++}
++
++void SoraShortcutsHandler::HandleGetShortcuts(const base::ListValue& args) {
++  CHECK_EQ(1U, args.size());
++  AllowJavascript();
++  ResolveJavascriptCallback(args[0], GetShortcuts());
++}
++
++void SoraShortcutsHandler::HandleSetShortcut(const base::ListValue& args) {
++  CHECK_EQ(3U, args.size());
++  AllowJavascript();
++  const std::optional<int> command_id = args[1].GetIfInt();
++  const std::string* const shortcut = args[2].GetIfString();
++  bool known = false;
++  for (const sora::CustomizableCommand& command :
++       sora::GetCustomizableCommands()) {
++    known |= command_id == command.command_id;
++  }
++
++  if (known && shortcut &&
++      (shortcut->empty() ||
++       IsValidShortcut(ui::Command::StringToAccelerator(*shortcut)))) {
++    PrefService* const prefs = Profile::FromWebUI(web_ui())->GetPrefs();
++    std::vector<int> conflicts;
++    if (!shortcut->empty()) {
++      for (const sora::CustomizableCommand& command :
++           sora::GetCustomizableCommands()) {
++        if (command.command_id != *command_id &&
++            sora::GetCurrentShortcut(*prefs, command.command_id) == *shortcut) {
++          conflicts.push_back(command.command_id);
++        }
++      }
++    }
++    ScopedDictPrefUpdate update(prefs, sora::kKeyboardShortcuts);
++    for (const int conflict : conflicts) {
++      update->Set(base::NumberToString(conflict), "");
++    }
++    update->Set(base::NumberToString(*command_id), *shortcut);
++  }
++  ResolveJavascriptCallback(args[0], GetShortcuts());
++}
++
++void SoraShortcutsHandler::HandleResetShortcuts(const base::ListValue& args) {
++  CHECK_EQ(1U, args.size());
++  AllowJavascript();
++  Profile::FromWebUI(web_ui())->GetPrefs()->ClearPref(sora::kKeyboardShortcuts);
++  ResolveJavascriptCallback(args[0], GetShortcuts());
++}
++
++}  // namespace settings
+diff --git a/chrome/browser/ui/webui/settings/sora_shortcuts_handler.h b/chrome/browser/ui/webui/settings/sora_shortcuts_handler.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/webui/settings/sora_shortcuts_handler.h
+@@ -0,0 +1,33 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_SHORTCUTS_HANDLER_H_
++#define CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_SHORTCUTS_HANDLER_H_
++
++#include "base/values.h"
++#include "chrome/browser/ui/webui/settings/settings_page_ui_handler.h"
++
++namespace settings {
++
++class SoraShortcutsHandler : public SettingsPageUIHandler {
++ public:
++  SoraShortcutsHandler() = default;
++  SoraShortcutsHandler(const SoraShortcutsHandler&) = delete;
++  SoraShortcutsHandler& operator=(const SoraShortcutsHandler&) = delete;
++  ~SoraShortcutsHandler() override = default;
++
++  void RegisterMessages() override;
++  void OnJavascriptAllowed() override {}
++  void OnJavascriptDisallowed() override {}
++
++ private:
++  base::ListValue GetShortcuts();
++  void HandleGetShortcuts(const base::ListValue& args);
++  void HandleSetShortcut(const base::ListValue& args);
++  void HandleResetShortcuts(const base::ListValue& args);
++};
++
++}  // namespace settings
++
++#endif  // CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_SHORTCUTS_HANDLER_H_
+diff --git a/chrome/browser/resources/settings/appearance_page/sora_shortcuts.css b/chrome/browser/resources/settings/appearance_page/sora_shortcuts.css
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/resources/settings/appearance_page/sora_shortcuts.css
+@@ -0,0 +1,17 @@
++/* Copyright 2026 The Sora Authors
++ * Use of this source code is governed by a BSD-style license that can be
++ * found in the LICENSE file. */
++
++/* #css_wrapper_metadata_start
++ * #type=style-lit
++ * #import=../settings_shared_lit.css.js
++ * #include=settings-shared-lit
++ * #css_wrapper_metadata_end */
++
++.shortcut-row {
++  align-items: center;
++}
++
++.shortcut-input {
++  margin-top: 2px;
++}
+diff --git a/chrome/browser/resources/settings/appearance_page/sora_shortcuts.html.ts b/chrome/browser/resources/settings/appearance_page/sora_shortcuts.html.ts
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/resources/settings/appearance_page/sora_shortcuts.html.ts
+@@ -0,0 +1,37 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++import {html} from 'chrome://resources/lit/v3_0/lit.rollup.js';
++
++import type {SettingsSoraShortcutsElement} from './sora_shortcuts.js';
++
++export function getHtml(this: SettingsSoraShortcutsElement) {
++  // clang-format off
++  return html`<!--_html_template_start_-->
++<div class="cr-row first">
++  <div class="flex cr-padded-text">
++    <div>$i18n{soraShortcutsTitle}</div>
++    <div class="secondary">$i18n{soraShortcutsDescription}</div>
++  </div>
++  <cr-button id="reset" @click="${this.onResetClick_}">
++    $i18n{soraShortcutsReset}
++  </cr-button>
++</div>
++${this.shortcuts_.map(item => html`
++  <div class="cr-row shortcut-row">
++    <div class="flex cr-padded-text" aria-hidden="true">${item.label}</div>
++    <cr-shortcut-input class="shortcut-input"
++        data-command-id="${item.commandId}"
++        input-aria-label="${item.label}"
++        edit-button-aria-label="$i18n{soraShortcutsEdit}"
++        clear-button-aria-label="$i18n{soraShortcutsClear}"
++        .shortcut="${item.shortcut}"
++        allow-ctrl-alt-shortcuts
++        @shortcut-updated="${this.onShortcutUpdated_}">
++    </cr-shortcut-input>
++  </div>
++`)}
++<!--_html_template_end_-->`;
++  // clang-format on
++}
+diff --git a/chrome/browser/resources/settings/appearance_page/sora_shortcuts.ts b/chrome/browser/resources/settings/appearance_page/sora_shortcuts.ts
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/resources/settings/appearance_page/sora_shortcuts.ts
+@@ -0,0 +1,100 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++
++import 'chrome://resources/cr_components/cr_shortcut_input/cr_shortcut_input.js';
++import 'chrome://resources/cr_elements/cr_button/cr_button.js';
++
++import {sendWithPromise} from 'chrome://resources/js/cr.js';
++import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
++
++import {getCss} from './sora_shortcuts.css.js';
++import {getHtml} from './sora_shortcuts.html.js';
++
++export interface SoraShortcut {
++  commandId: number;
++  label: string;
++  shortcut: string;
++}
++
++export interface SoraShortcutsBrowserProxy {
++  getShortcuts(): Promise<SoraShortcut[]>;
++  setShortcut(commandId: number, shortcut: string): Promise<SoraShortcut[]>;
++  resetShortcuts(): Promise<SoraShortcut[]>;
++}
++
++export class SoraShortcutsBrowserProxyImpl implements
++    SoraShortcutsBrowserProxy {
++  getShortcuts(): Promise<SoraShortcut[]> {
++    return sendWithPromise('soraGetShortcuts');
++  }
++
++  setShortcut(commandId: number, shortcut: string): Promise<SoraShortcut[]> {
++    return sendWithPromise('soraSetShortcut', commandId, shortcut);
++  }
++
++  resetShortcuts(): Promise<SoraShortcut[]> {
++    return sendWithPromise('soraResetShortcuts');
++  }
++
++  static getInstance(): SoraShortcutsBrowserProxy {
++    return instance || (instance = new SoraShortcutsBrowserProxyImpl());
++  }
++
++  static setInstance(obj: SoraShortcutsBrowserProxy) {
++    instance = obj;
++  }
++}
++
++let instance: SoraShortcutsBrowserProxy|null = null;
++
++export class SettingsSoraShortcutsElement extends CrLitElement {
++  static get is() {
++    return 'settings-sora-shortcuts';
++  }
++
++  static override get styles() {
++    return getCss();
++  }
++
++  override render() {
++    return getHtml.bind(this)();
++  }
++
++  static override get properties() {
++    return {
++      shortcuts_: {type: Array},
++    };
++  }
++
++  protected accessor shortcuts_: SoraShortcut[] = [];
++
++  override async connectedCallback() {
++    super.connectedCallback();
++    this.shortcuts_ =
++        await SoraShortcutsBrowserProxyImpl.getInstance().getShortcuts();
++  }
++
++  protected async onShortcutUpdated_(event: CustomEvent<string>) {
++    const commandId =
++        Number((event.target as HTMLElement).dataset['commandId']);
++    this.shortcuts_ =
++        await SoraShortcutsBrowserProxyImpl.getInstance().setShortcut(
++            commandId, event.detail);
++  }
++
++  protected async onResetClick_() {
++    this.shortcuts_ =
++        await SoraShortcutsBrowserProxyImpl.getInstance().resetShortcuts();
++  }
++}
++
++declare global {
++  interface HTMLElementTagNameMap {
++    'settings-sora-shortcuts': SettingsSoraShortcutsElement;
++  }
++}
++
++customElements.define(
++    SettingsSoraShortcutsElement.is, SettingsSoraShortcutsElement);

@@ -1,0 +1,246 @@
+diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
+--- a/chrome/browser/ui/BUILD.gn
++++ b/chrome/browser/ui/BUILD.gn
+@@ -1103,6 +1103,14 @@
+       "//ui/base",
+     ]
+   }
++}
++
++source_set("sora_onboarding_assembly") {
++  sources = [
++    "sora_onboarding_assembly.cc",
++    "sora_onboarding_assembly.h",
++  ]
++  public_deps = [ "//base" ]
+ }
+ 
+ source_set("sora_keyboard_shortcuts") {
+diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
+--- a/chrome/browser/ui/views/frame/BUILD.gn
++++ b/chrome/browser/ui/views/frame/BUILD.gn
+@@ -543,6 +543,7 @@
+   public_deps = [
+     ":base_tab_strip_region_view",
+     "//base",
++    "//chrome/browser/ui:sora_onboarding_assembly",
+     "//chrome/browser/ui/animation",
+     "//chrome/browser/ui/omnibox",
+     "//chrome/browser/ui/tabs",
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+@@ -513,9 +513,11 @@
+   }
+ 
+   SetNotifyEnterExitOnChild(true);
++  sora::AddAssemblyObserver(this);
+ }
+ 
+ VerticalTabStripRegionView::~VerticalTabStripRegionView() {
++  sora::RemoveAssemblyObserver(this);
+   for (const auto& lock : hover_locks_) {
+     lock->ClearRegionViewOnDestruction();
+   }
+@@ -1356,7 +1358,7 @@
+ 
+ bool VerticalTabStripRegionView::IsSoraCompactMode() const {
+   const views::Widget* const widget = GetWidget();
+-  return sora_compact_mode_.GetValue() &&
++  return (sora_compact_mode_.GetValue() || sora_assembly_.has_value()) &&
+          state_controller_->ShouldDisplayVerticalTabs() &&
+          !(widget && widget->IsFullscreen());
+ }
+@@ -1373,8 +1375,44 @@
+   InvalidateLayout();
+ }
+ 
++void VerticalTabStripRegionView::OnAssemblyStageChanged() {
++  SoraUpdateAssembly();
++}
++
++void VerticalTabStripRegionView::SoraUpdateAssembly() {
++  content::WebContents* const contents =
++      tab_strip_model() ? tab_strip_model()->GetActiveWebContents() : nullptr;
++  std::optional<bool> assembly;
++  switch (contents ? sora::GetAssemblyStage(contents)
++                   : sora::AssemblyStage::kNone) {
++    case sora::AssemblyStage::kNone:
++      break;
++    case sora::AssemblyStage::kSidebarHidden:
++      assembly = false;
++      break;
++    case sora::AssemblyStage::kSidebarShown:
++      assembly = true;
++      break;
++  }
++  if (assembly == sora_assembly_) {
++    return;
++  }
++  const bool layout_changed =
++      assembly.has_value() != sora_assembly_.has_value();
++  sora_assembly_ = assembly;
++  if (layout_changed && !sora_compact_mode_.GetValue()) {
++    OnSoraCompactModeChanged();
++    browser_view()->InvalidateLayout();
++  }
++  UpdateSoraCompactReveal(std::nullopt);
++}
++
+ void VerticalTabStripRegionView::UpdateSoraCompactReveal(
+     std::optional<bool> hovered) {
++  if (sora_assembly_) {
++    AnimateSoraCompactReveal(*sora_assembly_);
++    return;
++  }
+   if (force_collapse_lock_count_ > 0) {
+     AnimateSoraCompactReveal(false);
+     return;
+@@ -1744,6 +1782,7 @@
+     const tabs::TabInterface* active_tab) {
+   BaseTabStripRegionView::OnActiveTabChanged(active_tab);
+   omnibox_tab_helper_observation_.Reset();
++  SoraUpdateAssembly();
+ 
+   if (active_tab) {
+     OmniboxTabHelper* const tab_helper =
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
+@@ -15,6 +15,7 @@
+ #include "base/timer/timer.h"
+ #include "chrome/browser/ui/animation/browser_animation_types.h"
+ #include "chrome/browser/ui/omnibox/omnibox_tab_helper.h"
++#include "chrome/browser/ui/sora_onboarding_assembly.h"
+ #include "chrome/browser/ui/tabs/tab_data.h"
+ #include "chrome/browser/ui/tabs/vertical_tab_strip_state.h"
+ #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
+@@ -64,7 +65,8 @@
+       public tabs::VerticalTabStripStateController::Delegate,
+       public OrganizerPanelHost,
+       public views::LayoutDelegate,
+-      public views::AnimationDelegateViews {
++      public views::AnimationDelegateViews,
++      public sora::AssemblyObserver {
+   METADATA_HEADER(VerticalTabStripRegionView, BaseTabStripRegionView)
+ 
+  public:
+@@ -224,6 +226,8 @@
+   void EndSoraWorkspaceSlide();
+   void ResetSoraWidth();
+   void OnSoraCompactModeChanged();
++  void OnAssemblyStageChanged() override;
++  void SoraUpdateAssembly();
+   void UpdateSoraCompactReveal(std::optional<bool> hovered);
+   void AnimateSoraCompactReveal(bool show);
+   void OnSoraCompactExitDelayElapsed();
+@@ -329,6 +333,7 @@
+ 
+   BooleanPrefMember sora_compact_mode_;
+   bool sora_compact_revealed_ = false;
++  std::optional<bool> sora_assembly_;
+   int sora_toolbar_inset_ = 0;
+   gfx::SlideAnimation sora_compact_reveal_{this};
+ 
+diff --git a/chrome/browser/ui/sora_onboarding_assembly.cc b/chrome/browser/ui/sora_onboarding_assembly.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/sora_onboarding_assembly.cc
+@@ -0,0 +1,57 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/sora_onboarding_assembly.h"
++
++#include <map>
++
++#include "base/no_destructor.h"
++#include "base/observer_list.h"
++
++namespace sora {
++
++namespace {
++
++std::map<const content::WebContents*, AssemblyStage>& Stages() {
++  static base::NoDestructor<
++      std::map<const content::WebContents*, AssemblyStage>>
++      stages;
++  return *stages;
++}
++
++base::ObserverList<AssemblyObserver>& Observers() {
++  static base::NoDestructor<base::ObserverList<AssemblyObserver>> observers;
++  return *observers;
++}
++
++}  // namespace
++
++void SetAssemblyStage(content::WebContents* contents, AssemblyStage stage) {
++  if (GetAssemblyStage(contents) == stage) {
++    return;
++  }
++  if (stage == AssemblyStage::kNone) {
++    Stages().erase(contents);
++  } else {
++    Stages()[contents] = stage;
++  }
++  for (AssemblyObserver& observer : Observers()) {
++    observer.OnAssemblyStageChanged();
++  }
++}
++
++AssemblyStage GetAssemblyStage(const content::WebContents* contents) {
++  const auto it = Stages().find(contents);
++  return it == Stages().end() ? AssemblyStage::kNone : it->second;
++}
++
++void AddAssemblyObserver(AssemblyObserver* observer) {
++  Observers().AddObserver(observer);
++}
++
++void RemoveAssemblyObserver(AssemblyObserver* observer) {
++  Observers().RemoveObserver(observer);
++}
++
++}  // namespace sora
+diff --git a/chrome/browser/ui/sora_onboarding_assembly.h b/chrome/browser/ui/sora_onboarding_assembly.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/sora_onboarding_assembly.h
+@@ -0,0 +1,35 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_SORA_ONBOARDING_ASSEMBLY_H_
++#define CHROME_BROWSER_UI_SORA_ONBOARDING_ASSEMBLY_H_
++
++#include "base/observer_list_types.h"
++
++namespace content {
++class WebContents;
++}
++
++namespace sora {
++
++enum class AssemblyStage {
++  kNone,
++  kSidebarHidden,
++  kSidebarShown,
++};
++
++void SetAssemblyStage(content::WebContents* contents, AssemblyStage stage);
++AssemblyStage GetAssemblyStage(const content::WebContents* contents);
++
++class AssemblyObserver : public base::CheckedObserver {
++ public:
++  virtual void OnAssemblyStageChanged() = 0;
++};
++
++void AddAssemblyObserver(AssemblyObserver* observer);
++void RemoveAssemblyObserver(AssemblyObserver* observer);
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_UI_SORA_ONBOARDING_ASSEMBLY_H_

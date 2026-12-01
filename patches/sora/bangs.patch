@@ -1,0 +1,347 @@
+diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
+--- a/chrome/browser/sora/BUILD.gn
++++ b/chrome/browser/sora/BUILD.gn
+@@ -31,9 +31,13 @@
+ }
+ 
+ test("sora_unittests") {
+-  sources = [ "sora_url_cleaner_unittest.cc" ]
++  sources = [
++    "sora_bangs_unittest.cc",
++    "sora_url_cleaner_unittest.cc",
++  ]
+   deps = [
+     ":url_cleaner",
++    "//components/omnibox/browser:sora_bangs",
+     "//base/test:run_all_unittests",
+     "//testing/gtest",
+     "//url",
+diff --git a/components/omnibox/browser/BUILD.gn b/components/omnibox/browser/BUILD.gn
+--- a/components/omnibox/browser/BUILD.gn
++++ b/components/omnibox/browser/BUILD.gn
+@@ -405,6 +405,7 @@
+   ]
+ 
+   deps = [
++    ":sora_bangs",
+     "//build:android_buildflags",
+     "//build:branding_buildflags",
+     "//components/bookmarks/browser",
+@@ -529,6 +530,15 @@
+ 
+ source_set("pref_names") {
+   sources = [ "omnibox_pref_names.h" ]
++  deps = [ "//base" ]
++}
++
++source_set("sora_bangs") {
++  sources = [
++    "sora_bangs.cc",
++    "sora_bangs.h",
++  ]
++  public_deps = [ "//url" ]
+   deps = [ "//base" ]
+ }
+ 
+diff --git a/components/omnibox/browser/autocomplete_controller.cc b/components/omnibox/browser/autocomplete_controller.cc
+--- a/components/omnibox/browser/autocomplete_controller.cc
++++ b/components/omnibox/browser/autocomplete_controller.cc
+@@ -84,6 +84,7 @@
+ #include "components/omnibox/browser/search_provider.h"
+ #include "components/omnibox/browser/search_scoring_signals_annotator.h"
+ #include "components/omnibox/browser/shortcuts_provider.h"
++#include "components/omnibox/browser/sora_bangs.h"
+ #include "components/omnibox/browser/tab_group_provider.h"
+ #include "components/omnibox/browser/unscoped_extension_provider.h"
+ #include "components/omnibox/browser/url_scoring_signals_annotator.h"
+@@ -1551,6 +1552,28 @@
+ #endif
+ }
+ 
++namespace {
++
++void SoraApplyBang(const AutocompleteInput& input,
++                   const AutocompleteProviderClient& client,
++                   AutocompleteResult& result) {
++  const std::optional<sora::BangTarget> bang =
++      sora::ResolveBang(input.text(), client.GetApplicationLocale());
++  if (!bang) {
++    return;
++  }
++  for (AutocompleteMatch& match : result) {
++    if (match.type != omnibox::AutocompleteMatchType::kSearchWhatYouTyped) {
++      continue;
++    }
++    match.destination_url = bang->url;
++    match.description = bang->name;
++    match.search_terms_args.reset();
++  }
++}
++
++}  // namespace
++
+ void AutocompleteController::UpdateResult(UpdateType update_type,
+                                           bool allow_post_done_updates) {
+   TRACE_EVENT0("omnibox", "AutocompleteController::UpdateResult");
+@@ -1658,6 +1681,7 @@
+   }
+ 
+   PostProcessMatches();
++  SoraApplyBang(input_, *autocomplete_provider_client(), internal_result_);
+   // TODO (crbug.com/555355466): Refactor or remove this logic when we remove
+   // OB simplification code paths.
+   const auto* client = autocomplete_provider_client();
+diff --git a/components/omnibox/browser/sora_bangs.cc b/components/omnibox/browser/sora_bangs.cc
+new file mode 100644
+--- /dev/null
++++ b/components/omnibox/browser/sora_bangs.cc
+@@ -0,0 +1,153 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "components/omnibox/browser/sora_bangs.h"
++
++#include <string>
++#include <vector>
++
++#include "base/containers/fixed_flat_map.h"
++#include "base/strings/escape.h"
++#include "base/strings/string_split.h"
++#include "base/strings/string_util.h"
++#include "base/strings/utf_string_conversions.h"
++
++namespace sora {
++
++namespace {
++
++struct Bang {
++  const char16_t* name;
++  const char* url;
++};
++
++constexpr auto kBangs = base::MakeFixedFlatMap<std::string_view, Bang>({
++    {"a", {u"Amazon", "https://www.amazon.com/s?k={}"}},
++    {"abr", {u"Amazon Brasil", "https://www.amazon.com.br/s?k={}"}},
++    {"ali",
++     {u"AliExpress", "https://www.aliexpress.com/wholesale?SearchText={}"}},
++    {"amazon", {u"Amazon", "https://www.amazon.com/s?k={}"}},
++    {"archwiki",
++     {u"ArchWiki", "https://wiki.archlinux.org/index.php?search={}"}},
++    {"aw", {u"ArchWiki", "https://wiki.archlinux.org/index.php?search={}"}},
++    {"b", {u"Bing", "https://www.bing.com/search?q={}"}},
++    {"bing", {u"Bing", "https://www.bing.com/search?q={}"}},
++    {"brave", {u"Brave Search", "https://search.brave.com/search?q={}"}},
++    {"bs", {u"Brave Search", "https://search.brave.com/search?q={}"}},
++    {"chatgpt", {u"ChatGPT", "https://chatgpt.com/?q={}"}},
++    {"claude", {u"Claude", "https://claude.ai/new?q={}"}},
++    {"crates", {u"crates.io", "https://crates.io/search?q={}"}},
++    {"cs",
++     {u"Chromium Code Search", "https://source.chromium.org/search?q={}"}},
++    {"ddg", {u"DuckDuckGo", "https://duckduckgo.com/?q={}"}},
++    {"deepl", {u"DeepL", "https://www.deepl.com/translator#auto/{lang}/{}"}},
++    {"ebay", {u"eBay", "https://www.ebay.com/sch/i.html?_nkw={}"}},
++    {"eco", {u"Ecosia", "https://www.ecosia.org/search?q={}"}},
++    {"ecosia", {u"Ecosia", "https://www.ecosia.org/search?q={}"}},
++    {"fb", {u"Facebook", "https://www.facebook.com/search/top/?q={}"}},
++    {"g", {u"Google", "https://www.google.com/search?q={}"}},
++    {"gh", {u"GitHub", "https://github.com/search?q={}"}},
++    {"gi", {u"Google Images", "https://www.google.com/search?tbm=isch&q={}"}},
++    {"github", {u"GitHub", "https://github.com/search?q={}"}},
++    {"gm", {u"Google Maps", "https://www.google.com/maps/search/{}"}},
++    {"gmaps", {u"Google Maps", "https://www.google.com/maps/search/{}"}},
++    {"gn", {u"Google News", "https://news.google.com/search?q={}"}},
++    {"google", {u"Google", "https://www.google.com/search?q={}"}},
++    {"gr", {u"Goodreads", "https://www.goodreads.com/search?q={}"}},
++    {"gs", {u"Google Scholar", "https://scholar.google.com/scholar?q={}"}},
++    {"gt",
++     {u"Google Translate",
++      "https://translate.google.com/?sl=auto&tl={lang}&text={}"}},
++    {"hn", {u"Hacker News", "https://hn.algolia.com/?q={}"}},
++    {"imdb", {u"IMDb", "https://www.imdb.com/find/?q={}"}},
++    {"k", {u"Kagi", "https://kagi.com/search?q={}"}},
++    {"kagi", {u"Kagi", "https://kagi.com/search?q={}"}},
++    {"lb", {u"Letterboxd", "https://letterboxd.com/search/{}/"}},
++    {"li",
++     {u"LinkedIn", "https://www.linkedin.com/search/results/all/?keywords={}"}},
++    {"m", {u"OpenStreetMap", "https://www.openstreetmap.org/search?query={}"}},
++    {"mal", {u"MyAnimeList", "https://myanimelist.net/search/all?q={}"}},
++    {"mdn", {u"MDN", "https://developer.mozilla.org/search?q={}"}},
++    {"ml", {u"Mercado Livre", "https://lista.mercadolivre.com.br/{}"}},
++    {"npm", {u"npm", "https://www.npmjs.com/search?q={}"}},
++    {"osm",
++     {u"OpenStreetMap", "https://www.openstreetmap.org/search?query={}"}},
++    {"pd", {u"ProtonDB", "https://www.protondb.com/search?q={}"}},
++    {"pin", {u"Pinterest", "https://www.pinterest.com/search/pins/?q={}"}},
++    {"ppx", {u"Perplexity", "https://www.perplexity.ai/search?q={}"}},
++    {"pypi", {u"PyPI", "https://pypi.org/search/?q={}"}},
++    {"r", {u"Reddit", "https://www.reddit.com/search/?q={}"}},
++    {"reddit", {u"Reddit", "https://www.reddit.com/search/?q={}"}},
++    {"so", {u"Stack Overflow", "https://stackoverflow.com/search?q={}"}},
++    {"sp", {u"Startpage", "https://www.startpage.com/do/search?query={}"}},
++    {"spotify", {u"Spotify", "https://open.spotify.com/search/{}"}},
++    {"steam", {u"Steam", "https://store.steampowered.com/search/?term={}"}},
++    {"twitch", {u"Twitch", "https://www.twitch.tv/search?term={}"}},
++    {"w", {u"Wikipedia", "https://{lang}.wikipedia.org/w/index.php?search={}"}},
++    {"wa", {u"Wolfram|Alpha", "https://www.wolframalpha.com/input?i={}"}},
++    {"wen",
++     {u"Wikipedia (English)",
++      "https://en.wikipedia.org/w/index.php?search={}"}},
++    {"wiki",
++     {u"Wikipedia", "https://{lang}.wikipedia.org/w/index.php?search={}"}},
++    {"wpt",
++     {u"Wikipedia (Português)",
++      "https://pt.wikipedia.org/w/index.php?search={}"}},
++    {"wt",
++     {u"Wiktionary", "https://{lang}.wiktionary.org/w/index.php?search={}"}},
++    {"x", {u"X", "https://x.com/search?q={}"}},
++    {"ya", {u"Yandex", "https://yandex.com/search/?text={}"}},
++    {"yt", {u"YouTube", "https://www.youtube.com/results?search_query={}"}},
++    {"ytm", {u"YouTube Music", "https://music.youtube.com/search?q={}"}},
++});
++
++std::string Language(std::string_view locale) {
++  std::string language = base::ToLowerASCII(locale.substr(0, 2));
++  if (language.size() != 2 || !base::IsAsciiAlpha(language[0]) ||
++      !base::IsAsciiAlpha(language[1])) {
++    return "en";
++  }
++  return language;
++}
++
++}  // namespace
++
++std::optional<BangTarget> ResolveBang(std::u16string_view text,
++                                      std::string_view locale) {
++  std::vector<std::u16string_view> words =
++      base::SplitStringPiece(text, base::kWhitespaceUTF16,
++                             base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY);
++  for (size_t i = 0; i < words.size(); ++i) {
++    if (words[i].size() < 2 || words[i][0] != u'!' ||
++        !base::IsStringASCII(words[i])) {
++      continue;
++    }
++    const auto bang =
++        kBangs.find(base::ToLowerASCII(base::UTF16ToASCII(words[i].substr(1))));
++    if (bang == kBangs.end()) {
++      continue;
++    }
++    words.erase(words.begin() + i);
++    const std::string query = base::UTF16ToUTF8(base::JoinString(words, u" "));
++
++    std::string url = bang->second.url;
++    base::ReplaceSubstringsAfterOffset(&url, 0, "{lang}", Language(locale));
++    GURL target;
++    if (query.empty()) {
++      target = GURL(url).GetWithEmptyPath();
++    } else {
++      base::ReplaceSubstringsAfterOffset(
++          &url, 0, "{}",
++          base::EscapeQueryParamValue(query, /*use_plus=*/false));
++      target = GURL(url);
++    }
++    if (!target.is_valid()) {
++      return std::nullopt;
++    }
++    return BangTarget{std::move(target), bang->second.name};
++  }
++  return std::nullopt;
++}
++
++}  // namespace sora
+diff --git a/components/omnibox/browser/sora_bangs.h b/components/omnibox/browser/sora_bangs.h
+new file mode 100644
+--- /dev/null
++++ b/components/omnibox/browser/sora_bangs.h
+@@ -0,0 +1,26 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef COMPONENTS_OMNIBOX_BROWSER_SORA_BANGS_H_
++#define COMPONENTS_OMNIBOX_BROWSER_SORA_BANGS_H_
++
++#include <optional>
++#include <string>
++#include <string_view>
++
++#include "url/gurl.h"
++
++namespace sora {
++
++struct BangTarget {
++  GURL url;
++  std::u16string name;
++};
++
++std::optional<BangTarget> ResolveBang(std::u16string_view text,
++                                      std::string_view locale);
++
++}  // namespace sora
++
++#endif  // COMPONENTS_OMNIBOX_BROWSER_SORA_BANGS_H_
+diff --git a/chrome/browser/sora/sora_bangs_unittest.cc b/chrome/browser/sora/sora_bangs_unittest.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/sora_bangs_unittest.cc
+@@ -0,0 +1,60 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "components/omnibox/browser/sora_bangs.h"
++
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace sora {
++namespace {
++
++std::string Resolve(const char16_t* text, const char* locale = "pt-BR") {
++  const std::optional<BangTarget> target = ResolveBang(text, locale);
++  return target ? target->url.spec() : "none";
++}
++
++TEST(SoraBangsTest, BangAnywhere) {
++  const std::string youtube =
++      "https://www.youtube.com/results?search_query=gato%20preto";
++  EXPECT_EQ(youtube, Resolve(u"!yt gato preto"));
++  EXPECT_EQ(youtube, Resolve(u"gato preto !yt"));
++  EXPECT_EQ(youtube, Resolve(u"gato !YT preto"));
++  EXPECT_EQ(youtube, Resolve(u"  gato   !yt  preto "));
++  EXPECT_EQ(u"YouTube", ResolveBang(u"!yt a", "en")->name);
++}
++
++TEST(SoraBangsTest, EscapesTheQuery) {
++  EXPECT_EQ("https://www.google.com/search?q=a%26b%3Dc%23d%20%C3%A9",
++            Resolve(u"!g a&b=c#d é"));
++}
++
++TEST(SoraBangsTest, Language) {
++  EXPECT_EQ("https://pt.wikipedia.org/w/index.php?search=Brasil",
++            Resolve(u"!w Brasil"));
++  EXPECT_EQ("https://en.wikipedia.org/w/index.php?search=Brasil",
++            Resolve(u"!w Brasil", "en-US"));
++  EXPECT_EQ("https://en.wikipedia.org/w/index.php?search=Brasil",
++            Resolve(u"!w Brasil", ""));
++}
++
++TEST(SoraBangsTest, BangAloneOpensTheSite) {
++  EXPECT_EQ("https://www.youtube.com/", Resolve(u"!yt"));
++  EXPECT_EQ("https://pt.wikipedia.org/", Resolve(u"!w"));
++}
++
++TEST(SoraBangsTest, NoBang) {
++  EXPECT_EQ("none", Resolve(u"gato preto"));
++  EXPECT_EQ("none", Resolve(u"!nope gato"));
++  EXPECT_EQ("none", Resolve(u"!"));
++  EXPECT_EQ("none", Resolve(u"gato!yt"));
++  EXPECT_EQ("none", Resolve(u""));
++}
++
++TEST(SoraBangsTest, FirstKnownBangWins) {
++  EXPECT_EQ("https://www.google.com/search?q=!nope%20!yt%20a",
++            Resolve(u"!nope !g !yt a"));
++}
++
++}  // namespace
++}  // namespace sora

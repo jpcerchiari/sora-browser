@@ -1,5 +1,4 @@
 diff --git a/chrome/app/theme/chromium/BRANDING b/chrome/app/theme/chromium/BRANDING
-index f8363d5..fdbb29d 100644
 --- a/chrome/app/theme/chromium/BRANDING
 +++ b/chrome/app/theme/chromium/BRANDING
 @@ -1,10 +1,10 @@
@@ -22,10 +21,9 @@ index f8363d5..fdbb29d 100644
  MAC_CREATOR_CODE=Cr24
  MAC_TEAM_ID=
 diff --git a/chrome/install_static/chromium_install_modes.h b/chrome/install_static/chromium_install_modes.h
-index a6d969d..32bab9f 100644
 --- a/chrome/install_static/chromium_install_modes.h
 +++ b/chrome/install_static/chromium_install_modes.h
-@@ -21,7 +21,7 @@ inline constexpr wchar_t kCompanyPathName[] = L"";
+@@ -21,7 +21,7 @@
  
  // The brand-specific product name to be included as a component of the install
  // and user data directory paths.
@@ -34,7 +32,7 @@ index a6d969d..32bab9f 100644
  
  // The brand-specific safe browsing client name.
  inline constexpr char kSafeBrowsingName[] = "chromium";
-@@ -54,28 +54,28 @@ inline constexpr auto kInstallModes = std::to_array<InstallConstants>({
+@@ -54,28 +54,28 @@
          .logo_suffix = L"",  // No logo suffix for the primary install mode.
          .app_guid =
              L"",  // Empty app_guid since no integration with Google Update.
@@ -81,7 +79,7 @@ index a6d969d..32bab9f 100644
          .elevator_iid = {0xbb19a0e5,
                           0xc6,
                           0x4966,
-@@ -83,11 +83,11 @@ inline constexpr auto kInstallModes = std::to_array<InstallConstants>({
+@@ -83,11 +83,11 @@
                            0x3a}},  // IElevator IID and TypeLib
          // {BB19A0E5-00C6-4966-94B2-5AFEC6FED93A}.
          .old_elevator_iids = {},

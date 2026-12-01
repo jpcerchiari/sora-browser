@@ -1,18 +1,15 @@
 diff --git a/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn b/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn
-index 7dbf9fb..cdfa727 100644
 --- a/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn
 +++ b/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn
-@@ -37,6 +37,8 @@ if (!is_android) {
+@@ -37,6 +37,7 @@
        "//chrome/browser/ui/views:status_bubble",
        "//chrome/browser/ui/views/frame:browser_view_header",
        "//chrome/browser/ui/views/frame:contents_web_view",
-+      # Sora: Glance.
 +      "//chrome/browser/ui/views/glance",
        "//chrome/browser/ui/web_applications",
        "//components/find_in_page",
        "//components/headless/console_message_logger",
 diff --git a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
-index 2e02cc4..01efaad 100644
 --- a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
 +++ b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
 @@ -52,6 +52,7 @@
@@ -23,11 +20,10 @@ index 2e02cc4..01efaad 100644
  #include "chrome/browser/ui/views/status_bubble_views.h"
  #include "chrome/browser/ui/web_applications/app_browser_controller.h"
  #include "chrome/browser/web_applications/web_app_provider.h"
-@@ -788,6 +789,14 @@ void BrowserWebContentsDelegate::SetContentsBounds(content::WebContents* source,
+@@ -788,6 +789,13 @@
  
  void BrowserWebContentsDelegate::UpdateTargetURL(content::WebContents* source,
                                                   const GURL& url) {
-+  // Sora: Glance opens the link under the mouse.
 +  if (!glance_controller_ && GlanceController::IsSupported(*browser_)) {
 +    glance_controller_ = std::make_unique<GlanceController>(*browser_);
 +  }
@@ -38,34 +34,32 @@ index 2e02cc4..01efaad 100644
    std::vector<StatusBubble*> status_bubbles =
        browser_ui_controller_->GetStatusBubbles();
    for (StatusBubble* status_bubble : status_bubbles) {
-@@ -802,6 +811,13 @@ void BrowserWebContentsDelegate::UpdateTargetURL(content::WebContents* source,
+@@ -800,6 +808,12 @@
+       break;
+     }
    }
- }
- 
-+// Sora: alt + click on a link opens it in Glance.
++}
++
 +bool BrowserWebContentsDelegate::PreHandleMouseEvent(
 +    content::WebContents* source,
 +    const blink::WebMouseEvent& event) {
 +  return glance_controller_ && glance_controller_->OnMouseEvent(source, event);
-+}
-+
+ }
+ 
  void BrowserWebContentsDelegate::ContentsMouseEvent(
-     content::WebContents* source,
-     const ui::Event& event) {
 diff --git a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h
-index 040961e..83769cf 100644
 --- a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h
 +++ b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h
-@@ -5,6 +5,8 @@
+@@ -4,6 +4,8 @@
+ 
  #ifndef CHROME_BROWSER_UI_BROWSER_WEB_CONTENTS_DELEGATE_BROWSER_WEB_CONTENTS_DELEGATE_H_
  #define CHROME_BROWSER_UI_BROWSER_WEB_CONTENTS_DELEGATE_BROWSER_WEB_CONTENTS_DELEGATE_H_
- 
-+#include <memory>
 +
++#include <memory>
+ 
  #include "base/memory/raw_ref.h"
  #include "base/timer/elapsed_timer.h"
- #include "content/public/browser/file_select_listener.h"
-@@ -16,6 +18,7 @@ class BrowserWindow;
+@@ -16,6 +18,7 @@
  class BrowserWindowInterface;
  class DesktopBrowserWindowCapabilities;
  class ExclusiveAccessManager;
@@ -73,38 +67,34 @@ index 040961e..83769cf 100644
  class UnloadController;
  
  namespace chrome {
-@@ -132,6 +135,9 @@ class BrowserWebContentsDelegate : public content::WebContentsDelegate {
+@@ -132,6 +135,8 @@
    void SetContentsBounds(content::WebContents* source,
                           const gfx::Rect& bounds) override;
    void UpdateTargetURL(content::WebContents* source, const GURL& url) override;
-+  // Sora: alt + click on a link opens it in Glance.
 +  bool PreHandleMouseEvent(content::WebContents* source,
 +                           const blink::WebMouseEvent& event) override;
    void ContentsMouseEvent(content::WebContents* source,
                            const ui::Event& event) override;
    void ContentsZoomChange(bool zoom_in) override;
-@@ -269,6 +275,8 @@ class BrowserWebContentsDelegate : public content::WebContentsDelegate {
+@@ -269,6 +274,7 @@
    const raw_ref<DesktopBrowserWindowCapabilities> capabilities_;
    const raw_ref<BrowserUiController> browser_ui_controller_;
    const raw_ref<BrowserWindowInterface> browser_;
-+  // Sora: Glance, created on the first hovered link of a normal window.
 +  std::unique_ptr<GlanceController> glance_controller_;
    ui::ScopedUnownedUserData<BrowserWebContentsDelegate> scoped_data_holder_;
  };
  
 diff --git a/chrome/browser/ui/views/glance/BUILD.gn b/chrome/browser/ui/views/glance/BUILD.gn
 new file mode 100644
-index 0000000..250eb10
 --- /dev/null
 +++ b/chrome/browser/ui/views/glance/BUILD.gn
-@@ -0,0 +1,45 @@
+@@ -0,0 +1,44 @@
 +# Copyright 2026 The Sora Browser Authors
 +# Use of this source code is governed by a BSD-style license that can be
 +# found in the LICENSE file.
 +
 +assert(!is_android)
 +
-+# Sora: Glance, Zen's link preview (sora/zen-spec.md, section 10).
 +source_set("glance") {
 +  sources = [
 +    "glance_controller.cc",
@@ -132,7 +122,7 @@ index 0000000..250eb10
 +    "//components/input",
 +    "//skia",
 +    "//third_party/blink/public/common:headers",
-+    "//third_party/blink/public/mojom:mojom_platform",
++    "//content/public/common",
 +    "//ui/base",
 +    "//ui/base/metadata",
 +    "//ui/color",
@@ -145,10 +135,9 @@ index 0000000..250eb10
 +}
 diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browser/ui/views/glance/glance_controller.cc
 new file mode 100644
-index 0000000..b5e1d00
 --- /dev/null
 +++ b/chrome/browser/ui/views/glance/glance_controller.cc
-@@ -0,0 +1,560 @@
+@@ -0,0 +1,525 @@
 +// Copyright 2026 The Sora Browser Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -219,27 +208,17 @@ index 0000000..b5e1d00
 +
 +namespace {
 +
-+// Values from sora/zen-spec.md, section 10.
-+// The card takes 80% of the tab's width and all of its height.
 +constexpr float kCardWidthFraction = 0.8f;
-+// Same radius as the page card (MultiContentsView with floating-contents).
 +constexpr float kCardRadius = 5.0f;
-+// --zen-big-shadow: rgba(0, 0, 0, 0.24) 0 3px 8px.
 +constexpr gfx::Vector2d kCardShadowOffset(0, 3);
 +constexpr double kCardShadowBlur = 8;
 +constexpr SkAlpha kCardShadowAlpha = 0x3D;
-+// The tab behind fades to opacity 0.3 over the window background, which is
-+// the frame color drawn at 70% on top of it.
 +constexpr SkAlpha kBackdropAlpha = 0xB3;
-+// Buttons: 34px circles with an 8px padding, in a column 15px from the top,
-+// with 12px of padding and 12px between them.
 +constexpr int kButtonSize = 34;
 +constexpr int kButtonPadding = 8;
 +constexpr int kButtonsTop = 15;
 +constexpr int kButtonsSpacing = 12;
-+// A click that moved more than this is a text selection, not a Glance.
 +constexpr float kDragThreshold = 4.0f;
-+// zen.glance.animation-duration.
 +constexpr base::TimeDelta kOpenDuration = base::Milliseconds(350);
 +
 +constexpr int kModifierMask =
@@ -250,8 +229,6 @@ index 0000000..b5e1d00
 +  return color_utils::IsDark(color_provider->GetColor(ui::kColorFrameActive));
 +}
 +
-+// Round button of the Glance column. The icon is the accent color over a
-+// near-black (light theme) or near-white (dark theme) circle.
 +class GlanceButton : public views::ImageButton {
 +  METADATA_HEADER(GlanceButton, views::ImageButton)
 +
@@ -270,7 +247,6 @@ index 0000000..b5e1d00
 +    views::InstallCircleHighlightPathGenerator(this);
 +  }
 +
-+  // views::ImageButton:
 +  void OnPaintBackground(gfx::Canvas* canvas) override {
 +    const ui::ColorProvider* color_provider = GetColorProvider();
 +    const bool dark = IsDarkFrame(color_provider);
@@ -296,8 +272,6 @@ index 0000000..b5e1d00
 +BEGIN_METADATA(GlanceButton)
 +END_METADATA
 +
-+// Contents of the Glance widget, which covers the whole tab: the faded tab,
-+// the card with the previewed page, and the buttons.
 +class GlanceView : public views::View {
 +  METADATA_HEADER(GlanceView, views::View)
 +
@@ -331,7 +305,6 @@ index 0000000..b5e1d00
 +
 +  views::WebView* web_view() { return web_view_; }
 +
-+  // views::View:
 +  void OnBoundsChanged(const gfx::Rect& previous_bounds) override {
 +    const gfx::Rect bounds = GetLocalBounds();
 +    card_ = bounds;
@@ -339,7 +312,6 @@ index 0000000..b5e1d00
 +    card_.set_x(bounds.x() + (bounds.width() - card_.width()) / 2);
 +    web_view_->SetBoundsRect(card_);
 +
-+    // Right of the card, kept inside the tab when the tab is narrow.
 +    const int x = std::min(card_.right() + kButtonsSpacing,
 +                           bounds.right() - kButtonSize);
 +    int y = card_.y() + kButtonsTop + kButtonsSpacing;
@@ -354,7 +326,6 @@ index 0000000..b5e1d00
 +    canvas->DrawColor(SkColorSetA(
 +        color_provider->GetColor(ui::kColorFrameActive), kBackdropAlpha));
 +
-+    // The page background under the card, which also casts its shadow.
 +    cc::PaintFlags flags;
 +    flags.setAntiAlias(true);
 +    flags.setColor(IsDarkFrame(color_provider) ? SkColorSetRGB(0x10, 0x10, 0x10)
@@ -365,7 +336,6 @@ index 0000000..b5e1d00
 +    canvas->DrawRoundRect(gfx::RectF(card_), kCardRadius, flags);
 +  }
 +
-+  // A click on the faded tab closes the Glance.
 +  bool OnMousePressed(const ui::MouseEvent& event) override {
 +    return !card_.Contains(event.location());
 +  }
@@ -397,7 +367,6 @@ index 0000000..b5e1d00
 +  Destroy();
 +}
 +
-+// static
 +bool GlanceController::IsSupported(const BrowserWindowInterface& browser) {
 +  return browser.GetType() == BrowserWindowInterface::TYPE_NORMAL;
 +}
@@ -414,7 +383,6 @@ index 0000000..b5e1d00
 +  switch (event.GetType()) {
 +    case blink::WebInputEvent::Type::kMouseDown: {
 +      pressed_contents_ = nullptr;
-+      // Alt and no other modifier, left button, on an http(s) link of a tab.
 +      if ((event.GetModifiers() & kModifierMask) !=
 +              blink::WebInputEvent::kAltKey ||
 +          event.button != blink::WebPointerProperties::Button::kLeft) {
@@ -448,7 +416,6 @@ index 0000000..b5e1d00
 +      const gfx::Vector2dF moved = event.PositionInScreen() - pressed_point_;
 +      if (std::abs(moved.x()) <= kDragThreshold &&
 +          std::abs(moved.y()) <= kDragThreshold) {
-+        // Not from inside the input dispatch of `source`.
 +        base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
 +            FROM_HERE,
 +            base::BindOnce(&GlanceController::Open, weak_factory_.GetWeakPtr(),
@@ -491,7 +458,6 @@ index 0000000..b5e1d00
 +    }
 +    return source;
 +  }
-+  // New tabs and windows open from the tab under the Glance.
 +  content::WebContents* parent = parent_.get();
 +  if (!parent || !parent->GetDelegate()) {
 +    return nullptr;
@@ -526,7 +492,6 @@ index 0000000..b5e1d00
 +    const input::NativeWebKeyboardEvent& event) {
 +  if (event.GetType() == blink::WebInputEvent::Type::kRawKeyDown) {
 +    const int modifiers = event.GetModifiers() & kModifierMask;
-+    // Esc the page did not use closes; Ctrl+O opens as a tab, as in Zen.
 +    if (event.windows_key_code == ui::VKEY_ESCAPE && !modifiers) {
 +      RequestClose();
 +      return true;
@@ -537,7 +502,6 @@ index 0000000..b5e1d00
 +      return true;
 +    }
 +  }
-+  // Other shortcuts work as in the tab under the Glance.
 +  content::WebContents* parent = parent_.get();
 +  return parent && parent->GetDelegate() &&
 +         parent->GetDelegate()->HandleKeyboardEvent(source, event);
@@ -550,7 +514,6 @@ index 0000000..b5e1d00
 +  if (!contents_) {
 +    return;
 +  }
-+  // After BrowserView has moved the contents around.
 +  base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
 +      FROM_HERE,
 +      base::BindOnce(&GlanceController::Update, weak_factory_.GetWeakPtr()));
@@ -600,7 +563,6 @@ index 0000000..b5e1d00
 +      parent->GetPrimaryMainFrame()->GetLastCommittedOrigin();
 +  contents_->GetController().LoadURLWithParams(load_params);
 +
-+  // A child of the browser window, like the find bar.
 +  auto widget = std::make_unique<ThemeCopyingWidget>(browser_view->GetWidget());
 +  views::Widget::InitParams params(
 +      views::Widget::InitParams::CLIENT_OWNS_WIDGET,
@@ -638,9 +600,6 @@ index 0000000..b5e1d00
 +  Destroy();
 +  contents->SetDelegate(nullptr);
 +  const GURL url = contents->GetVisibleURL();
-+  // Inserted next to the tab, which adopts it with all its tab helpers. For
-+  // split, Navigate() pairs it with the active tab, which is `parent`; if
-+  // `parent` is already split it just opens as a tab.
 +  chrome::AddWebContents(&*browser_, parent, std::move(contents), url,
 +                         split ? WindowOpenDisposition::NEW_SPLIT_VIEW
 +                               : WindowOpenDisposition::NEW_FOREGROUND_TAB,
@@ -666,8 +625,6 @@ index 0000000..b5e1d00
 +    return;
 +  }
 +
-+  // Follow the tab's contents container and every view above it, so the
-+  // Glance moves with any layout change (sidebar width, split view, resize).
 +  views::View* container = GetParentContainer();
 +  if (container != container_) {
 +    view_observations_.RemoveAllObservations();
@@ -677,7 +634,6 @@ index 0000000..b5e1d00
 +    }
 +  }
 +
-+  // Hidden while another tab is shown; back when its tab is.
 +  if (!container_ || !container_->IsDrawn()) {
 +    widget_->Hide();
 +    return;
@@ -687,14 +643,12 @@ index 0000000..b5e1d00
 +  if (!widget_->IsVisible()) {
 +    widget_->Show();
 +  }
-+  // Above the tab's web contents, which are attached again on tab switch.
 +  widget_->StackAtTop();
 +}
 +
 +void GlanceController::Destroy() {
 +  view_observations_.RemoveAllObservations();
 +  container_ = nullptr;
-+  // The overlay first, since it shows `contents_`.
 +  widget_.reset();
 +  contents_.reset();
 +  parent_ = nullptr;
@@ -711,10 +665,9 @@ index 0000000..b5e1d00
 +}
 diff --git a/chrome/browser/ui/views/glance/glance_controller.h b/chrome/browser/ui/views/glance/glance_controller.h
 new file mode 100644
-index 0000000..4ce101c
 --- /dev/null
 +++ b/chrome/browser/ui/views/glance/glance_controller.h
-@@ -0,0 +1,142 @@
+@@ -0,0 +1,110 @@
 +// Copyright 2026 The Sora Browser Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -747,22 +700,6 @@ index 0000000..4ce101c
 +class WebContents;
 +}  // namespace content
 +
-+// Sora: Glance, Zen's link preview (sora/zen-spec.md, section 10).
-+//
-+// Alt + click on a link opens it in a floating card over the tab it came from:
-+// 80% of the width, full height, with the tab behind it faded into the frame
-+// color. A column of round buttons next to the card closes it, opens it as a
-+// tab, or opens it in split view next to the tab. Esc, a click outside the
-+// card, or closing the tab also close it.
-+//
-+// The preview is a WebContents of its own, outside the tab strip, shown in a
-+// child widget over the tab's contents container. Opening it as a tab hands
-+// that WebContents to chrome::Navigate(), which adopts it (tab helpers and
-+// all) like any other new tab, so the page is not loaded twice.
-+//
-+// One per browser window, owned by BrowserWebContentsDelegate, which feeds it
-+// the hovered link (UpdateTargetURL) and the mouse events (PreHandleMouseEvent)
-+// of every tab.
 +class GlanceController : public content::WebContentsDelegate,
 +                         public TabStripModelObserver,
 +                         public views::ViewObserver,
@@ -773,22 +710,15 @@ index 0000000..4ce101c
 +  GlanceController& operator=(const GlanceController&) = delete;
 +  ~GlanceController() override;
 +
-+  // Whether `browser` gets a Glance at all: normal tabbed windows only.
 +  static bool IsSupported(const BrowserWindowInterface& browser);
 +
-+  // Called by BrowserWebContentsDelegate for every tab of the window.
 +  void OnTargetURLChanged(content::WebContents* source, const GURL& url);
-+  // Returns true when the event starts or finishes a Glance click and must not
-+  // reach the page.
 +  bool OnMouseEvent(content::WebContents* source,
 +                    const blink::WebMouseEvent& event);
 +
-+  // Called from the overlay. They post the work, since the overlay is
-+  // destroyed by it.
 +  void RequestClose();
 +  void RequestOpenAsTab(bool split);
 +
-+  // content::WebContentsDelegate (for the previewed page):
 +  content::WebContents* OpenURLFromTab(
 +      content::WebContents* source,
 +      const content::OpenURLParams& params,
@@ -806,46 +736,37 @@ index 0000000..4ce101c
 +  bool HandleKeyboardEvent(content::WebContents* source,
 +                           const input::NativeWebKeyboardEvent& event) override;
 +
-+  // TabStripModelObserver:
 +  void OnTabStripModelChanged(
 +      TabStripModel* tab_strip_model,
 +      const TabStripModelChange& change,
 +      const TabStripSelectionChange& selection) override;
 +
-+  // views::ViewObserver:
 +  void OnViewBoundsChanged(views::View* observed_view) override;
 +  void OnViewIsDeleting(views::View* observed_view) override;
 +
-+  // views::WidgetObserver (the browser window):
 +  void OnWidgetDestroying(views::Widget* widget) override;
 +
 + private:
 +  void Open(base::WeakPtr<content::WebContents> parent, const GURL& url);
 +  void OpenAsTab(bool split);
 +  void Close();
-+  // Shows, hides, places or closes the Glance after its tab changed.
 +  void Update();
-+  // Destroys the overlay and the previewed page right away.
 +  void Destroy();
 +  views::View* GetParentContainer();
 +
 +  const raw_ref<BrowserWindowInterface> browser_;
 +
-+  // Link under the mouse, as reported to the status bubble.
 +  base::WeakPtr<content::WebContents> hovered_contents_;
 +  GURL hovered_url_;
 +
-+  // Alt + mouse down on a link, waiting for its mouse up.
 +  base::WeakPtr<content::WebContents> pressed_contents_;
 +  GURL pressed_url_;
 +  gfx::PointF pressed_point_;
 +
-+  // The open Glance.
 +  base::WeakPtr<content::WebContents> parent_;
 +  std::unique_ptr<content::WebContents> contents_;
 +  std::unique_ptr<views::Widget> widget_;
 +  raw_ptr<views::View> container_ = nullptr;
-+  // Hidden and about to be destroyed.
 +  bool closing_ = false;
 +
 +  base::ScopedMultiSourceObservation<views::View, views::ViewObserver>

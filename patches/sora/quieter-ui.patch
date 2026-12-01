@@ -1,0 +1,53 @@
+diff --git a/chrome/browser/ui/startup/infobar_utils.cc b/chrome/browser/ui/startup/infobar_utils.cc
+--- a/chrome/browser/ui/startup/infobar_utils.cc
++++ b/chrome/browser/ui/startup/infobar_utils.cc
+@@ -307,7 +307,8 @@
+ #endif  // BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
+ 
+   // The default browser prompt should only be shown after the first run.
+-  if (is_first_run == chrome::startup::IsFirstRun::kNo) {
++  if (/*DISABLES CODE*/ (false) &&
++      is_first_run == chrome::startup::IsFirstRun::kNo) {
+ #if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+     if (base::FeatureList::IsEnabled(features::kSeparateDefaultAndPinPrompt)) {
+       const int seed = features::kSeparateDefaultAndPinPromptRandSeed.Get();
+diff --git a/components/user_education/common/feature_promo/impl/feature_promo_controller_impl.cc b/components/user_education/common/feature_promo/impl/feature_promo_controller_impl.cc
+--- a/components/user_education/common/feature_promo/impl/feature_promo_controller_impl.cc
++++ b/components/user_education/common/feature_promo/impl/feature_promo_controller_impl.cc
+@@ -224,12 +224,22 @@
+   CHECK(!private_);
+ }
+ 
++namespace {
++bool IsSoraSilencedPromo(const FeaturePromoSpecification& spec) {
++  return spec.promo_subtype() ==
++         FeaturePromoSpecification::PromoSubtype::kNormal;
++}
++}  // namespace
++
+ FeaturePromoResult FeaturePromoControllerImpl::CanShowPromo(
+     const FeaturePromoParams& params,
+     const UserEducationContextPtr& context) const {
+   auto* const spec = registry()->GetParamsForFeature(*params.feature);
+   if (!spec) {
+     return FeaturePromoResult::kError;
++  }
++  if (IsSoraSilencedPromo(*spec)) {
++    return FeaturePromoResult::kFeatureDisabled;
+   }
+   auto result = private_->queues.CanShow(*spec, params, context);
+   if (result &&
+@@ -265,6 +275,13 @@
+     PostShowPromoResult(*params.feature,
+                         std::move(params.show_promo_result_callback),
+                         FeaturePromoResult::kError);
++    return;
++  }
++
++  if (IsSoraSilencedPromo(*spec)) {
++    PostShowPromoResult(*params.feature,
++                        std::move(params.show_promo_result_callback),
++                        FeaturePromoResult::kFeatureDisabled);
+     return;
+   }
+ 

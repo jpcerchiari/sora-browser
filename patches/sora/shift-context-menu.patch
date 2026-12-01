@@ -1,0 +1,16 @@
+diff --git a/third_party/blink/renderer/core/input/mouse_event_manager.cc b/third_party/blink/renderer/core/input/mouse_event_manager.cc
+--- a/third_party/blink/renderer/core/input/mouse_event_manager.cc
++++ b/third_party/blink/renderer/core/input/mouse_event_manager.cc
+@@ -87,7 +87,11 @@
+       mouse_event_type == event_type_names::kMouseleave;
+ 
+   initializer->setBubbles(!is_mouse_enter_or_leave);
+-  initializer->setCancelable(!is_mouse_enter_or_leave);
++  const bool is_forced_context_menu =
++      mouse_event_type == event_type_names::kContextmenu &&
++      (mouse_event.GetModifiers() & WebInputEvent::kShiftKey);
++  initializer->setCancelable(!is_mouse_enter_or_leave &&
++                             !is_forced_context_menu);
+   MouseEvent::SetCoordinatesFromWebPointerProperties(
+       mouse_event.FlattenTransform(), target_node->GetDocument().domWindow(),
+       initializer);

@@ -1,0 +1,91 @@
+diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
+--- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
++++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
+@@ -5,7 +5,6 @@
+ #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
+ 
+ #include <algorithm>
+-#include <limits>
+ #include <memory>
+ #include <utility>
+ #include <vector>
+@@ -1578,22 +1577,7 @@
+   }
+   sora_sidebar_mode_ = sidebar_mode;
+ 
+-  if (sidebar_mode) {
+-    if (const auto* flex =
+-            location_bar_view_->GetProperty(views::kFlexBehaviorKey)) {
+-      sora_saved_location_bar_flex_ = *flex;
+-    }
+-    location_bar_view_->SetProperty(
+-        views::kFlexBehaviorKey,
+-        views::FlexSpecification(views::LayoutOrientation::kHorizontal,
+-                                 views::MinimumFlexSizeRule::kScaleToZero,
+-                                 views::MaximumFlexSizeRule::kPreferred)
+-            .WithOrder(std::numeric_limits<int>::max()));
+-  } else if (sora_saved_location_bar_flex_) {
+-    location_bar_view_->SetProperty(views::kFlexBehaviorKey,
+-                                    *sora_saved_location_bar_flex_);
+-    sora_saved_location_bar_flex_.reset();
+-  }
++  location_bar_view_->SetProperty(views::kViewIgnoredByLayoutKey, sidebar_mode);
+   InvalidateLayout();
+   PreferredSizeChanged();
+ }
+@@ -1615,13 +1599,15 @@
+   gfx::Rect area = GetContentsBounds();
+   area.Inset(gfx::Insets::VH(0, kSoraSidebarPadding));
+ 
++  location_bar_view_->SetVisible(true);
+   const int location_bar_height =
+       location_bar_view_->GetPreferredSize().height();
+   location_bar_view_->SetBounds(
+       area.x() + kSoraLocationBarMargin,
+       area.y() + kSoraButtonRowHeight +
+           (kSoraLocationRowHeight - location_bar_height) / 2,
+-      area.width() - 2 * kSoraLocationBarMargin, location_bar_height);
++      std::max(0, area.width() - 2 * kSoraLocationBarMargin),
++      location_bar_height);
+ 
+   std::vector<views::View*> leading;
+   std::vector<views::View*> trailing;
+diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/views/toolbar/toolbar_view.h
+--- a/chrome/browser/ui/views/toolbar/toolbar_view.h
++++ b/chrome/browser/ui/views/toolbar/toolbar_view.h
+@@ -506,7 +506,6 @@
+ 
+   base::CallbackListSubscription sora_collapse_subscription_;
+   bool sora_sidebar_mode_ = false;
+-  std::optional<views::FlexSpecification> sora_saved_location_bar_flex_;
+ 
+   raw_ptr<ToolbarButton> sora_compact_mode_button_ = nullptr;
+   BooleanPrefMember sora_compact_mode_;
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+@@ -444,8 +444,10 @@
+               base::Unretained(this))));
+   bottom_button_container_->SetProperty(
+       views::kFlexBehaviorKey,
+-      views::FlexSpecification(views::MinimumFlexSizeRule::kPreferred,
+-                               views::MaximumFlexSizeRule::kUnbounded));
++      views::FlexSpecification(base::BindRepeating(
++          [](const views::View* view, const views::SizeBounds& bounds) {
++            return view->GetPreferredSize(views::SizeBounds(bounds.width(), {}));
++          })).WithWeight(0));
+   bottom_button_container_->SetProperty(
+       views::kMarginsKey,
+       gfx::Insets::TLBR(
+@@ -1162,8 +1164,9 @@
+     std::unique_ptr<views::View> view) {
+   view->SetProperty(
+       views::kFlexBehaviorKey,
+-      views::FlexSpecification(views::MinimumFlexSizeRule::kScaleToMinimum,
+-                               views::MaximumFlexSizeRule::kPreferred));
++      views::FlexSpecification(views::LayoutOrientation::kVertical,
++                               views::MinimumFlexSizeRule::kScaleToMinimum,
++                               views::MaximumFlexSizeRule::kUnbounded));
+   view->SetProperty(
+       views::kMarginsKey,
+       gfx::Insets::VH(

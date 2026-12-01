@@ -85,6 +85,56 @@ pacman -S quilt python3 vim tar dos2unix
 ln -s /usr/bin/vim /usr/bin/vi
 ```
 
+### Sora development build
+
+`out\Default` is the official build (ThinLTO + PGO). Linking `chrome.dll` there takes about
+29 minutes on every incremental build. For day-to-day work, use `out\Dev`. It has the same args
+but no official build or PGO, and it is a component build, so a change only relinks the DLL it
+touches:
+
+```powershell
+powershell -File sora\tools\dev_build.ps1            # -Jobs 4 by default; -GenOnly only runs gn gen
+build\src\out\Dev\chrome.exe --user-data-dir=<test profile>
+```
+
+The first run compiles all 57,914 steps (the official build took about 74 CPU-hours on this
+machine). After that, only what changed is compiled: a change to one Sora file, including
+relinking `chrome.dll`, took about 8 minutes. With 16 GB of RAM, `-Jobs 6` worked; go higher
+only with more memory, since heavier files go past 1.5 GB per job. Packages and release testing
+still come from `out\Default`.
+
+Sora's own unit tests live in `chrome/browser/sora` (`sora_unittests`). Build them with
+`-Targets chrome,sora_unittests` and run `build\src\out\Dev\sora_unittests.exe`.
+
+The script turns off precompiled headers (clang 23 fails on them in non-official builds). Code
+in `chrome/` must not depend on `//third_party/blink/public/mojom:mojom_platform` directly; use
+`//content/public/common` instead. Otherwise the component build fails to link `chrome.dll`
+with duplicate symbols.
+
+### Publishing an update
+
+Installed copies of Sora check `update.json` in the latest release of
+[jpcerchiari/sora-browser](https://github.com/jpcerchiari/sora-browser/releases) every hour.
+To publish a version:
+
+1. Raise `revision.txt` and set `PATCH` in `build/src/chrome/VERSION` (in `sora/updater.patch`) to
+   the Chromium patch times 100 plus that revision, for example `7802`. The installer only
+   updates to a higher version.
+2. Build and package the installer (`out\Default`).
+3. Sign it. This writes `update.json` next to the installer:
+
+   ```powershell
+   build\venv\Scripts\python.exe sora\tools\sign_update.py sign build\sora-browser_<version>_installer_x64.exe
+   ```
+
+4. Create a GitHub release whose tag matches the one the script prints, upload the installer and
+   `update.json`, and mark it as the latest release.
+
+The signing key is `keys\sora-update-ed25519.key` (ignored by git). Keep a copy somewhere safe:
+without it, installed copies can't be updated, and anyone who has it can sign updates. A new key
+(`sign_update.py keygen`) needs a new public key in `sora_update_signature.cc` and a manual
+install of that build.
+
 ### Updating patches and pruning list
 
 1. Start `Developer Command Prompt for VS` and `MSYS2 MSYS` shell and navigate to source folder

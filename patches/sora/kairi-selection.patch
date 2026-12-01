@@ -1,0 +1,1016 @@
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -11012,4 +11012,12 @@
+ <translation id="7423098979219808738">Perguntar antes</translation>
+ <translation id="3359362298661093808">Sem perguntar</translation>
+ <translation id="2576510785002350949">Nunca agir</translation>
++<translation id="2329514290030719578">Perguntar ao kAIri</translation>
++<translation id="1330413011660729650">Melhorar a escrita</translation>
++<translation id="2072262032799126732">Corrigir ortografia</translation>
++<translation id="4918474298794929758">Comandos</translation>
++<translation id="713483739112650916">Seus próprios comandos para texto selecionado. A instrução pode usar {selection}, {page} e {language}.</translation>
++<translation id="4901412473058230591">Nome do comando</translation>
++<translation id="7696778999616788879">O que o kAIri deve fazer com a seleção</translation>
++<translation id="7181172829968350195">Adicionar comando</translation>
+ </translationbundle>
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -381,4 +381,43 @@
+   <message name="IDS_SORA_KAIRI_MODE_BLOCK" desc="Site mode: kAIri never acts on the site.">
+     Never act
+   </message>
++  <message name="IDS_SORA_CONTENT_CONTEXT_KAIRI" desc="Context menu item on selected text that opens kAIri, the assistant.">
++    Ask kAIri
++  </message>
++  <message name="IDS_SORA_KAIRI_CMD_IMPROVE" desc="kAIri command on selected text: improve the writing.">
++    Improve writing
++  </message>
++  <message name="IDS_SORA_KAIRI_CMD_FIX" desc="kAIri command on selected text: fix spelling and grammar.">
++    Fix spelling
++  </message>
++  <message name="IDS_SORA_KAIRI_CMD_TRANSLATE" desc="kAIri command on selected text: translate it.">
++    Translate
++  </message>
++  <message name="IDS_SORA_KAIRI_CMD_SUMMARIZE" desc="kAIri command on selected text: summarize it.">
++    Summarize
++  </message>
++  <message name="IDS_SORA_KAIRI_CMD_EXPLAIN" desc="kAIri command on selected text: explain it.">
++    Explain
++  </message>
++  <message name="IDS_SORA_KAIRI_REPLACE" desc="Button that puts kAIri answer in place of the selected text.">
++    Replace
++  </message>
++  <message name="IDS_SORA_KAIRI_COMMANDS_TITLE" desc="Heading of the user commands for selected text.">
++    Commands
++  </message>
++  <message name="IDS_SORA_KAIRI_COMMANDS_BODY" desc="Explains the user commands for selected text.">
++    Your own commands for selected text. The prompt can use {selection}, {page} and {language}.
++  </message>
++  <message name="IDS_SORA_KAIRI_COMMAND_NAME" desc="Placeholder of the name of a user command.">
++    Command name
++  </message>
++  <message name="IDS_SORA_KAIRI_COMMAND_PROMPT" desc="Placeholder of the prompt of a user command.">
++    What kAIri should do with the selection
++  </message>
++  <message name="IDS_SORA_KAIRI_ADD_COMMAND" desc="Button that adds a user command.">
++    Add command
++  </message>
++  <message name="IDS_SORA_KAIRI_REMOVE_COMMAND" desc="Button that removes a user command.">
++    Remove
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/renderer_context_menu/BUILD.gn b/chrome/browser/renderer_context_menu/BUILD.gn
+--- a/chrome/browser/renderer_context_menu/BUILD.gn
++++ b/chrome/browser/renderer_context_menu/BUILD.gn
+@@ -114,6 +114,7 @@
+ 
+     deps += [
+       "//chrome/browser/sora:url_cleaner",
++      "//chrome/browser/ui/tabs:sora_zap",
+       "//chrome/app:command_ids",
+       "//chrome/app:generated_resources",
+       "//chrome/browser:browser_features",
+diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/renderer_context_menu/render_view_context_menu.h"
++
++#include "chrome/browser/ui/sora_kairi_host.h"
+ 
+ #include "chrome/browser/sora/sora_url_cleaner.h"
+ 
+@@ -1457,6 +1459,12 @@
+     AppendSearchProvider();
+   }
+ 
++  if (!params_.selection_text.empty() &&
++      !browser_context_->IsOffTheRecord()) {
++    menu_model_.AddItemWithStringId(IDC_SORA_KAIRI,
++                                    IDS_SORA_CONTENT_CONTEXT_KAIRI);
++  }
++
+   if (show_glic && glic_below_search) {
+     MaybeAppendOpenGlicItem(/*add_separator=*/false);
+   }
+@@ -3688,6 +3696,9 @@
+     case IDC_CONTENT_CONTEXT_SORA_FORCE_PASTE:
+       return IsPasteEnabled();
+ 
++    case IDC_SORA_KAIRI:
++      return !!GetBrowser();
++
+     case IDC_CONTENT_CONTEXT_DELETE:
+       return !!(params_.edit_flags & ContextMenuDataEditFlags::kCanDelete);
+ 
+@@ -4309,6 +4320,12 @@
+ 
+     case IDC_CONTENT_CONTEXT_PASTE_AND_MATCH_STYLE:
+       source_web_contents_->PasteAndMatchStyle();
++      break;
++
++    case IDC_SORA_KAIRI:
++      if (BrowserWindowInterface* const browser = GetBrowser()) {
++        sora::ToggleKairi(browser);
++      }
+       break;
+ 
+     case IDC_CONTENT_CONTEXT_SORA_FORCE_PASTE: {
+diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resources/sora_kairi/app.css
+--- a/chrome/browser/resources/sora_kairi/app.css
++++ b/chrome/browser/resources/sora_kairi/app.css
+@@ -292,6 +292,15 @@
+   background: var(--hover);
+ }
+ 
++.commands .menu-item {
++  min-height: 36px;
++}
++
++.link.strong {
++  color: var(--accent);
++  font-weight: 600;
++}
++
+ .menu-item:active {
+   background: var(--selected);
+   color: #fff;
+@@ -756,6 +765,31 @@
+   margin-top: 8px;
+ }
+ 
++.command-row {
++  align-items: flex-start;
++  border-bottom: 1px solid var(--separator);
++  display: grid;
++  gap: 8px;
++  grid-template-columns: minmax(0, 160px) minmax(0, 1fr) auto;
++  padding: 10px 0;
++}
++
++.command-name,
++.command-prompt {
++  background: var(--surface);
++  border: 1px solid var(--field-border);
++  border-radius: var(--radius);
++  padding: 6px 8px;
++}
++
++.command-prompt {
++  resize: vertical;
++}
++
++.add-command {
++  margin-top: 10px;
++}
++
+ .radio {
+   align-items: center;
+   display: flex;
+diff --git a/chrome/browser/resources/sora_kairi/app.html.ts b/chrome/browser/resources/sora_kairi/app.html.ts
+--- a/chrome/browser/resources/sora_kairi/app.html.ts
++++ b/chrome/browser/resources/sora_kairi/app.html.ts
+@@ -60,6 +60,28 @@
+             .checked="${this.isChatView_()}" @change="${this.onViewChange_}">
+         $i18n{viewChat}
+       </label>
++    </section>
++
++    <section>
++      <h2>$i18n{commandsTitle}</h2>
++      <p>$i18n{commandsBody}</p>
++      ${this.userCommands_().map((command, i) => html`
++        <div class="command-row">
++          <input class="command-name" data-index="${i}" data-field="name"
++              .value="${command.name}" placeholder="$i18n{commandName}"
++              aria-label="$i18n{commandName}" maxlength="40"
++              @change="${this.onCommandFieldChange_}">
++          <textarea class="command-prompt" data-index="${i}"
++              data-field="prompt" rows="2" .value="${command.prompt}"
++              placeholder="$i18n{commandPrompt}"
++              aria-label="$i18n{commandPrompt}" maxlength="2000"
++              @change="${this.onCommandFieldChange_}"></textarea>
++          <button class="link" data-index="${i}"
++              @click="${this.onRemoveCommandClick_}">$i18n{removeCommand}</button>
++        </div>`)}
++      <button class="secondary add-command" @click="${this.onAddCommandClick_}">
++        + $i18n{addCommand}
++      </button>
+     </section>
+ 
+     <section>
+@@ -157,6 +179,10 @@
+         <p class="hint">$i18n{chatHint}</p>` : ''}
+       ${this.showLineActions_() ? html`
+         <div class="actions">
++          ${this.canReplace_() ? html`
++            <button class="link strong" @click="${this.onReplaceClick_}">
++              $i18n{replace}
++            </button>` : ''}
+           <button class="link" @click="${this.onCopyClick_}">
+             ${this.copyLabel_()}
+           </button>
+@@ -177,6 +203,14 @@
+           $i18n{openSettings}
+         </button>
+       </div>` : html`
++      ${this.showCommands_() ? html`
++        <div class="menu commands" role="menu" aria-label="$i18n{pillSelection}">
++          ${this.commandChoices_().map((choice, i) => html`
++            <button class="menu-item" role="menuitem" data-choice="${i}"
++                @click="${this.onCommandClick_}">
++              <span class="menu-title">${choice.label}</span>
++            </button>`)}
++        </div>` : ''}
+       ${this.tabMenuOpen_ ? html`
+         <div class="menu" role="menu">
+           ${this.attachableTabs_().map(tab => html`
+diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resources/sora_kairi/app.ts
+--- a/chrome/browser/resources/sora_kairi/app.ts
++++ b/chrome/browser/resources/sora_kairi/app.ts
+@@ -8,7 +8,7 @@
+ 
+ import {getCss} from './app.css.js';
+ import {getHtml} from './app.html.js';
+-import type {Agent, Approval, KairiEvent, KairiState, SiteMode, Tab} from './browser_proxy.js';
++import type {Agent, Approval, Command, KairiEvent, KairiState, SiteMode, Tab} from './browser_proxy.js';
+ import {KairiBrowserProxy} from './browser_proxy.js';
+ import {renderMarkdown} from './markdown.js';
+ 
+@@ -21,6 +21,21 @@
+   done: boolean;
+   error: boolean;
+ }
++
++export interface CommandChoice {
++  id: string;
++  index: number;
++  label: string;
++  replaces: boolean;
++}
++
++const BUILT_IN_COMMANDS: CommandChoice[] = [
++  {id: 'improve', index: -1, label: '$i18n{cmdImprove}', replaces: true},
++  {id: 'fix', index: -1, label: '$i18n{cmdFix}', replaces: true},
++  {id: 'translate', index: -1, label: '$i18n{cmdTranslate}', replaces: true},
++  {id: 'summarize', index: -1, label: '$i18n{cmdSummarize}', replaces: false},
++  {id: 'explain', index: -1, label: '$i18n{cmdExplain}', replaces: false},
++];
+ 
+ function readMode(): Mode {
+   const mode = new URLSearchParams(window.location.search).get('mode');
+@@ -54,6 +69,7 @@
+       tabMenuOpen_: {type: Boolean},
+       copied_: {type: Boolean},
+       approval_: {type: Object},
++      lastCommand_: {type: Object},
+     };
+   }
+ 
+@@ -67,6 +83,7 @@
+   protected accessor tabMenuOpen_: boolean = false;
+   protected accessor copied_: boolean = false;
+   protected accessor approval_: Approval|null = null;
++  protected accessor lastCommand_: CommandChoice|null = null;
+ 
+   private proxy_ = KairiBrowserProxy.getInstance();
+   private resizeObserver_: ResizeObserver|null = null;
+@@ -235,6 +252,7 @@
+     ];
+     this.question_ = '';
+     this.copied_ = false;
++    this.lastCommand_ = null;
+   }
+ 
+   private onKairiEvent_(event: KairiEvent) {
+@@ -302,6 +320,7 @@
+     this.proxy_.cancel();
+     this.proxy_.newConversation();
+     this.messages_ = [];
++    this.lastCommand_ = null;
+     this.focusInput_();
+   }
+ 
+@@ -323,6 +342,88 @@
+ 
+   protected onOpenSettingsClick_() {
+     this.proxy_.openSettings();
++  }
++
++
++  protected commandChoices_(): CommandChoice[] {
++    const own = (this.state_?.commands || []).map(
++        (command: Command, index: number) => ({
++          id: '',
++          index,
++          label: command.name,
++          replaces: true,
++        }));
++    return [...BUILT_IN_COMMANDS, ...own];
++  }
++
++  protected showCommands_(): boolean {
++    return this.mode_ === 'line' && this.hasSelection_() &&
++        this.attachSelection_ && !this.question_.trim() &&
++        !this.isRunning_() && !this.tabMenuOpen_ && !this.lastAnswer_();
++  }
++
++  protected onCommandClick_(e: Event) {
++    const index = Number((e.currentTarget as HTMLElement).dataset['choice']);
++    const choice = this.commandChoices_()[index];
++    if (!choice || this.isRunning_() || !this.hasAgent_()) {
++      return;
++    }
++    this.proxy_.runCommand(choice.id, choice.index);
++    this.lastCommand_ = choice;
++    this.messages_ = [
++      ...this.messages_,
++      {role: 'user', text: choice.label, steps: [], done: true, error: false},
++      {role: 'kairi', text: '', steps: [], done: false, error: false},
++    ];
++    this.copied_ = false;
++  }
++
++  protected canReplace_(): boolean {
++    const last = this.lastAnswer_();
++    return !!this.lastCommand_?.replaces && !!this.state_?.selectionEditable &&
++        !!last && last.done && !last.error && !!last.text;
++  }
++
++  protected onReplaceClick_() {
++    const last = this.lastAnswer_();
++    if (last) {
++      this.proxy_.replaceSelection(last.text.trim());
++    }
++  }
++
++
++  protected userCommands_(): Command[] {
++    return this.state_?.commands || [];
++  }
++
++  private saveCommands_(commands: Command[]) {
++    this.state_ = {...this.state_!, commands};
++    this.proxy_.setCommands(
++        commands.filter(command => command.name.trim() && command.prompt.trim()));
++  }
++
++  protected onCommandFieldChange_(e: Event) {
++    const field = e.target as HTMLInputElement | HTMLTextAreaElement;
++    const index = Number(field.dataset['index']);
++    const key = field.dataset['field'] as 'name' | 'prompt';
++    const commands = this.userCommands_().map(c => ({...c}));
++    if (!commands[index]) {
++      return;
++    }
++    commands[index][key] = field.value;
++    this.saveCommands_(commands);
++  }
++
++  protected onAddCommandClick_() {
++    this.state_ = {
++      ...this.state_!,
++      commands: [...this.userCommands_(), {name: '', prompt: ''}],
++    };
++  }
++
++  protected onRemoveCommandClick_(e: Event) {
++    const index = Number((e.currentTarget as HTMLElement).dataset['index']);
++    this.saveCommands_(this.userCommands_().filter((_, i) => i !== index));
+   }
+ 
+ 
+diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/browser/resources/sora_kairi/browser_proxy.ts
+--- a/chrome/browser/resources/sora_kairi/browser_proxy.ts
++++ b/chrome/browser/resources/sora_kairi/browser_proxy.ts
+@@ -21,11 +21,18 @@
+ 
+ export type SiteMode = 'ask'|'auto'|'block';
+ 
++export interface Command {
++  name: string;
++  prompt: string;
++}
++
+ export interface KairiState {
+   agents: Agent[];
+   agent: string;
+   view: 'line'|'chat';
+   siteModes: Record<string, SiteMode>;
++  commands: Command[];
++  selectionEditable: boolean;
+   page?: Tab;
+   selection?: string;
+   tabs: Tab[];
+@@ -110,6 +117,18 @@
+     chrome.send('kairiSetSiteMode', [site, mode]);
+   }
+ 
++  runCommand(id: string, index: number) {
++    chrome.send('kairiRunCommand', [id, index]);
++  }
++
++  replaceSelection(text: string) {
++    chrome.send('kairiReplaceSelection', [text]);
++  }
++
++  setCommands(commands: Command[]) {
++    chrome.send('kairiSetCommands', [commands]);
++  }
++
+   static getInstance(): KairiBrowserProxy {
+     return instance || (instance = new KairiBrowserProxy());
+   }
+diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
+--- a/chrome/browser/sora/BUILD.gn
++++ b/chrome/browser/sora/BUILD.gn
+@@ -33,6 +33,7 @@
+ test("sora_unittests") {
+   sources = [
+     "kairi/kairi_agent_unittest.cc",
++    "kairi/kairi_commands_unittest.cc",
+     "kairi/kairi_mcp_unittest.cc",
+     "sora_bangs_unittest.cc",
+     "sora_url_cleaner_unittest.cc",
+diff --git a/chrome/browser/sora/kairi/BUILD.gn b/chrome/browser/sora/kairi/BUILD.gn
+--- a/chrome/browser/sora/kairi/BUILD.gn
++++ b/chrome/browser/sora/kairi/BUILD.gn
+@@ -8,6 +8,8 @@
+   sources = [
+     "kairi_agent.cc",
+     "kairi_agent.h",
++    "kairi_commands.cc",
++    "kairi_commands.h",
+   ]
+   deps = [ "//base" ]
+ }
+diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/kairi/kairi_service.cc
+--- a/chrome/browser/sora/kairi/kairi_service.cc
++++ b/chrome/browser/sora/kairi/kairi_service.cc
+@@ -21,6 +21,7 @@
+ #include "base/time/time.h"
+ #include "base/uuid.h"
+ #include "chrome/browser/sora/kairi/kairi_agent_process.h"
++#include "chrome/browser/sora/kairi/kairi_commands.h"
+ #include "chrome/browser/sora/kairi/kairi_mcp_server.h"
+ #include "chrome/browser/sora/kairi/kairi_tab_tools.h"
+ #include "components/pref_registry/pref_registry_syncable.h"
+@@ -126,6 +127,7 @@
+   registry->RegisterDictionaryPref(kModelsPref);
+   registry->RegisterStringPref(kViewPref, "line");
+   registry->RegisterDictionaryPref(kSiteModesPref);
++  registry->RegisterListPref(kCommandsPref);
+ }
+ 
+ void KairiService::AddObserver(Observer* observer) {
+diff --git a/chrome/browser/sora/kairi/kairi_service.h b/chrome/browser/sora/kairi/kairi_service.h
+--- a/chrome/browser/sora/kairi/kairi_service.h
++++ b/chrome/browser/sora/kairi/kairi_service.h
+@@ -38,16 +38,10 @@
+ class McpServer;
+ class TabTools;
+ 
+-// Prefs. The agent ("claude", "codex", "antigravity") and, per agent, the
+-// model (empty: the CLI's default).
+ inline constexpr char kAgentPref[] = "sora.kairi.agent";
+ inline constexpr char kModelsPref[] = "sora.kairi.models";
+-// How Ctrl+K opens: "line" (the line at the page's foot) or "chat".
+ inline constexpr char kViewPref[] = "sora.kairi.view";
+ 
+-// kAIri for one profile (never an off-the-record one: private tabs don't
+-// reach an agent). Runs the conversations, one agent process per question;
+-// a follow-up resumes the CLI's own session.
+ class KairiService : public KeyedService {
+  public:
+   struct AgentState {
+@@ -57,11 +51,7 @@
+ 
+   class Observer : public base::CheckedObserver {
+    public:
+-    // Every event of `conversation`'s current answer. kDone or kError ends
+-    // it.
+     virtual void OnKairiEvent(int conversation, const AgentEvent& event) = 0;
+-    // The agent wants to do something sensitive in `site` ("Click
+-    // \"Send\""); Answer(`approval`, ...) says if it may.
+     virtual void OnKairiApproval(int conversation,
+                                  int approval,
+                                  const std::string& action,
+@@ -79,36 +69,25 @@
+   void AddObserver(Observer* observer);
+   void RemoveObserver(Observer* observer);
+ 
+-  // Which agents are installed.
+   void GetAgents(base::OnceCallback<void(std::vector<AgentState>)> callback);
+   AgentKind GetDefaultAgent() const;
+   void SetDefaultAgent(AgentKind kind);
+   std::string GetModel(AgentKind kind) const;
+   void SetModel(AgentKind kind, const std::string& model);
+ 
+-  // A new conversation, with `agent` or the default one.
+   int StartConversation(std::optional<AgentKind> agent);
+-  // Asks `question` in `conversation`, with what kAIri is looking at.
+-  // `page` is the tab it's about, the default for the agent's browser tools.
+-  // Answers come to the observers; a question while one is running replaces
+-  // it.
+   void Ask(int conversation,
+            const std::string& question,
+            std::vector<PageContext> contexts,
+            content::WebContents* page);
+-  // The user's answer to OnKairiApproval(). `always`: don't ask again on
+-  // that site.
+   void Answer(int approval, bool allowed, bool always);
+ 
+-  // How kAIri may act on each site, kairi_approval.h.
+   base::DictValue GetSiteModes() const;
+   void SetSiteMode(const std::string& site, std::optional<SiteMode> mode);
+   void Cancel(int conversation);
+   void EndConversation(int conversation);
+   bool IsRunning(int conversation) const;
+ 
+-  // A console window with the agent's official installer, or its sign-in.
+-  // Only on the user's click.
+   void OpenInstaller(AgentKind kind);
+   void OpenSignIn(AgentKind kind);
+ 
+@@ -132,9 +111,7 @@
+                  std::unique_ptr<AgentProcess> process);
+   void OnLine(int conversation, int run, const std::string& line);
+   void OnExit(int conversation, int run, int exit_code);
+-  // Ends a run's access to the browser tools.
+   void EndRun(Conversation& conversation);
+-  // A tool call from a running agent, through the MCP server.
+   void OnToolCall(const std::string& token,
+                   const std::string& tool,
+                   base::DictValue arguments,
+@@ -148,7 +125,6 @@
+   void OpenConsole(AgentKind kind, const std::string& command);
+ 
+   const raw_ptr<Profile> profile_;
+-  // Where the agents run: an empty folder of kAIri's own.
+   const base::FilePath workspace_;
+   std::map<int, std::unique_ptr<Conversation>> conversations_;
+   std::unique_ptr<McpServer> mcp_server_;
+@@ -157,7 +133,6 @@
+   int next_approval_ = 1;
+   int next_conversation_ = 1;
+   int next_run_ = 1;
+-  // Install and sign-in windows, kept until they close.
+   std::vector<std::unique_ptr<AgentProcess>> consoles_;
+   base::ObserverList<Observer> observers_;
+   base::WeakPtrFactory<KairiService> weak_ptr_factory_{this};
+diff --git a/chrome/browser/ui/webui/sora_kairi/BUILD.gn b/chrome/browser/ui/webui/sora_kairi/BUILD.gn
+--- a/chrome/browser/ui/webui/sora_kairi/BUILD.gn
++++ b/chrome/browser/ui/webui/sora_kairi/BUILD.gn
+@@ -14,6 +14,7 @@
+   deps = [
+     "//base",
+     "//chrome/app:generated_resources",
++    "//chrome/browser:browser_process",
+     "//chrome/browser/profiles:profile",
+     "//chrome/browser/resources/sora_kairi:resources",
+     "//chrome/browser/sora/kairi",
+@@ -21,6 +22,7 @@
+     "//chrome/browser/ui:sora_kairi_host",
+     "//chrome/browser/ui/browser_window",
+     "//chrome/browser/ui/tabs:tab_strip",
++    "//chrome/common",
+     "//components/content_extraction/content/browser",
+     "//components/prefs",
+     "//content/public/browser",
+diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
+--- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
++++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
+@@ -9,7 +9,10 @@
+ #include "base/barrier_callback.h"
+ #include "base/functional/bind.h"
+ #include "base/strings/utf_string_conversions.h"
++#include "chrome/browser/browser_process.h"
+ #include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/sora/kairi/kairi_commands.h"
++#include "chrome/common/chrome_isolated_world_ids.h"
+ #include "chrome/browser/ui/browser_tabstrip.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/sora_kairi_host.h"
+@@ -29,6 +32,19 @@
+ using kairi::PageContext;
+ 
+ constexpr size_t kSelectionPreviewLength = 120;
++constexpr size_t kMaxCommands = 20;
++constexpr size_t kMaxCommandName = 40;
++constexpr size_t kMaxCommandPrompt = 2000;
++
++constexpr char kEditableScript[] = R"JS((() => {
++  const el = document.activeElement;
++  if (!el) return false;
++  if (el.isContentEditable) return true;
++  if (el.readOnly || el.disabled) return false;
++  if (el.tagName === 'TEXTAREA') return true;
++  return el.tagName === 'INPUT' &&
++      ['text', 'search', 'email', 'url', 'tel', ''].includes(el.type);
++})())JS";
+ 
+ std::string EventType(AgentEvent::Type type) {
+   switch (type) {
+@@ -97,6 +113,9 @@
+   add("kairiOpenSettings", &SoraKairiHandler::HandleOpenSettings);
+   add("kairiAnswer", &SoraKairiHandler::HandleAnswer);
+   add("kairiSetSiteMode", &SoraKairiHandler::HandleSetSiteMode);
++  add("kairiRunCommand", &SoraKairiHandler::HandleRunCommand);
++  add("kairiReplaceSelection", &SoraKairiHandler::HandleReplaceSelection);
++  add("kairiSetCommands", &SoraKairiHandler::HandleSetCommands);
+ }
+ 
+ void SoraKairiHandler::OnJavascriptAllowed() {
+@@ -125,13 +144,35 @@
+     RejectJavascriptCallback(args[0], base::Value());
+     return;
+   }
++  content::WebContents* const page = GetPage();
++  if (IsReadable(page) && !GetSelection(page).empty()) {
++    page->GetPrimaryMainFrame()->ExecuteJavaScriptInIsolatedWorld(
++        base::UTF8ToUTF16(std::string_view(kEditableScript)),
++        base::BindOnce(
++            [](base::WeakPtr<SoraKairiHandler> handler, base::Value id,
++               base::Value result) {
++              if (handler) {
++                handler->OnSelectionEditable(
++                    std::move(id), result.is_bool() && result.GetBool());
++              }
++            },
++            weak_ptr_factory_.GetWeakPtr(), args[0].Clone()),
++        ISOLATED_WORLD_ID_CHROME_INTERNAL);
++    return;
++  }
++  OnSelectionEditable(args[0].Clone(), false);
++}
++
++void SoraKairiHandler::OnSelectionEditable(base::Value callback_id,
++                                           bool editable) {
+   service_->GetAgents(base::BindOnce(&SoraKairiHandler::OnAgents,
+                                      weak_ptr_factory_.GetWeakPtr(),
+-                                     args[0].Clone()));
++                                     std::move(callback_id), editable));
+ }
+ 
+ void SoraKairiHandler::OnAgents(
+     base::Value callback_id,
++    bool editable,
+     std::vector<kairi::KairiService::AgentState> agents) {
+   base::DictValue state;
+   base::ListValue agent_list;
+@@ -148,6 +189,11 @@
+   state.Set("view", Profile::FromWebUI(web_ui())->GetPrefs()->GetString(
+                         kairi::kViewPref));
+   state.Set("siteModes", service_->GetSiteModes());
++  state.Set("commands", Profile::FromWebUI(web_ui())
++                            ->GetPrefs()
++                            ->GetList(kairi::kCommandsPref)
++                            .Clone());
++  state.Set("selectionEditable", editable);
+ 
+   content::WebContents* const page = GetPage();
+   if (IsReadable(page)) {
+@@ -268,7 +314,9 @@
+ 
+ void SoraKairiHandler::OnKairiEvent(int conversation,
+                                     const AgentEvent& event) {
+-  if (conversation != conversation_ || !IsJavascriptAllowed()) {
++  if ((conversation != conversation_ &&
++       conversation != command_conversation_) ||
++      !conversation || !IsJavascriptAllowed()) {
+     return;
+   }
+   base::DictValue value;
+@@ -282,7 +330,9 @@
+                                        const std::string& action,
+                                        const std::string& label,
+                                        const std::string& site) {
+-  if (conversation != conversation_ || !IsJavascriptAllowed()) {
++  if ((conversation != conversation_ &&
++       conversation != command_conversation_) ||
++      !conversation || !IsJavascriptAllowed()) {
+     return;
+   }
+   base::DictValue value;
+@@ -315,9 +365,113 @@
+                         kairi::SiteModeFromId(args[1].GetString()));
+ }
+ 
++void SoraKairiHandler::HandleRunCommand(const base::ListValue& args) {
++  CHECK_EQ(2U, args.size());
++  content::WebContents* const page = GetPage();
++  const std::string selection = GetSelection(page);
++  if (!service_ || !args[0].is_string() || !args[1].is_int() ||
++      !IsReadable(page) || selection.empty()) {
++    return;
++  }
++  AllowJavascript();
++  std::string prompt;
++  if (const std::optional<kairi::BuiltInCommand> command =
++          kairi::FindBuiltInCommand(args[0].GetString())) {
++    prompt = kairi::BuiltInPrompt(*command);
++  } else {
++    const base::ListValue& commands =
++        Profile::FromWebUI(web_ui())->GetPrefs()->GetList(
++            kairi::kCommandsPref);
++    const size_t index = static_cast<size_t>(args[1].GetInt());
++    const std::string* const custom =
++        index < commands.size() && commands[index].is_dict()
++            ? commands[index].GetDict().FindString("prompt")
++            : nullptr;
++    if (!custom) {
++      return;
++    }
++    prompt = *custom;
++  }
++  if (prompt.find("{page}") == std::string::npos) {
++    RunCommand(std::move(prompt), selection, std::string());
++    return;
++  }
++  content_extraction::GetInnerText(
++      *page->GetPrimaryMainFrame(), std::nullopt,
++      base::BindOnce(
++          [](base::WeakPtr<SoraKairiHandler> handler, std::string prompt,
++             std::string selection,
++             std::unique_ptr<content_extraction::InnerTextResult> result) {
++            if (handler) {
++              handler->RunCommand(std::move(prompt), std::move(selection),
++                                  result ? result->inner_text : std::string());
++            }
++          },
++          weak_ptr_factory_.GetWeakPtr(), std::move(prompt), selection));
++}
++
++void SoraKairiHandler::RunCommand(std::string prompt,
++                                  std::string selection,
++                                  std::string page_text) {
++  if (!service_) {
++    return;
++  }
++  if (command_conversation_) {
++    service_->EndConversation(command_conversation_);
++  }
++  command_conversation_ = service_->StartConversation(std::nullopt);
++  service_->Ask(command_conversation_,
++                kairi::ExpandCommand(prompt, selection, page_text,
++                                     g_browser_process->GetApplicationLocale()),
++                {}, GetPage());
++}
++
++void SoraKairiHandler::HandleReplaceSelection(const base::ListValue& args) {
++  CHECK_EQ(1U, args.size());
++  content::WebContents* const page = GetPage();
++  if (!args[0].is_string() || !IsReadable(page)) {
++    return;
++  }
++  if (sora::KairiHost* const host =
++          sora::KairiHost::FromWebContents(web_ui()->GetWebContents())) {
++    host->Close();
++  }
++  page->Replace(base::UTF8ToUTF16(args[0].GetString()));
++}
++
++void SoraKairiHandler::HandleSetCommands(const base::ListValue& args) {
++  CHECK_EQ(1U, args.size());
++  if (!args[0].is_list()) {
++    return;
++  }
++  base::ListValue commands;
++  for (const base::Value& entry : args[0].GetList()) {
++    const base::DictValue* const dict = entry.GetIfDict();
++    const std::string* const name = dict ? dict->FindString("name") : nullptr;
++    const std::string* const prompt =
++        dict ? dict->FindString("prompt") : nullptr;
++    if (!name || !prompt || name->empty() || prompt->empty() ||
++        name->size() > kMaxCommandName || prompt->size() > kMaxCommandPrompt) {
++      continue;
++    }
++    base::DictValue command;
++    command.Set("name", *name);
++    command.Set("prompt", *prompt);
++    commands.Append(std::move(command));
++    if (commands.size() == kMaxCommands) {
++      break;
++    }
++  }
++  Profile::FromWebUI(web_ui())->GetPrefs()->SetList(kairi::kCommandsPref,
++                                                    std::move(commands));
++}
++
+ void SoraKairiHandler::HandleCancel(const base::ListValue& args) {
+   if (service_ && conversation_) {
+     service_->Cancel(conversation_);
++  }
++  if (service_ && command_conversation_) {
++    service_->Cancel(command_conversation_);
+   }
+ }
+ 
+diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
+--- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
++++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
+@@ -54,9 +54,17 @@
+   void HandleOpenSettings(const base::ListValue& args);
+   void HandleAnswer(const base::ListValue& args);
+   void HandleSetSiteMode(const base::ListValue& args);
++  void HandleRunCommand(const base::ListValue& args);
++  void HandleReplaceSelection(const base::ListValue& args);
++  void HandleSetCommands(const base::ListValue& args);
+ 
++  void OnSelectionEditable(base::Value callback_id, bool editable);
+   void OnAgents(base::Value callback_id,
++                bool editable,
+                 std::vector<kairi::KairiService::AgentState> agents);
++  void RunCommand(std::string prompt,
++                  std::string selection,
++                  std::string page_text);
+   content::WebContents* GetPage();
+   void GatherAndAsk(std::string question,
+                     std::vector<kairi::PageContext> contexts,
+@@ -64,6 +72,7 @@
+ 
+   const raw_ptr<kairi::KairiService> service_;
+   int conversation_ = 0;
++  int command_conversation_ = 0;
+   base::ScopedObservation<kairi::KairiService, kairi::KairiService::Observer>
+       observation_{this};
+   base::WeakPtrFactory<SoraKairiHandler> weak_ptr_factory_{this};
+diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
+--- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
++++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
+@@ -78,6 +78,18 @@
+       {"modeAsk", IDS_SORA_KAIRI_MODE_ASK},
+       {"modeAuto", IDS_SORA_KAIRI_MODE_AUTO},
+       {"modeBlock", IDS_SORA_KAIRI_MODE_BLOCK},
++      {"cmdImprove", IDS_SORA_KAIRI_CMD_IMPROVE},
++      {"cmdFix", IDS_SORA_KAIRI_CMD_FIX},
++      {"cmdTranslate", IDS_SORA_KAIRI_CMD_TRANSLATE},
++      {"cmdSummarize", IDS_SORA_KAIRI_CMD_SUMMARIZE},
++      {"cmdExplain", IDS_SORA_KAIRI_CMD_EXPLAIN},
++      {"replace", IDS_SORA_KAIRI_REPLACE},
++      {"commandsTitle", IDS_SORA_KAIRI_COMMANDS_TITLE},
++      {"commandsBody", IDS_SORA_KAIRI_COMMANDS_BODY},
++      {"commandName", IDS_SORA_KAIRI_COMMAND_NAME},
++      {"commandPrompt", IDS_SORA_KAIRI_COMMAND_PROMPT},
++      {"addCommand", IDS_SORA_KAIRI_ADD_COMMAND},
++      {"removeCommand", IDS_SORA_KAIRI_REMOVE_COMMAND},
+   };
+   source->AddLocalizedStrings(kStrings);
+   webui::SetupWebUIDataSource(source, kSoraKairiResources,
+diff --git a/chrome/browser/sora/kairi/kairi_commands.cc b/chrome/browser/sora/kairi/kairi_commands.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/kairi/kairi_commands.cc
+@@ -0,0 +1,70 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/sora/kairi/kairi_commands.h"
++
++#include "base/strings/string_util.h"
++
++namespace kairi {
++
++namespace {
++
++constexpr char kOnlyText[] =
++    " Reply with only the resulting text: no quotes, no comments, no "
++    "Markdown that wasn't in it.";
++
++constexpr BuiltInCommand kBuiltIns[] = {
++    {"improve",
++     "Improve the writing of the text below, keeping its meaning, its "
++     "language and its tone.",
++     true},
++    {"fix",
++     "Fix the spelling, grammar and punctuation of the text below and "
++     "change nothing else.",
++     true},
++    {"translate",
++     "Translate the text below into {language}; if it already is in "
++     "{language}, into English.",
++     true},
++    {"summarize",
++     "Summarize the text below in a few short bullet points, in its own "
++     "language.",
++     false},
++    {"explain",
++     "Explain the text below simply, in {language}. If it is code, say what "
++     "it does and point out bugs.",
++     false},
++};
++
++}  // namespace
++
++std::optional<BuiltInCommand> FindBuiltInCommand(std::string_view id) {
++  for (const BuiltInCommand& command : kBuiltIns) {
++    if (command.id == id) {
++      return command;
++    }
++  }
++  return std::nullopt;
++}
++
++std::string ExpandCommand(std::string_view prompt,
++                          std::string_view selection,
++                          std::string_view page,
++                          std::string_view language) {
++  std::string result(prompt);
++  const bool has_selection = result.find("{selection}") != std::string::npos;
++  base::ReplaceSubstringsAfterOffset(&result, 0, "{language}", language);
++  base::ReplaceSubstringsAfterOffset(&result, 0, "{page}", page);
++  base::ReplaceSubstringsAfterOffset(&result, 0, "{selection}", selection);
++  if (!has_selection) {
++    result += "\n\n<selection>\n" + std::string(selection) + "\n</selection>";
++  }
++  return result;
++}
++
++std::string BuiltInPrompt(const BuiltInCommand& command) {
++  return std::string(command.prompt) + (command.replaces ? kOnlyText : "");
++}
++
++}  // namespace kairi
+diff --git a/chrome/browser/sora/kairi/kairi_commands.h b/chrome/browser/sora/kairi/kairi_commands.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/kairi/kairi_commands.h
+@@ -0,0 +1,32 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_SORA_KAIRI_KAIRI_COMMANDS_H_
++#define CHROME_BROWSER_SORA_KAIRI_KAIRI_COMMANDS_H_
++
++#include <optional>
++#include <string>
++#include <string_view>
++
++namespace kairi {
++
++inline constexpr char kCommandsPref[] = "sora.kairi.commands";
++
++struct BuiltInCommand {
++  std::string_view id;
++  std::string_view prompt;
++  bool replaces;
++};
++
++std::optional<BuiltInCommand> FindBuiltInCommand(std::string_view id);
++std::string BuiltInPrompt(const BuiltInCommand& command);
++
++std::string ExpandCommand(std::string_view prompt,
++                          std::string_view selection,
++                          std::string_view page,
++                          std::string_view language);
++
++}  // namespace kairi
++
++#endif  // CHROME_BROWSER_SORA_KAIRI_KAIRI_COMMANDS_H_
+diff --git a/chrome/browser/sora/kairi/kairi_commands_unittest.cc b/chrome/browser/sora/kairi/kairi_commands_unittest.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/kairi/kairi_commands_unittest.cc
+@@ -0,0 +1,36 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/sora/kairi/kairi_commands.h"
++
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace kairi {
++namespace {
++
++TEST(KairiCommandsTest, BuiltIns) {
++  ASSERT_TRUE(FindBuiltInCommand("improve"));
++  EXPECT_TRUE(FindBuiltInCommand("improve")->replaces);
++  EXPECT_FALSE(FindBuiltInCommand("summarize")->replaces);
++  EXPECT_FALSE(FindBuiltInCommand("nope"));
++  EXPECT_NE(BuiltInPrompt(*FindBuiltInCommand("fix")).find("only the"),
++            std::string::npos);
++  EXPECT_EQ(BuiltInPrompt(*FindBuiltInCommand("explain")).find("only the"),
++            std::string::npos);
++}
++
++TEST(KairiCommandsTest, Expand) {
++  EXPECT_EQ(ExpandCommand("Translate {selection} into {language}", "oi",
++                          "", "English"),
++            "Translate oi into English");
++  EXPECT_EQ(ExpandCommand("Shorter", "a b", "", "pt-BR"),
++            "Shorter\n\n<selection>\na b\n</selection>");
++  EXPECT_EQ(ExpandCommand("{selection} | {page}", "s", "page text", "x"),
++            "s | page text");
++  EXPECT_EQ(ExpandCommand("<{selection}>", "{language}", "", "en"),
++            "<{language}>");
++}
++
++}  // namespace
++}  // namespace kairi

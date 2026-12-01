@@ -1,0 +1,511 @@
+diff --git a/chrome/browser/autocomplete/BUILD.gn b/chrome/browser/autocomplete/BUILD.gn
+--- a/chrome/browser/autocomplete/BUILD.gn
++++ b/chrome/browser/autocomplete/BUILD.gn
+@@ -119,6 +119,10 @@
+     "//components/variations/service",
+     "//content/public/browser",
+   ]
++
++  if (is_win) {
++    deps += [ "//chrome/browser/sora/kairi:agent" ]
++  }
+ 
+   if (is_android) {
+     sources += [ "../android/autocomplete/tab_matcher_android.cc" ]
+diff --git a/chrome/browser/autocomplete/chrome_autocomplete_provider_client.cc b/chrome/browser/autocomplete/chrome_autocomplete_provider_client.cc
+--- a/chrome/browser/autocomplete/chrome_autocomplete_provider_client.cc
++++ b/chrome/browser/autocomplete/chrome_autocomplete_provider_client.cc
+@@ -45,6 +45,9 @@
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/profiles/profile_key.h"
+ #include "chrome/browser/search/search.h"
++#if BUILDFLAG(IS_WIN)
++#include "chrome/browser/sora/kairi/kairi_routines.h"
++#endif
+ #include "chrome/browser/search_engines/ai_mode_button_service_factory.h"
+ #include "chrome/browser/search_engines/template_url_service_factory.h"
+ #include "chrome/browser/signin/identity_manager_factory.h"
+@@ -288,6 +291,22 @@
+   return g_browser_process->local_state();
+ }
+ 
++std::pair<std::u16string, std::u16string>
++ChromeAutocompleteProviderClient::GetSoraRoutineDigest() const {
++#if BUILDFLAG(IS_WIN)
++  if (profile_->IsOffTheRecord()) {
++    return {};
++  }
++  const std::optional<kairi::RoutineDigest> digest =
++      kairi::UnreadRoutineDigest(
++          profile_->GetPrefs()->GetList(kairi::kRoutinesPref));
++  if (digest) {
++    return {base::UTF8ToUTF16(digest->name), base::UTF8ToUTF16(digest->line)};
++  }
++#endif
++  return {};
++}
++
+ std::string ChromeAutocompleteProviderClient::GetApplicationLocale() const {
+   return g_browser_process->GetApplicationLocale();
+ }
+diff --git a/chrome/browser/autocomplete/chrome_autocomplete_provider_client.h b/chrome/browser/autocomplete/chrome_autocomplete_provider_client.h
+--- a/chrome/browser/autocomplete/chrome_autocomplete_provider_client.h
++++ b/chrome/browser/autocomplete/chrome_autocomplete_provider_client.h
+@@ -61,6 +61,8 @@
+   PrefService* GetPrefs() const override;
+   PrefService* GetLocalState() override;
+   std::string GetApplicationLocale() const override;
++  std::pair<std::u16string, std::u16string> GetSoraRoutineDigest()
++      const override;
+   const AutocompleteSchemeClassifier& GetSchemeClassifier() const override;
+   AutocompleteClassifier* GetAutocompleteClassifier() override;
+   history::HistoryService* GetHistoryService() override;
+diff --git a/chrome/browser/sora/kairi/BUILD.gn b/chrome/browser/sora/kairi/BUILD.gn
+--- a/chrome/browser/sora/kairi/BUILD.gn
++++ b/chrome/browser/sora/kairi/BUILD.gn
+@@ -55,12 +55,14 @@
+   ]
+   deps = [
+     "//base",
++    "//chrome/browser/history",
+     "//chrome/browser/profiles:profile",
+     "//chrome/browser/ui:browser_tabstrip",
+     "//chrome/browser/ui/browser_window",
+     "//chrome/browser/ui/tabs:tab_strip",
+     "//chrome/common",
+     "//components/content_extraction/content/browser",
++    "//components/history/core/browser",
+     "//components/input",
+     "//components/pref_registry",
+     "//components/prefs",
+diff --git a/chrome/browser/sora/kairi/kairi_agent.cc b/chrome/browser/sora/kairi/kairi_agent.cc
+--- a/chrome/browser/sora/kairi/kairi_agent.cc
++++ b/chrome/browser/sora/kairi/kairi_agent.cc
+@@ -297,7 +297,8 @@
+         "`tabs` lists the tabs. Sending, paying or deleting waits for the "
+         "user's yes; if they say no, stop and ask. Never type passwords. "
+         "The `memory` tool is your notebook about the user: read it when "
+-        "personal context helps, append lasting facts they tell you. For "
++        "personal context helps, append lasting facts they tell you. "
++        "`history` searches the pages they visited. For "
+         "questions about Fisch, the Roblox fishing game, use the "
+         "`fischipedia` tool and link the pages you used.\n\n";
+   }
+diff --git a/chrome/browser/sora/kairi/kairi_mcp.cc b/chrome/browser/sora/kairi/kairi_mcp.cc
+--- a/chrome/browser/sora/kairi/kairi_mcp.cc
++++ b/chrome/browser/sora/kairi/kairi_mcp.cc
+@@ -270,6 +270,19 @@
+   }
+   {
+     base::DictValue properties;
++    properties.Set("query",
++                   Property("string", "Words in the title or address. Empty: "
++                                      "the latest pages."));
++    properties.Set("days",
++                   Property("number", "How many days back, 1 to 90 (7)."));
++    tools.Append(Tool(
++        "history",
++        "The user's browsing history: pages they visited, newest first, "
++        "with the time, title and address.",
++        std::move(properties), base::ListValue()));
++  }
++  {
++    base::DictValue properties;
+     properties.Set("action",
+                    Property("string", "\"search\" (default) or \"page\"."));
+     properties.Set("query", Property("string", "What to search for."));
+diff --git a/chrome/browser/sora/kairi/kairi_routines.cc b/chrome/browser/sora/kairi/kairi_routines.cc
+--- a/chrome/browser/sora/kairi/kairi_routines.cc
++++ b/chrome/browser/sora/kairi/kairi_routines.cc
+@@ -3,6 +3,10 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/sora/kairi/kairi_routines.h"
++
++#include <string_view>
++
++#include "base/strings/string_split.h"
+ 
+ namespace kairi {
+ 
+@@ -56,4 +60,42 @@
+   return now + base::Days(1);
+ }
+ 
++std::optional<RoutineDigest> UnreadRoutineDigest(
++    const base::ListValue& routines) {
++  constexpr size_t kMaxLine = 140;
++  for (const base::Value& value : routines) {
++    const base::DictValue* const routine = value.GetIfDict();
++    if (!routine || !routine->FindBool("unread").value_or(false)) {
++      continue;
++    }
++    const std::string* const id = routine->FindString("id");
++    const std::string* const name = routine->FindString("name");
++    const std::string* const result = routine->FindString("last_result");
++    if (!id || !name || !result) {
++      continue;
++    }
++    for (std::string_view line : base::SplitStringPiece(
++             *result, "\n", base::TRIM_WHITESPACE,
++             base::SPLIT_WANT_NONEMPTY)) {
++      std::string text(line);
++      while (!text.empty() && (text[0] == '-' || text[0] == '*' ||
++                               text[0] == '#' || text[0] == '>' ||
++                               text[0] == ' ')) {
++        text.erase(0, 1);
++      }
++      std::erase(text, '*');
++      std::erase(text, '`');
++      if (text.empty()) {
++        continue;
++      }
++      if (text.size() > kMaxLine) {
++        text.resize(kMaxLine);
++        text += "...";
++      }
++      return RoutineDigest{*id, *name, text};
++    }
++  }
++  return std::nullopt;
++}
++
+ }  // namespace kairi
+diff --git a/chrome/browser/sora/kairi/kairi_routines.h b/chrome/browser/sora/kairi/kairi_routines.h
+--- a/chrome/browser/sora/kairi/kairi_routines.h
++++ b/chrome/browser/sora/kairi/kairi_routines.h
+@@ -26,6 +26,14 @@
+ 
+ base::Time NextRun(const Schedule& schedule, base::Time now);
+ 
++struct RoutineDigest {
++  std::string id;
++  std::string name;
++  std::string line;
++};
++std::optional<RoutineDigest> UnreadRoutineDigest(
++    const base::ListValue& routines);
++
+ }  // namespace kairi
+ 
+ #endif  // CHROME_BROWSER_SORA_KAIRI_KAIRI_ROUTINES_H_
+diff --git a/chrome/browser/sora/kairi/kairi_routines_unittest.cc b/chrome/browser/sora/kairi/kairi_routines_unittest.cc
+--- a/chrome/browser/sora/kairi/kairi_routines_unittest.cc
++++ b/chrome/browser/sora/kairi/kairi_routines_unittest.cc
+@@ -60,5 +60,28 @@
+   EXPECT_FALSE(ScheduleFromDict(routine));
+ }
+ 
++TEST(KairiRoutinesTest, UnreadDigest) {
++  base::ListValue routines;
++  base::DictValue read;
++  read.Set("id", "a");
++  read.Set("name", "Old");
++  read.Set("last_result", "Seen already");
++  read.Set("unread", false);
++  routines.Append(std::move(read));
++  base::DictValue unread;
++  unread.Set("id", "b");
++  unread.Set("name", "Mail");
++  unread.Set("last_result",
++             "\n## \n- **Ana** wants the `report` by Friday.\n- x");
++  unread.Set("unread", true);
++  routines.Append(std::move(unread));
++  const std::optional<RoutineDigest> digest = UnreadRoutineDigest(routines);
++  ASSERT_TRUE(digest);
++  EXPECT_EQ(digest->id, "b");
++  EXPECT_EQ(digest->name, "Mail");
++  EXPECT_EQ(digest->line, "Ana wants the report by Friday.");
++  EXPECT_FALSE(UnreadRoutineDigest(base::ListValue()));
++}
++
+ }  // namespace
+ }  // namespace kairi
+diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/kairi/kairi_service.cc
+--- a/chrome/browser/sora/kairi/kairi_service.cc
++++ b/chrome/browser/sora/kairi/kairi_service.cc
+@@ -4,6 +4,7 @@
+ 
+ #include "chrome/browser/sora/kairi/kairi_service.h"
+ 
++#include <algorithm>
+ #include <deque>
+ #include <utility>
+ 
+@@ -16,6 +17,10 @@
+ #include "base/task/thread_pool.h"
+ #include "base/values.h"
+ #include "chrome/browser/profiles/profile.h"
++#include "base/strings/stringprintf.h"
++#include "chrome/browser/history/history_service_factory.h"
++#include "components/history/core/browser/history_service.h"
++#include "components/keyed_service/core/service_access_type.h"
+ #include "base/files/important_file_writer.h"
+ #include "base/task/sequenced_task_runner.h"
+ #include "base/time/time.h"
+@@ -494,6 +499,10 @@
+         OnMemoryTool(arguments, std::move(done));
+         return;
+       }
++      if (tool == "history") {
++        OnHistoryTool(arguments, std::move(done));
++        return;
++      }
+       if (tool == "fischipedia") {
+         fischipedia_->Call(arguments, std::move(done));
+         return;
+@@ -545,6 +554,47 @@
+     SetSiteMode(answered.site, SiteMode::kAuto);
+   }
+   std::move(answered.done).Run(allowed);
++}
++
++void KairiService::OnHistoryTool(
++    const base::DictValue& arguments,
++    base::OnceCallback<void(McpToolResult)> done) {
++  history::HistoryService* const history =
++      HistoryServiceFactory::GetForProfile(profile_,
++                                           ServiceAccessType::EXPLICIT_ACCESS);
++  if (!history) {
++    std::move(done).Run({.text = "History is off.", .is_error = true});
++    return;
++  }
++  const std::string* const query = arguments.FindString("query");
++  const int days =
++      std::clamp(static_cast<int>(arguments.FindDouble("days").value_or(7)),
++                 1, 90);
++  history::QueryOptions options;
++  options.begin_time = base::Time::Now() - base::Days(days);
++  options.max_count = 40;
++  options.duplicate_policy = history::QueryOptions::REMOVE_ALL_DUPLICATES;
++  history->QueryHistory(
++      query ? base::UTF8ToUTF16(*query) : std::u16string(), options,
++      base::BindOnce(
++          [](base::OnceCallback<void(McpToolResult)> done,
++             history::QueryResults results) {
++            std::string text;
++            for (const history::URLResult& result : results) {
++              base::Time::Exploded when;
++              result.visit_time().LocalExplode(&when);
++              text += base::StringPrintf(
++                  "- %04d-%02d-%02d %02d:%02d %s (%s)\n", when.year,
++                  when.month, when.day_of_month, when.hour, when.minute,
++                  base::UTF16ToUTF8(result.title()).c_str(),
++                  result.url().spec().c_str());
++            }
++            std::move(done).Run(
++                {.text = text.empty() ? "Nothing in the history for that."
++                                      : text});
++          },
++          std::move(done)),
++      &history_tracker_);
+ }
+ 
+ void KairiService::OnMemoryTool(
+diff --git a/chrome/browser/sora/kairi/kairi_service.h b/chrome/browser/sora/kairi/kairi_service.h
+--- a/chrome/browser/sora/kairi/kairi_service.h
++++ b/chrome/browser/sora/kairi/kairi_service.h
+@@ -17,6 +17,7 @@
+ #include "base/memory/weak_ptr.h"
+ #include "base/observer_list.h"
+ #include "base/observer_list_types.h"
++#include "base/task/cancelable_task_tracker.h"
+ #include "base/timer/wall_clock_timer.h"
+ #include "components/prefs/pref_change_registrar.h"
+ #include "chrome/browser/sora/kairi/kairi_agent.h"
+@@ -133,6 +134,8 @@
+   void EndRun(Conversation& conversation);
+   void OnMemoryTool(const base::DictValue& arguments,
+                     base::OnceCallback<void(McpToolResult)> done);
++  void OnHistoryTool(const base::DictValue& arguments,
++                     base::OnceCallback<void(McpToolResult)> done);
+   void ScheduleRoutines();
+   void RunDueRoutines();
+   void RunRoutinePrompt(const std::string& id,
+@@ -161,6 +164,7 @@
+   std::unique_ptr<TabTools> tab_tools_;
+   std::map<int, Approval> approvals_;
+   base::WallClockTimer routine_timer_;
++  base::CancelableTaskTracker history_tracker_;
+   int self_test_conversation_ = 0;
+   std::string self_test_log_;
+   PrefChangeRegistrar pref_registrar_;
+diff --git a/chrome/browser/sora/kairi/kairi_service_factory.cc b/chrome/browser/sora/kairi/kairi_service_factory.cc
+--- a/chrome/browser/sora/kairi/kairi_service_factory.cc
++++ b/chrome/browser/sora/kairi/kairi_service_factory.cc
+@@ -4,6 +4,7 @@
+ 
+ #include "chrome/browser/sora/kairi/kairi_service_factory.h"
+ 
++#include "chrome/browser/history/history_service_factory.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/sora/kairi/kairi_service.h"
+ 
+@@ -25,7 +26,9 @@
+           ProfileSelections::Builder()
+               .WithRegular(ProfileSelection::kOriginalOnly)
+               .WithGuest(ProfileSelection::kNone)
+-              .Build()) {}
++              .Build()) {
++  DependsOn(HistoryServiceFactory::GetInstance());
++}
+ 
+ KairiServiceFactory::~KairiServiceFactory() = default;
+ 
+diff --git a/chrome/browser/ui/omnibox/BUILD.gn b/chrome/browser/ui/omnibox/BUILD.gn
+--- a/chrome/browser/ui/omnibox/BUILD.gn
++++ b/chrome/browser/ui/omnibox/BUILD.gn
+@@ -150,6 +150,7 @@
+       "//chrome/app:command_ids",
+       "//chrome/app/vector_icons",
+       "//chrome/browser:global_features",
++      "//chrome/browser/ui:sora_kairi_host",
+       "//chrome/browser:intranet_redirect_detector",
+       "//chrome/browser:primitives",
+       "//chrome/browser/extensions/api/omnibox",
+diff --git a/chrome/browser/ui/omnibox/chrome_omnibox_client.cc b/chrome/browser/ui/omnibox/chrome_omnibox_client.cc
+--- a/chrome/browser/ui/omnibox/chrome_omnibox_client.cc
++++ b/chrome/browser/ui/omnibox/chrome_omnibox_client.cc
+@@ -60,6 +60,8 @@
+ #include "chrome/browser/ssl/typed_navigation_upgrade_throttle.h"
+ #include "chrome/browser/ui/bookmarks/bookmark_stats.h"
+ #include "chrome/browser/ui/browser_commands.h"
++#include "chrome/browser/ui/sora_kairi_host.h"
++#include "components/omnibox/browser/autocomplete_provider_client.h"
+ #include "chrome/browser/ui/browser_window.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+@@ -964,6 +966,15 @@
+                     {header.first, ": ", header.second, "\r\n"});
+   }
+ 
++  if (destination_url == GURL(kSoraKairiRoutineUrl)) {
++    location_bar_->SoraConsumeNewTab();
++    location_bar_->Revert();
++    if (browser_) {
++      sora::ShowKairiChat(browser_);
++    }
++    return;
++  }
++
+   if (location_bar_->SoraConsumeNewTab() &&
+       disposition == WindowOpenDisposition::CURRENT_TAB) {
+     disposition = WindowOpenDisposition::NEW_FOREGROUND_TAB;
+diff --git a/chrome/browser/ui/sora_kairi_host.h b/chrome/browser/ui/sora_kairi_host.h
+--- a/chrome/browser/ui/sora_kairi_host.h
++++ b/chrome/browser/ui/sora_kairi_host.h
+@@ -65,6 +65,17 @@
+   }
+ }
+ 
++inline KairiToggleHandler& GetKairiChatHandler() {
++  static base::NoDestructor<KairiToggleHandler> handler;
++  return *handler;
++}
++
++inline void ShowKairiChat(BrowserWindowInterface* browser) {
++  if (GetKairiChatHandler()) {
++    GetKairiChatHandler().Run(browser);
++  }
++}
++
+ }  // namespace sora
+ 
+ #endif  // CHROME_BROWSER_UI_SORA_KAIRI_HOST_H_
+diff --git a/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc b/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc
+--- a/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc
++++ b/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc
+@@ -202,6 +202,7 @@
+ 
+   sora_global_hotkey_ = std::make_unique<sora::GlobalHotkey>();
+   sora::GetKairiToggleHandler() = base::BindRepeating(&SoraKairiBar::Toggle);
++  sora::GetKairiChatHandler() = base::BindRepeating(&SoraKairiBar::ShowChat);
+ }
+ 
+ void ChromeBrowserMainExtraPartsViews::PostMainMessageLoopRun() {
+diff --git a/components/omnibox/browser/autocomplete_controller.cc b/components/omnibox/browser/autocomplete_controller.cc
+--- a/components/omnibox/browser/autocomplete_controller.cc
++++ b/components/omnibox/browser/autocomplete_controller.cc
+@@ -1572,6 +1572,41 @@
+   }
+ }
+ 
++void SoraAddRoutineDigest(const AutocompleteInput& input,
++                          const AutocompleteProviderClient& client,
++                          const AutocompleteController::Providers& providers,
++                          AutocompleteResult& result) {
++  if (!input.IsZeroSuggest() || !input.text().empty() || providers.empty()) {
++    return;
++  }
++  const auto [name, line] = client.GetSoraRoutineDigest();
++  const GURL url(kSoraKairiRoutineUrl);
++  if (name.empty() ||
++      std::ranges::any_of(result, [&url](const AutocompleteMatch& match) {
++        return match.destination_url == url;
++      })) {
++    return;
++  }
++  AutocompleteProvider* provider = providers.front().get();
++  for (const auto& candidate : providers) {
++    if (candidate->type() == AutocompleteProvider::Type::kZeroSuggest) {
++      provider = candidate.get();
++    }
++  }
++  AutocompleteMatch match(provider, 1500, /*deletable=*/false,
++                          omnibox::AutocompleteMatchType::kNavsuggest);
++  match.destination_url = url;
++  match.fill_into_edit = name;
++  match.contents = u"kAIri: " + name;
++  match.contents_class = {
++      ACMatchClassification(0, ACMatchClassification::NONE)};
++  match.description = line;
++  match.description_class = {
++      ACMatchClassification(0, ACMatchClassification::DIM)};
++  match.allowed_to_be_default_match = false;
++  result.AppendMatches({match});
++}
++
+ }  // namespace
+ 
+ void AutocompleteController::UpdateResult(UpdateType update_type,
+@@ -1682,6 +1717,8 @@
+ 
+   PostProcessMatches();
+   SoraApplyBang(input_, *autocomplete_provider_client(), internal_result_);
++  SoraAddRoutineDigest(input_, *autocomplete_provider_client(), providers_,
++                       internal_result_);
+   // TODO (crbug.com/555355466): Refactor or remove this logic when we remove
+   // OB simplification code paths.
+   const auto* client = autocomplete_provider_client();
+diff --git a/components/omnibox/browser/autocomplete_provider_client.h b/components/omnibox/browser/autocomplete_provider_client.h
+--- a/components/omnibox/browser/autocomplete_provider_client.h
++++ b/components/omnibox/browser/autocomplete_provider_client.h
+@@ -7,6 +7,7 @@
+ 
+ #include <memory>
+ #include <string>
++#include <utility>
+ #include <vector>
+ 
+ #include "base/callback_list.h"
+@@ -81,6 +82,8 @@
+ }
+ 
+ class TemplateURLService;
++
++inline constexpr char kSoraKairiRoutineUrl[] = "chrome://kairi/?routine";
+ 
+ class AutocompleteProviderClient : public OmniboxAction::Client {
+  public:
+@@ -284,6 +287,11 @@
+   // client when the client may no longer be around.
+   virtual base::WeakPtr<AutocompleteProviderClient> GetWeakPtr();
+ 
++  virtual std::pair<std::u16string, std::u16string> GetSoraRoutineDigest()
++      const {
++    return {};
++  }
++
+   // Returns whether the Web UI NTP is enabled for Desktop Android. In all other
+   // cases and platforms, it returns false.
+   virtual bool IsWebUiNtpEnabledForDesktopAndroid() const;

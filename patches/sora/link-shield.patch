@@ -1,0 +1,422 @@
+diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
+--- a/chrome/browser/BUILD.gn
++++ b/chrome/browser/BUILD.gn
+@@ -1201,6 +1201,7 @@
+     "//chrome/browser/sharing/sms",
+     "//chrome/browser/signin:google_accounts_private_api",
+     "//chrome/browser/site_isolation",
++    "//chrome/browser/sora:shield",
+     "//chrome/browser/site_protection",
+     "//chrome/browser/site_protection:utils",
+     "//chrome/browser/site_token_provider",
+diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -183,6 +183,7 @@
+ #include "chrome/browser/sharing/sms/sms_remote_fetcher.h"
+ #include "chrome/browser/signin/chrome_signin_proxying_url_loader_factory.h"
+ #include "chrome/browser/signin/chrome_signin_url_loader_throttle.h"
++#include "chrome/browser/sora/sora_shield_url_loader_throttle.h"
+ #include "chrome/browser/signin/header_modification_delegate_impl.h"
+ #include "chrome/browser/site_protection/site_familiarity_process_selection_deferring_condition.h"
+ #include "chrome/browser/site_protection/site_familiarity_process_selection_user_data.h"
+@@ -6289,6 +6290,11 @@
+     result.push_back(std::move(glic_throttle));
+   }
+ 
++  if (auto sora_shield_throttle =
++          sora::ShieldURLLoaderThrottle::MaybeCreate(request)) {
++    result.push_back(std::move(sora_shield_throttle));
++  }
++
+   return result;
+ }
+ 
+diff --git a/chrome/browser/renderer_context_menu/BUILD.gn b/chrome/browser/renderer_context_menu/BUILD.gn
+--- a/chrome/browser/renderer_context_menu/BUILD.gn
++++ b/chrome/browser/renderer_context_menu/BUILD.gn
+@@ -113,6 +113,7 @@
+     ]
+ 
+     deps += [
++      "//chrome/browser/sora:url_cleaner",
+       "//chrome/app:command_ids",
+       "//chrome/app:generated_resources",
+       "//chrome/browser:browser_features",
+diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/renderer_context_menu/render_view_context_menu.h"
++
++#include "chrome/browser/sora/sora_url_cleaner.h"
+ 
+ #include <stddef.h>
+ 
+@@ -4004,7 +4006,7 @@
+       break;
+ 
+     case IDC_CONTENT_CONTEXT_COPYLINKLOCATION:
+-      WriteURLToClipboard(params_.unfiltered_link_url, id);
++      WriteURLToClipboard(sora::CleanUrl(params_.unfiltered_link_url), id);
+       break;
+ 
+     case IDC_CONTENT_CONTEXT_ADD_LINK_TO_READING_LIST: {
+diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/BUILD.gn
+@@ -0,0 +1,41 @@
++# Copyright 2026 The Sora Authors
++# Use of this source code is governed by a BSD-style license that can be
++# found in the LICENSE file.
++
++import("//testing/test.gni")
++
++source_set("url_cleaner") {
++  sources = [
++    "sora_url_cleaner.cc",
++    "sora_url_cleaner.h",
++  ]
++  deps = [
++    "//base",
++    "//net",
++    "//url",
++  ]
++}
++
++source_set("shield") {
++  sources = [
++    "sora_shield_url_loader_throttle.cc",
++    "sora_shield_url_loader_throttle.h",
++  ]
++  public_deps = [ "//third_party/blink/public/common:headers" ]
++  deps = [
++    ":url_cleaner",
++    "//net",
++    "//services/network/public/cpp",
++    "//url",
++  ]
++}
++
++test("sora_unittests") {
++  sources = [ "sora_url_cleaner_unittest.cc" ]
++  deps = [
++    ":url_cleaner",
++    "//base/test:run_all_unittests",
++    "//testing/gtest",
++    "//url",
++  ]
++}
+diff --git a/chrome/browser/sora/sora_shield_url_loader_throttle.cc b/chrome/browser/sora/sora_shield_url_loader_throttle.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/sora_shield_url_loader_throttle.cc
+@@ -0,0 +1,34 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/sora/sora_shield_url_loader_throttle.h"
++
++#include "chrome/browser/sora/sora_url_cleaner.h"
++#include "net/http/http_request_headers.h"
++#include "services/network/public/cpp/resource_request.h"
++#include "services/network/public/mojom/fetch_api.mojom-shared.h"
++#include "url/gurl.h"
++
++namespace sora {
++
++std::unique_ptr<ShieldURLLoaderThrottle> ShieldURLLoaderThrottle::MaybeCreate(
++    const network::ResourceRequest& request) {
++  if (!request.is_outermost_main_frame ||
++      request.destination != network::mojom::RequestDestination::kDocument ||
++      request.method != net::HttpRequestHeaders::kGetMethod) {
++    return nullptr;
++  }
++  return std::make_unique<ShieldURLLoaderThrottle>();
++}
++
++void ShieldURLLoaderThrottle::WillStartRequest(
++    network::ResourceRequest* request,
++    bool* defer) {
++  const GURL clean = CleanUrl(request->url);
++  if (clean != request->url) {
++    request->url = clean;
++  }
++}
++
++}  // namespace sora
+diff --git a/chrome/browser/sora/sora_shield_url_loader_throttle.h b/chrome/browser/sora/sora_shield_url_loader_throttle.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/sora_shield_url_loader_throttle.h
+@@ -0,0 +1,35 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_SORA_SORA_SHIELD_URL_LOADER_THROTTLE_H_
++#define CHROME_BROWSER_SORA_SORA_SHIELD_URL_LOADER_THROTTLE_H_
++
++#include <memory>
++
++#include "third_party/blink/public/common/loader/url_loader_throttle.h"
++
++namespace network {
++struct ResourceRequest;
++}
++
++namespace sora {
++
++class ShieldURLLoaderThrottle : public blink::URLLoaderThrottle {
++ public:
++  static std::unique_ptr<ShieldURLLoaderThrottle> MaybeCreate(
++      const network::ResourceRequest& request);
++
++  ShieldURLLoaderThrottle() = default;
++  ShieldURLLoaderThrottle(const ShieldURLLoaderThrottle&) = delete;
++  ShieldURLLoaderThrottle& operator=(const ShieldURLLoaderThrottle&) = delete;
++  ~ShieldURLLoaderThrottle() override = default;
++
++  void DetachFromCurrentSequence() override {}
++  void WillStartRequest(network::ResourceRequest* request,
++                        bool* defer) override;
++};
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_SORA_SORA_SHIELD_URL_LOADER_THROTTLE_H_
+diff --git a/chrome/browser/sora/sora_url_cleaner.cc b/chrome/browser/sora/sora_url_cleaner.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/sora_url_cleaner.cc
+@@ -0,0 +1,126 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/sora/sora_url_cleaner.h"
++
++#include <string>
++#include <string_view>
++#include <vector>
++
++#include "base/containers/fixed_flat_set.h"
++#include "base/strings/string_split.h"
++#include "base/strings/string_util.h"
++#include "net/base/registry_controlled_domains/registry_controlled_domain.h"
++#include "net/base/url_util.h"
++#include "url/gurl.h"
++
++namespace sora {
++
++namespace {
++
++constexpr auto kTrackingParameters = base::MakeFixedFlatSet<std::string_view>({
++    "__hsfp",     "__hssc",        "__hstc",   "_hsenc",      "_hsmi",
++    "_openstat",  "dclid",         "fbclid",   "gbraid",      "gclid",
++    "gclsrc",     "hsctatracking", "igsh",     "igshid",      "mc_cid",
++    "mc_eid",     "mkt_tok",       "msclkid",  "oly_anon_id", "oly_enc_id",
++    "rb_clickid", "s_kwcid",       "ttclid",   "twclid",      "vero_conv",
++    "vero_id",    "wbraid",        "wickedid", "yclid",       "ysclid",
++});
++
++bool IsTrackingParameter(std::string_view lower_key) {
++  return lower_key.starts_with("utm_") ||
++         kTrackingParameters.contains(lower_key);
++}
++
++bool LooksSigned(std::string_view lower_key) {
++  return lower_key == "sig" || lower_key == "hmac" ||
++         lower_key.find("signature") != std::string_view::npos ||
++         lower_key.starts_with("x-amz-") || lower_key.starts_with("x-goog-");
++}
++
++const char* WrapperParameter(const GURL& url) {
++  const std::string_view host = url.host();
++  const std::string_view path = url.path();
++  const std::string domain =
++      net::registry_controlled_domains::GetDomainAndRegistry(
++          url, net::registry_controlled_domains::EXCLUDE_PRIVATE_REGISTRIES);
++  if (path == "/url" && domain.starts_with("google.")) {
++    return url.query().find("url=") != std::string::npos &&
++                   url.query().find("q=") == std::string::npos
++               ? "url"
++               : "q";
++  }
++  if ((host == "www.youtube.com" || host == "youtube.com") &&
++      path == "/redirect") {
++    return "q";
++  }
++  if ((host == "l.facebook.com" || host == "lm.facebook.com") &&
++      path == "/l.php") {
++    return "u";
++  }
++  if (host == "l.instagram.com" && path == "/") {
++    return "u";
++  }
++  if (host == "steamcommunity.com" && path == "/linkfilter/") {
++    return url.query().find("u=") != std::string::npos ? "u" : "url";
++  }
++  return nullptr;
++}
++
++}  // namespace
++
++GURL StripTrackingParameters(const GURL& url) {
++  if (!url.is_valid() || !url.SchemeIsHTTPOrHTTPS() || !url.has_query()) {
++    return url;
++  }
++  std::vector<std::string_view> kept;
++  bool dropped = false;
++  for (std::string_view part : base::SplitStringPiece(
++           url.query(), "&", base::KEEP_WHITESPACE, base::SPLIT_WANT_ALL)) {
++    const std::string lower_key =
++        base::ToLowerASCII(part.substr(0, part.find('=')));
++    if (LooksSigned(lower_key)) {
++      return url;
++    }
++    if (IsTrackingParameter(lower_key)) {
++      dropped = true;
++    } else {
++      kept.push_back(part);
++    }
++  }
++  if (!dropped) {
++    return url;
++  }
++  GURL::Replacements replacements;
++  const std::string query = base::JoinString(kept, "&");
++  if (query.empty()) {
++    replacements.ClearQuery();
++  } else {
++    replacements.SetQueryStr(query);
++  }
++  return url.ReplaceComponents(replacements);
++}
++
++GURL UnwrapRedirect(const GURL& url) {
++  if (!url.is_valid() || !url.SchemeIsHTTPOrHTTPS()) {
++    return GURL();
++  }
++  const char* const parameter = WrapperParameter(url);
++  std::string destination;
++  if (!parameter || !net::GetValueForKeyInQuery(url, parameter, &destination)) {
++    return GURL();
++  }
++  const GURL target(destination);
++  if (!target.is_valid() || !target.SchemeIsHTTPOrHTTPS()) {
++    return GURL();
++  }
++  return StripTrackingParameters(target);
++}
++
++GURL CleanUrl(const GURL& url) {
++  const GURL unwrapped = UnwrapRedirect(url);
++  return unwrapped.is_valid() ? unwrapped : StripTrackingParameters(url);
++}
++
++}  // namespace sora
+diff --git a/chrome/browser/sora/sora_url_cleaner.h b/chrome/browser/sora/sora_url_cleaner.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/sora_url_cleaner.h
+@@ -0,0 +1,20 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_SORA_SORA_URL_CLEANER_H_
++#define CHROME_BROWSER_SORA_SORA_URL_CLEANER_H_
++
++class GURL;
++
++namespace sora {
++
++GURL StripTrackingParameters(const GURL& url);
++
++GURL UnwrapRedirect(const GURL& url);
++
++GURL CleanUrl(const GURL& url);
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_SORA_SORA_URL_CLEANER_H_
+diff --git a/chrome/browser/sora/sora_url_cleaner_unittest.cc b/chrome/browser/sora/sora_url_cleaner_unittest.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/sora_url_cleaner_unittest.cc
+@@ -0,0 +1,70 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/sora/sora_url_cleaner.h"
++
++#include "testing/gtest/include/gtest/gtest.h"
++#include "url/gurl.h"
++
++namespace sora {
++namespace {
++
++std::string Clean(const char* url) {
++  return CleanUrl(GURL(url)).spec();
++}
++
++TEST(SoraUrlCleanerTest, StripsTrackingParameters) {
++  EXPECT_EQ("https://example.com/a?id=3#top",
++            Clean("https://example.com/a?utm_source=x&id=3&fbclid=y#top"));
++  EXPECT_EQ("https://example.com/a",
++            Clean("https://example.com/a?UTM_Medium=x&gclid=1"));
++  EXPECT_EQ("https://example.com/?q=a%20b&&x",
++            Clean("https://example.com/?q=a%20b&&x&utm_term=z"));
++}
++
++TEST(SoraUrlCleanerTest, LeavesOtherUrlsAlone) {
++  for (const char* url : {
++           "https://example.com/?ref=a&id=1",
++           "https://example.com/",
++           "https://example.com/#utm_source=x",
++           "ftp://example.com/?utm_source=x",
++           "https://bucket.s3.amazonaws.com/f?utm_source=x&X-Amz-Signature=1",
++           "https://cdn.example.com/f?sig=abc&utm_source=x",
++       }) {
++    EXPECT_EQ(GURL(url).spec(), Clean(url)) << url;
++  }
++}
++
++TEST(SoraUrlCleanerTest, UnwrapsRedirects) {
++  EXPECT_EQ("https://example.com/p?id=1",
++            Clean("https://www.google.com/url?sa=t&q=https%3A%2F%2Fexample.com"
++                  "%2Fp%3Fid%3D1%26utm_source%3Dg&usg=x"));
++  EXPECT_EQ("https://example.com/",
++            Clean("https://www.google.com.br/url?url=https://example.com/"));
++  EXPECT_EQ("https://example.com/",
++            Clean("https://www.youtube.com/redirect?q=https%3A%2F%2Fexample"
++                  ".com%2F&v=1"));
++  EXPECT_EQ("https://example.com/",
++            Clean("https://l.facebook.com/l.php?u=https%3A%2F%2Fexample.com"
++                  "%2F%3Ffbclid%3D1&h=2"));
++  EXPECT_EQ("https://example.com/",
++            Clean("https://steamcommunity.com/linkfilter/?u=https://"
++                  "example.com/"));
++}
++
++TEST(SoraUrlCleanerTest, DoesNotUnwrapBadTargets) {
++  EXPECT_FALSE(UnwrapRedirect(GURL("https://www.google.com/url?q=javascript:"
++                                   "alert(1)"))
++                   .is_valid());
++  EXPECT_FALSE(
++      UnwrapRedirect(GURL("https://www.google.com/url?x=1")).is_valid());
++  EXPECT_EQ("https://www.google.com/url?q=https://example.com/",
++            Clean("https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.google.com"
++                  "%2Furl%3Fq%3Dhttps%3A%2F%2Fexample.com%2F"));
++  EXPECT_EQ("https://www.google.com/search?q=a",
++            Clean("https://www.google.com/search?q=a"));
++}
++
++}  // namespace
++}  // namespace sora

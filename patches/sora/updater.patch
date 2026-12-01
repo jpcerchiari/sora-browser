@@ -1,0 +1,893 @@
+diff --git a/build/toolchain/win/midl.py b/build/toolchain/win/midl.py
+--- a/build/toolchain/win/midl.py
++++ b/build/toolchain/win/midl.py
+@@ -257,7 +257,7 @@
+     overwrite_guids_h(h_file, dynamic_guids)
+     overwrite_guids_iid(iid_file, dynamic_guids)
+     overwrite_guids_proxy(proxy_file, dynamic_guids)
+-    if tlb_file:
++    if tlb_file and os.path.getsize(tlb_file):
+         overwrite_guids_tlb(tlb_file, dynamic_guids)
+ 
+ 
+diff --git a/chrome/VERSION b/chrome/VERSION
+--- a/chrome/VERSION
++++ b/chrome/VERSION
+@@ -1,4 +1,4 @@
+ MAJOR=157
+ MINOR=0
+ BUILD=8103
+-PATCH=78
++PATCH=7801
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -11065,4 +11065,10 @@
+ <translation id="4305653394787546089">Depois de 12 horas</translation>
+ <translation id="4677789486744632319">Depois de um dia</translation>
+ <translation id="6223824510573044424">Depois de uma semana</translation>
++<translation id="8692271976034870546">Atualizar o Sora automaticamente</translation>
++<translation id="302015649601835129">Verifica o GitHub a cada hora e instala atualizações assinadas em segundo plano. Elas valem quando você reinicia o Sora.</translation>
++<translation id="788110613284701266">Não foi possível verificar se há atualizações. Tente mais tarde.</translation>
++<translation id="3391031795074996627">Não foi possível baixar a atualização. Tente mais tarde.</translation>
++<translation id="353943766618714663">A atualização baixada não tem a assinatura do Sora, então foi apagada.</translation>
++<translation id="7376561199862781063">Não foi possível instalar a atualização. Baixe-a na página de versões do Sora.</translation>
+ </translationbundle>
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -573,4 +573,22 @@
+   <message name="IDS_SORA_SETTINGS_ARCHIVE_WEEK" desc="Option of the archive idle tabs setting.">
+     After a week
+   </message>
++  <message name="IDS_SORA_SETTINGS_UPDATE_AUTO" desc="About page toggle: Sora checks for, downloads and installs new versions by itself.">
++    Update Sora automatically
++  </message>
++  <message name="IDS_SORA_SETTINGS_UPDATE_AUTO_DESCRIPTION" desc="Sublabel of the automatic update toggle on the About page.">
++    Checks GitHub every hour and installs signed updates in the background. They take effect when you relaunch Sora.
++  </message>
++  <message name="IDS_SORA_UPDATE_ERROR_CHECK" desc="About page: the update feed could not be read.">
++    Couldn't check for updates. Try again later.
++  </message>
++  <message name="IDS_SORA_UPDATE_ERROR_DOWNLOAD" desc="About page: the new installer could not be downloaded.">
++    Couldn't download the update. Try again later.
++  </message>
++  <message name="IDS_SORA_UPDATE_ERROR_SIGNATURE" desc="About page: the downloaded installer failed the signature check and was deleted.">
++    The downloaded update isn't signed by Sora, so it was deleted.
++  </message>
++  <message name="IDS_SORA_UPDATE_ERROR_INSTALL" desc="About page: running the new installer failed.">
++    Couldn't install the update. Download it from the Sora releases page.
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
+--- a/chrome/browser/BUILD.gn
++++ b/chrome/browser/BUILD.gn
+@@ -1650,6 +1650,7 @@
+       "//chrome/browser/win:registry_watcher",
+       "//chrome/browser/win/conflicts:module_info",
+       "//chrome/browser/win/isolated_browser:isolated_browser_support",
++      "//chrome/browser/sora:updater",
+       "//chrome/chrome_elf:constants",
+       "//chrome/chrome_elf:dll_hash",
+       "//chrome/chrome_elf:third_party_shared_defines",
+diff --git a/chrome/browser/chrome_browser_main_win.cc b/chrome/browser/chrome_browser_main_win.cc
+--- a/chrome/browser/chrome_browser_main_win.cc
++++ b/chrome/browser/chrome_browser_main_win.cc
+@@ -85,6 +85,7 @@
+ #include "chrome/browser/win/isolated_browser/isolated_browser_support.h"
+ #include "chrome/browser/win/remove_app_compat_entries.h"
+ #include "chrome/browser/win/util_win_service.h"
++#include "chrome/browser/sora/sora_updater.h"
+ #include "chrome/common/channel_info.h"
+ #include "chrome/common/chrome_constants.h"
+ #include "chrome/common/chrome_features.h"
+@@ -788,6 +789,7 @@
+   DCHECK(__pfnDliFailureHook2);
+ 
+   InitializeChromeElf();
++  sora::Updater::Get()->Start();
+ 
+ #if BUILDFLAG(USE_GOOGLE_UPDATE_INTEGRATION)
+   if constexpr (kShouldRecordActiveUse) {
+diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+--- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
++++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+@@ -306,6 +306,8 @@
+       settings_api::PrefType::kDictionary;
+   (*s_allowlist)[::prefs::kSoraTabArchiveAfterHours] =
+       settings_api::PrefType::kNumber;
++  (*s_allowlist)[::prefs::kSoraUpdateEnabled] =
++      settings_api::PrefType::kBoolean;
+ 
+ #if BUILDFLAG(IS_LINUX)
+   (*s_allowlist)[::prefs::kUseCustomChromeFrame] =
+diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browser_prefs.cc
+--- a/chrome/browser/prefs/browser_prefs.cc
++++ b/chrome/browser/prefs/browser_prefs.cc
+@@ -1744,6 +1744,9 @@
+ #if BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
+   registry->RegisterBooleanPref(prefs::kFeatureNotificationsEnabled, true);
+ #endif  // BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
++#if BUILDFLAG(IS_WIN)
++  registry->RegisterBooleanPref(prefs::kSoraUpdateEnabled, true);
++#endif
+ #if BUILDFLAG(IS_ANDROID)
+   registry->RegisterBooleanPref(prefs::kAppRatingPolicyEnabled, true);
+   registry->RegisterBooleanPref(policy::policy_prefs::kBackForwardCacheEnabled,
+diff --git a/chrome/browser/resources/settings/about_page/about_page.html.ts b/chrome/browser/resources/settings/about_page/about_page.html.ts
+--- a/chrome/browser/resources/settings/about_page/about_page.html.ts
++++ b/chrome/browser/resources/settings/about_page/about_page.html.ts
+@@ -23,7 +23,6 @@
+   <div class="cr-row two-line">
+     <!-- Set the icon from the iconset (when it's obsolete/EOL and
+       when update is done) or set the src (when it's updating). -->
+-<if expr="False">
+     <div class="icon-container"
+         ?hidden="${!this.shouldShowIcons_()}">
+       <cr-icon
+@@ -33,19 +32,13 @@
+       <img id="throbber" src="chrome://resources/images/throbber_small.svg"
+           ?hidden="${!this.shouldShowThrobber_()}">
+     </div>
+-</if>
+     <div class="flex cr-padded-text">
+-<if expr="False">
+       <div id="updateStatusMessage" ?hidden="${!this.showUpdateStatus_}">
+         <div role="alert" aria-live="polite"
+             .innerHTML="${this.getUpdateStatusMessage_()}">
+         </div>
+-        <a ?hidden="${!this.shouldShowLearnMoreLink_()}" target="_blank"
+-            href="https://support.google.com/chrome?p=update_error"
+-            aria-label="$i18nPolymer{aboutLearnMoreUpdatingErrors}">
+-          $i18n{learnMore}
+-        </a>
+       </div>
++<if expr="False">
+       <span id="deprecationWarning"
+           ?hidden="${!this.obsoleteSystemInfo_.obsolete}">
+         $i18n{aboutObsoleteSystem}
+@@ -66,6 +59,16 @@
+       </cr-button>
+     </span>
+ </if>
++  </div>
++  <div class="cr-row hr" ?hidden="${!this.soraUpdatePref_}">
++    <div class="flex cr-padded-text">
++      <div>$i18n{soraUpdateAuto}</div>
++      <div class="secondary">$i18n{soraUpdateAutoDescription}</div>
++    </div>
++    <cr-toggle id="soraUpdateAuto" aria-label="$i18n{soraUpdateAuto}"
++        ?checked="${!!this.soraUpdatePref_?.value}"
++        @change="${this.onSoraUpdateChange_}">
++    </cr-toggle>
+   </div>
+ <if expr="_google_chrome and is_macosx">
+   ${!this.promoteUpdaterStatus_.hidden ? html`
+diff --git a/chrome/browser/resources/settings/about_page/about_page.ts b/chrome/browser/resources/settings/about_page/about_page.ts
+--- a/chrome/browser/resources/settings/about_page/about_page.ts
++++ b/chrome/browser/resources/settings/about_page/about_page.ts
+@@ -16,8 +16,10 @@
+ import 'chrome://resources/cr_elements/cr_icon_button/cr_icon_button.js';
+ import 'chrome://resources/cr_elements/cr_icon/cr_icon.js';
+ import 'chrome://resources/cr_elements/cr_link_row/cr_link_row.js';
++import 'chrome://resources/cr_elements/cr_toggle/cr_toggle.js';
+ import 'chrome://resources/cr_elements/icons.html.js';
+ 
++import {PrefService} from '/shared/settings/prefs2/pref_service.js';
+ import {PrefServiceObserverMixinLit} from '/shared/settings/prefs2/pref_service_observer_mixin_lit.js';
+ import {I18nMixinLit} from 'chrome://resources/cr_elements/i18n_mixin_lit.js';
+ import {WebUiListenerMixinLit} from 'chrome://resources/cr_elements/web_ui_listener_mixin_lit.js';
+@@ -94,6 +96,7 @@
+       // </if>
+ 
+       feedbackAllowedPref_: {type: Object},
++      soraUpdatePref_: {type: Object},
+     };
+   }
+ 
+@@ -128,6 +131,8 @@
+ 
+   protected accessor feedbackAllowedPref_:
+       chrome.settingsPrivate.PrefObject<boolean>|undefined;
++  protected accessor soraUpdatePref_:
++      chrome.settingsPrivate.PrefObject<boolean>|undefined;
+ 
+   private aboutBrowserProxy_: AboutPageBrowserProxy =
+       AboutPageBrowserProxyImpl.getInstance();
+@@ -144,6 +149,11 @@
+     // <if expr="_google_chrome">
+     this.mirrorPref('feedback_allowed', 'feedbackAllowedPref_');
+     // </if>
++    this.mirrorPref('sora.update.enabled', 'soraUpdatePref_');
++  }
++
++  protected onSoraUpdateChange_(e: CustomEvent<boolean>) {
++    PrefService.getInstance().setPrefValue('sora.update.enabled', e.detail);
+   }
+ 
+   // <if expr="not is_chromeos">
+diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
+--- a/chrome/browser/sora/BUILD.gn
++++ b/chrome/browser/sora/BUILD.gn
+@@ -50,6 +50,28 @@
+   ]
+ }
+ 
++source_set("updater") {
++  sources = [
++    "sora_updater.cc",
++    "sora_updater.h",
++  ]
++  deps = [
++    "//base",
++    "//chrome/app:generated_resources",
++    "//chrome/browser:browser_process",
++    "//chrome/common",
++    "//chrome/install_static:install_static_util",
++    "//chrome/installer/util:with_no_strings",
++    "//components/prefs",
++    "//crypto",
++    "//net",
++    "//services/network/public/cpp",
++    "//third_party/boringssl",
++    "//ui/base",
++    "//url",
++  ]
++}
++
+ test("sora_unittests") {
+   sources = [
+     "kairi/kairi_agent_unittest.cc",
+diff --git a/chrome/browser/ui/webui/help/BUILD.gn b/chrome/browser/ui/webui/help/BUILD.gn
+--- a/chrome/browser/ui/webui/help/BUILD.gn
++++ b/chrome/browser/ui/webui/help/BUILD.gn
+@@ -62,7 +62,8 @@
+         "//ui/gfx",
+       ]
+     } else {
+-      sources = [ "version_updater_basic.cc" ]
++      sources = [ "version_updater_sora_win.cc" ]
++      deps += [ "//chrome/browser/sora:updater" ]
+     }
+   }
+ 
+diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -317,6 +317,8 @@
+       {"aboutPrivacyPolicy", IDS_SETTINGS_ABOUT_PAGE_PRIVACY_POLICY},
+ #endif
+       {"aboutRelaunch", IDS_SETTINGS_ABOUT_PAGE_RELAUNCH},
++      {"soraUpdateAuto", IDS_SORA_SETTINGS_UPDATE_AUTO},
++      {"soraUpdateAutoDescription", IDS_SORA_SETTINGS_UPDATE_AUTO_DESCRIPTION},
+       {"aboutUpgradeCheckStarted", IDS_SETTINGS_ABOUT_UPGRADE_CHECK_STARTED},
+       {"aboutUpgradeRelaunch", IDS_SETTINGS_UPGRADE_SUCCESSFUL_RELAUNCH},
+       {"aboutUpgradeUpdating", IDS_SETTINGS_UPGRADE_UPDATING},
+diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
+--- a/chrome/common/pref_names.h
++++ b/chrome/common/pref_names.h
+@@ -1297,6 +1297,7 @@
+ inline constexpr char kSoraTabArchiveAfterHours[] =
+     "sora.tabs.archive_after_hours";
+ inline constexpr char kSoraArchivedTabs[] = "sora.tabs.archived";
++inline constexpr char kSoraUpdateEnabled[] = "sora.update.enabled";
+ #endif  // !BUILDFLAG(IS_ANDROID)
+ 
+ #if BUILDFLAG(ENABLE_COMPOSE)
+diff --git a/chrome/browser/sora/sora_update_signature.cc b/chrome/browser/sora/sora_update_signature.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/sora_update_signature.cc
+@@ -0,0 +1,43 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/sora/sora_update_signature.h"
++
++#include <array>
++#include <cstdint>
++#include <optional>
++#include <string>
++#include <vector>
++
++#include "base/base64.h"
++#include "base/strings/strcat.h"
++#include "third_party/boringssl/src/include/openssl/curve25519.h"
++
++namespace sora {
++
++namespace {
++
++constexpr std::array<uint8_t, 32> kPublicKey = {
++    0x25, 0x43, 0x43, 0xc8, 0xe3, 0xce, 0x9a, 0xc9, 0xe5, 0x48, 0x61,
++    0x07, 0xba, 0xd2, 0xb7, 0x59, 0xc4, 0x9e, 0xc4, 0xc9, 0xb4, 0x88,
++    0x74, 0xe3, 0x1f, 0xd3, 0x51, 0xb0, 0xa6, 0x86, 0x81, 0x46};
++
++}  // namespace
++
++bool VerifyUpdateSignature(std::string_view version,
++                           std::string_view sha256_hex,
++                           std::string_view signature_base64) {
++  const std::optional<std::vector<uint8_t>> signature =
++      base::Base64Decode(signature_base64);
++  if (!signature || signature->size() != 64) {
++    return false;
++  }
++  const std::string message =
++      base::StrCat({"sora-update:", version, ":", sha256_hex});
++  return ED25519_verify(reinterpret_cast<const uint8_t*>(message.data()),
++                        message.size(), signature->data(),
++                        kPublicKey.data()) == 1;
++}
++
++}  // namespace sora
+diff --git a/chrome/browser/sora/sora_update_signature.h b/chrome/browser/sora/sora_update_signature.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/sora_update_signature.h
+@@ -0,0 +1,20 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_SORA_SORA_UPDATE_SIGNATURE_H_
++#define CHROME_BROWSER_SORA_SORA_UPDATE_SIGNATURE_H_
++
++#include <string_view>
++
++namespace sora {
++
++// Checks the Ed25519 signature that sora/tools/sign_update.py makes over
++// "sora-update:<version>:<sha256 hex>".
++bool VerifyUpdateSignature(std::string_view version,
++                           std::string_view sha256_hex,
++                           std::string_view signature_base64);
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_SORA_SORA_UPDATE_SIGNATURE_H_
+diff --git a/chrome/browser/sora/sora_update_signature_unittest.cc b/chrome/browser/sora/sora_update_signature_unittest.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/sora_update_signature_unittest.cc
+@@ -0,0 +1,43 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/sora/sora_update_signature.h"
++
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace sora {
++namespace {
++
++constexpr char kVersion[] = "157.0.8103.7801";
++constexpr char kDigest[] =
++    "a4c745facd3a921565e2c12d2db6a4021d4764f633a18400634d68df575ffb35";
++// sign_update.py with the release key.
++constexpr char kSignature[] =
++    "Nqfz3gaj6X9ZDkoXK+8Z9rO8nTNlznd5DEL5Ma/V5cVUHWyGUQV2JgU7qYXK0f0j9bpP1O62tCb3"
++    "P66pgCMfDA==";
++// The same message signed with another key.
++constexpr char kForeignSignature[] =
++    "PAR5NaO+GDCCShzASuN3csIuZ444O5+ir4AmK+DWr2sE6hUuW0ArKXQq9Exem28Feht7y+FGFa7L"
++    "JugNzGaYCg==";
++
++TEST(SoraUpdateSignatureTest, AcceptsReleaseSignature) {
++  EXPECT_TRUE(VerifyUpdateSignature(kVersion, kDigest, kSignature));
++}
++
++TEST(SoraUpdateSignatureTest, RejectsOtherVersionOrFile) {
++  EXPECT_FALSE(VerifyUpdateSignature("157.0.8103.7802", kDigest, kSignature));
++  EXPECT_FALSE(VerifyUpdateSignature(
++      kVersion,
++      "a4c745facd3a921565e2c12d2db6a4021d4764f633a18400634d68df575ffb36",
++      kSignature));
++}
++
++TEST(SoraUpdateSignatureTest, RejectsForeignOrMalformedSignature) {
++  EXPECT_FALSE(VerifyUpdateSignature(kVersion, kDigest, kForeignSignature));
++  EXPECT_FALSE(VerifyUpdateSignature(kVersion, kDigest, "not base64!"));
++  EXPECT_FALSE(VerifyUpdateSignature(kVersion, kDigest, "AAAA"));
++}
++
++}  // namespace
++}  // namespace sora
+diff --git a/chrome/browser/sora/sora_updater.cc b/chrome/browser/sora/sora_updater.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/sora_updater.cc
+@@ -0,0 +1,317 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/sora/sora_updater.h"
++
++#include <algorithm>
++#include <array>
++#include <utility>
++#include <vector>
++
++#include "base/command_line.h"
++#include "base/containers/span.h"
++#include "base/files/file.h"
++#include "base/files/file_util.h"
++#include "base/functional/bind.h"
++#include "base/json/json_reader.h"
++#include "base/no_destructor.h"
++#include "base/process/launch.h"
++#include "base/process/process.h"
++#include "base/strings/string_number_conversions.h"
++#include "base/task/thread_pool.h"
++#include "base/time/time.h"
++#include "base/values.h"
++#include "base/version_info/version_info.h"
++#include "chrome/browser/browser_process.h"
++#include "chrome/browser/sora/sora_update_signature.h"
++#include "chrome/common/pref_names.h"
++#include "chrome/grit/generated_resources.h"
++#include "chrome/install_static/install_util.h"
++#include "chrome/installer/util/helper.h"
++#include "components/prefs/pref_service.h"
++#include "crypto/hash.h"
++#include "net/base/load_flags.h"
++#include "net/traffic_annotation/network_traffic_annotation.h"
++#include "services/network/public/cpp/resource_request.h"
++#include "services/network/public/cpp/shared_url_loader_factory.h"
++#include "services/network/public/cpp/simple_url_loader.h"
++#include "ui/base/l10n/l10n_util.h"
++#include "url/gurl.h"
++
++namespace sora {
++
++namespace {
++
++constexpr char kFeedUrl[] =
++    "https://github.com/jpcerchiari/sora-browser/releases/latest/download/"
++    "update.json";
++
++constexpr base::TimeDelta kFirstCheckDelay = base::Minutes(2);
++constexpr base::TimeDelta kCheckInterval = base::Hours(1);
++constexpr base::TimeDelta kInstallTimeout = base::Minutes(10);
++constexpr size_t kMaxManifestSize = 64 * 1024;
++
++constexpr net::NetworkTrafficAnnotationTag kTrafficAnnotation =
++    net::DefineNetworkTrafficAnnotation("sora_updater", R"(
++      semantics {
++        sender: "Sora updater"
++        description:
++          "Checks the Sora releases on GitHub for a newer version and "
++          "downloads its signed installer."
++        trigger: "Hourly while Sora runs, and when the About page opens."
++        data: "None."
++        destination: OTHER
++      }
++      policy {
++        cookies_allowed: NO
++        setting: "Settings > About Sora > Update Sora automatically."
++      })");
++
++std::unique_ptr<network::SimpleURLLoader> CreateLoader(const GURL& url) {
++  auto request = std::make_unique<network::ResourceRequest>();
++  request->url = url;
++  request->credentials_mode = network::mojom::CredentialsMode::kOmit;
++  request->load_flags = net::LOAD_BYPASS_CACHE | net::LOAD_DISABLE_CACHE;
++  return network::SimpleURLLoader::Create(std::move(request),
++                                          kTrafficAnnotation);
++}
++
++std::optional<std::string> HashFile(const base::FilePath& path) {
++  base::File file(path, base::File::FLAG_OPEN | base::File::FLAG_READ);
++  if (!file.IsValid()) {
++    return std::nullopt;
++  }
++  crypto::hash::Hasher hasher(crypto::hash::kSha256);
++  std::vector<uint8_t> buffer(1 << 20);
++  while (true) {
++    const std::optional<size_t> read = file.ReadAtCurrentPos(buffer);
++    if (!read) {
++      return std::nullopt;
++    }
++    if (*read == 0) {
++      break;
++    }
++    hasher.Update(base::span(buffer).first(*read));
++  }
++  std::array<uint8_t, crypto::hash::kSha256Size> digest;
++  hasher.Finish(digest);
++  return base::HexEncodeLower(digest);
++}
++
++// Returns the installer's new path, or an empty one if it isn't the signed
++// build the manifest names.
++base::FilePath VerifyDownload(base::FilePath path,
++                              std::string version,
++                              std::string sha256,
++                              std::string signature) {
++  const base::FilePath exe = path.AddExtensionASCII("exe");
++  const std::optional<std::string> digest = HashFile(path);
++  if (!digest || *digest != sha256 ||
++      !VerifyUpdateSignature(version, *digest, signature) ||
++      !base::Move(path, exe)) {
++    base::DeleteFile(path);
++    return base::FilePath();
++  }
++  return exe;
++}
++
++bool RunInstaller(base::FilePath installer, base::Version version) {
++  base::CommandLine command(installer);
++  command.AppendSwitch("do-not-launch-chrome");
++  base::LaunchOptions options;
++  options.start_hidden = true;
++  base::Process process = base::LaunchProcess(command, options);
++  int exit_code = -1;
++  const bool exited =
++      process.IsValid() &&
++      process.WaitForExitWithTimeout(kInstallTimeout, &exit_code);
++  if (exited) {
++    base::DeleteFile(installer);
++  }
++  return exited &&
++         !installer::FindInstallPath(/*system_install=*/false, version)
++              .empty();
++}
++
++}  // namespace
++
++// static
++Updater* Updater::Get() {
++  static base::NoDestructor<Updater> instance;
++  return instance.get();
++}
++
++Updater::Updater() = default;
++Updater::~Updater() = default;
++
++void Updater::Start() {
++  if (start_requested_) {
++    return;
++  }
++  start_requested_ = true;
++  // shortcut: per-user installs only; a system install would need an elevated
++  // helper at relaunch, as Helium does.
++  if (install_static::IsSystemInstall()) {
++    return;
++  }
++  base::ThreadPool::PostTaskAndReplyWithResult(
++      FROM_HERE, {base::MayBlock(), base::TaskPriority::BEST_EFFORT},
++      base::BindOnce(&installer::IsCurrentProcessInstalled),
++      base::BindOnce(&Updater::OnInstallationChecked,
++                     weak_ptr_factory_.GetWeakPtr()));
++}
++
++void Updater::OnInstallationChecked(bool installed) {
++  installed_ = installed;
++  if (!installed_) {
++    return;
++  }
++  SetState(State::kIdle);
++  pref_change_registrar_.Init(g_browser_process->local_state());
++  pref_change_registrar_.Add(
++      prefs::kSoraUpdateEnabled,
++      base::BindRepeating(&Updater::MaybeAutoCheck, base::Unretained(this)));
++  timer_.Start(FROM_HERE, kCheckInterval,
++               base::BindRepeating(&Updater::MaybeAutoCheck,
++                                   base::Unretained(this)));
++  first_check_timer_.Start(
++      FROM_HERE, kFirstCheckDelay,
++      base::BindOnce(&Updater::MaybeAutoCheck, base::Unretained(this)));
++}
++
++void Updater::MaybeAutoCheck() {
++  if (g_browser_process->local_state()->GetBoolean(prefs::kSoraUpdateEnabled)) {
++    CheckNow();
++  }
++}
++
++void Updater::CheckNow() {
++  if (!installed_ || state_ == State::kChecking ||
++      state_ == State::kDownloading || state_ == State::kInstalling ||
++      state_ == State::kReady) {
++    return;
++  }
++  error_.clear();
++  SetState(State::kChecking);
++  loader_ = CreateLoader(GURL(kFeedUrl));
++  loader_->DownloadToString(
++      g_browser_process->shared_url_loader_factory().get(),
++      base::BindOnce(&Updater::OnManifest, weak_ptr_factory_.GetWeakPtr()),
++      kMaxManifestSize);
++}
++
++void Updater::OnManifest(std::optional<std::string> body) {
++  loader_.reset();
++  if (!body) {
++    Fail(IDS_SORA_UPDATE_ERROR_CHECK);
++    return;
++  }
++  const std::optional<base::DictValue> manifest =
++      base::JSONReader::ReadDict(*body, base::JSON_PARSE_RFC);
++  const std::string* version = manifest ? manifest->FindString("version")
++                                        : nullptr;
++  const std::string* url = manifest ? manifest->FindString("url") : nullptr;
++  const std::string* sha256 = manifest ? manifest->FindString("sha256")
++                                       : nullptr;
++  const std::string* signature =
++      manifest ? manifest->FindString("signature") : nullptr;
++  const std::optional<double> size =
++      manifest ? manifest->FindDouble("size") : std::nullopt;
++  const GURL installer_url(url ? *url : std::string());
++  version_ = base::Version(version ? *version : std::string());
++  if (!version_.IsValid() || !sha256 || !signature ||
++      !installer_url.SchemeIs(url::kHttpsScheme)) {
++    Fail(IDS_SORA_UPDATE_ERROR_CHECK);
++    return;
++  }
++  if (version_ <= version_info::GetVersion()) {
++    SetState(State::kUpToDate);
++    return;
++  }
++  sha256_ = *sha256;
++  signature_ = *signature;
++  size_ = size.value_or(0);
++  progress_ = 0;
++  SetState(State::kDownloading);
++  loader_ = CreateLoader(installer_url);
++  loader_->SetOnDownloadProgressCallback(base::BindRepeating(
++      &Updater::OnDownloadProgress, weak_ptr_factory_.GetWeakPtr()));
++  loader_->DownloadToTempFile(
++      g_browser_process->shared_url_loader_factory().get(),
++      base::BindOnce(&Updater::OnDownloaded, weak_ptr_factory_.GetWeakPtr()));
++}
++
++void Updater::OnDownloadProgress(uint64_t current) {
++  if (size_ <= 0) {
++    return;
++  }
++  const int progress =
++      static_cast<int>(std::min<uint64_t>(100, current * 100 / size_));
++  if (progress != progress_) {
++    progress_ = progress;
++    observers_.Notify();
++  }
++}
++
++void Updater::OnDownloaded(base::FilePath path) {
++  loader_.reset();
++  if (path.empty()) {
++    Fail(IDS_SORA_UPDATE_ERROR_DOWNLOAD);
++    return;
++  }
++  base::ThreadPool::PostTaskAndReplyWithResult(
++      FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
++      base::BindOnce(&VerifyDownload, path, version_.GetString(), sha256_,
++                     signature_),
++      base::BindOnce(
++          [](base::WeakPtr<Updater> self, base::FilePath exe) {
++            if (self) {
++              self->OnVerified(exe, !exe.empty());
++            }
++          },
++          weak_ptr_factory_.GetWeakPtr()));
++}
++
++void Updater::OnVerified(base::FilePath path, bool valid) {
++  if (!valid) {
++    Fail(IDS_SORA_UPDATE_ERROR_SIGNATURE);
++    return;
++  }
++  SetState(State::kInstalling);
++  base::ThreadPool::PostTaskAndReplyWithResult(
++      FROM_HERE,
++      {base::MayBlock(), base::WithBaseSyncPrimitives(),
++       base::TaskPriority::USER_VISIBLE},
++      base::BindOnce(&RunInstaller, path, version_),
++      base::BindOnce(&Updater::OnInstalled, weak_ptr_factory_.GetWeakPtr()));
++}
++
++void Updater::OnInstalled(bool installed) {
++  if (!installed) {
++    Fail(IDS_SORA_UPDATE_ERROR_INSTALL);
++    return;
++  }
++  SetState(State::kReady);
++}
++
++std::string Updater::new_version() const {
++  return version_.IsValid() ? version_.GetString() : std::string();
++}
++
++base::CallbackListSubscription Updater::AddObserver(
++    base::RepeatingClosure callback) {
++  return observers_.Add(std::move(callback));
++}
++
++void Updater::SetState(State state) {
++  state_ = state;
++  observers_.Notify();
++}
++
++void Updater::Fail(int message_id) {
++  error_ = l10n_util::GetStringUTF16(message_id);
++  SetState(State::kFailed);
++}
++
++}  // namespace sora
+diff --git a/chrome/browser/sora/sora_updater.h b/chrome/browser/sora/sora_updater.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/sora_updater.h
+@@ -0,0 +1,90 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_SORA_SORA_UPDATER_H_
++#define CHROME_BROWSER_SORA_SORA_UPDATER_H_
++
++#include <memory>
++#include <optional>
++#include <string>
++#include <string_view>
++
++#include "base/callback_list.h"
++#include "base/files/file_path.h"
++#include "base/memory/weak_ptr.h"
++#include "base/no_destructor.h"
++#include "base/timer/timer.h"
++#include "base/version.h"
++#include "components/prefs/pref_change_registrar.h"
++
++namespace network {
++class SimpleURLLoader;
++}
++
++namespace sora {
++
++class Updater {
++ public:
++  enum class State {
++    kUnsupported,
++    kIdle,
++    kChecking,
++    kUpToDate,
++    kDownloading,
++    kInstalling,
++    kReady,
++    kFailed,
++  };
++
++  static Updater* Get();
++
++  Updater(const Updater&) = delete;
++  Updater& operator=(const Updater&) = delete;
++
++  void Start();
++  void CheckNow();
++
++  State state() const { return state_; }
++  int progress() const { return progress_; }
++  std::string new_version() const;
++  const std::u16string& error() const { return error_; }
++
++  base::CallbackListSubscription AddObserver(base::RepeatingClosure callback);
++
++ private:
++  friend class base::NoDestructor<Updater>;
++
++  Updater();
++  ~Updater();
++
++  void OnInstallationChecked(bool installed);
++  void MaybeAutoCheck();
++  void OnManifest(std::optional<std::string> body);
++  void OnDownloadProgress(uint64_t current);
++  void OnDownloaded(base::FilePath path);
++  void OnVerified(base::FilePath path, bool valid);
++  void OnInstalled(bool installed);
++  void SetState(State state);
++  void Fail(int message_id);
++
++  State state_ = State::kUnsupported;
++  bool installed_ = false;
++  bool start_requested_ = false;
++  int progress_ = 0;
++  int64_t size_ = 0;
++  base::Version version_;
++  std::string sha256_;
++  std::string signature_;
++  std::u16string error_;
++  std::unique_ptr<network::SimpleURLLoader> loader_;
++  base::OneShotTimer first_check_timer_;
++  base::RepeatingTimer timer_;
++  PrefChangeRegistrar pref_change_registrar_;
++  base::RepeatingClosureList observers_;
++  base::WeakPtrFactory<Updater> weak_ptr_factory_{this};
++};
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_SORA_SORA_UPDATER_H_
+diff --git a/chrome/browser/ui/webui/help/version_updater_sora_win.cc b/chrome/browser/ui/webui/help/version_updater_sora_win.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/webui/help/version_updater_sora_win.cc
+@@ -0,0 +1,74 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include <memory>
++#include <string>
++
++#include "base/callback_list.h"
++#include "base/functional/bind.h"
++#include "chrome/browser/sora/sora_updater.h"
++#include "chrome/browser/ui/webui/help/version_updater.h"
++#include "chrome/browser/upgrade_detector/upgrade_detector.h"
++
++namespace {
++
++class VersionUpdaterSora : public VersionUpdater {
++ public:
++  VersionUpdaterSora() = default;
++  VersionUpdaterSora(const VersionUpdaterSora&) = delete;
++  VersionUpdaterSora& operator=(const VersionUpdaterSora&) = delete;
++  ~VersionUpdaterSora() override = default;
++
++  void CheckForUpdate(StatusCallback callback, PromoteCallback) override {
++    callback_ = std::move(callback);
++    sora::Updater* const updater = sora::Updater::Get();
++    subscription_ = updater->AddObserver(base::BindRepeating(
++        &VersionUpdaterSora::Report, base::Unretained(this)));
++    updater->CheckNow();
++    Report();
++  }
++
++ private:
++  void Report() {
++    const sora::Updater* const updater = sora::Updater::Get();
++    Status status = DISABLED;
++    switch (updater->state()) {
++      case sora::Updater::State::kUnsupported:
++        status = DISABLED;
++        break;
++      case sora::Updater::State::kIdle:
++      case sora::Updater::State::kChecking:
++        status = CHECKING;
++        break;
++      case sora::Updater::State::kUpToDate:
++        status = UPDATED;
++        break;
++      case sora::Updater::State::kDownloading:
++      case sora::Updater::State::kInstalling:
++        status = UPDATING;
++        break;
++      case sora::Updater::State::kReady:
++        status = NEARLY_UPDATED;
++        break;
++      case sora::Updater::State::kFailed:
++        status = FAILED;
++        break;
++    }
++    if (UpgradeDetector::GetInstance()->is_upgrade_available()) {
++      status = NEARLY_UPDATED;
++    }
++    callback_.Run(status, status == UPDATING ? updater->progress() : 0,
++                  false, false, updater->new_version(), 0, updater->error());
++  }
++
++  StatusCallback callback_;
++  base::CallbackListSubscription subscription_;
++};
++
++}  // namespace
++
++std::unique_ptr<VersionUpdater> VersionUpdater::Create(
++    content::WebContents* web_contents) {
++  return std::make_unique<VersionUpdaterSora>();
++}

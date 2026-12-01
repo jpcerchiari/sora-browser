@@ -1,0 +1,177 @@
+diff --git a/components/tabs/public/tab_context_menu_command.h b/components/tabs/public/tab_context_menu_command.h
+--- a/components/tabs/public/tab_context_menu_command.h
++++ b/components/tabs/public/tab_context_menu_command.h
+@@ -39,6 +39,8 @@
+   CommandGlicSwitchToRecentConversation,
+   CommandGlicUnshare,
+   CommandToggleFocusGroup,
++  CommandSoraCloseTabsAbove,
++  CommandSoraUnloadTabs,
+ };
+ // LINT.ThenChange(//tools/metrics/histograms/metadata/tab/histograms.xml:TabContextMenuCommand)
+ 
+diff --git a/chrome/browser/ui/tabs/tab_strip_model.h b/chrome/browser/ui/tabs/tab_strip_model.h
+--- a/chrome/browser/ui/tabs/tab_strip_model.h
++++ b/chrome/browser/ui/tabs/tab_strip_model.h
+@@ -1130,6 +1130,7 @@
+   std::vector<tabs::TabInterface*> GetTabsClosedByCommand(
+       int index,
+       ContextMenuCommand id) const;
++  std::vector<tabs::TabInterface*> SoraGetTabsToUnload(int index) const;
+   // Returns true if the specified WebContents is a New Tab at the end of
+   // the tabstrip. We check for this because opener relationships are _not_
+   // forgotten for the New Tab page opened as a result of a New Tab gesture
+diff --git a/chrome/browser/ui/tabs/tab_strip_model.cc b/chrome/browser/ui/tabs/tab_strip_model.cc
+--- a/chrome/browser/ui/tabs/tab_strip_model.cc
++++ b/chrome/browser/ui/tabs/tab_strip_model.cc
+@@ -48,6 +48,7 @@
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/reading_list/reading_list_model_factory.h"
+ #include "chrome/browser/resource_coordinator/tab_helper.h"
++#include "chrome/browser/resource_coordinator/tab_lifecycle_unit_external.h"
+ #include "chrome/browser/send_tab_to_self/send_tab_to_self_util.h"
+ #include "chrome/browser/ui/bookmarks/bookmark_utils.h"
+ #include "chrome/browser/ui/browser_command_controller.h"
+@@ -2696,6 +2697,10 @@
+     case CommandCloseTabsToRight: {
+       return HasIndicesClosedByCommand(context_index, command_id);
+     }
++    case CommandSoraCloseTabsAbove:
++      return !GetTabsClosedByCommand(context_index, command_id).empty();
++    case CommandSoraUnloadTabs:
++      return !SoraGetTabsToUnload(context_index).empty();
+     case CommandDuplicate: {
+       std::vector<int> indices = GetIndicesForCommand(context_index);
+       for (int index : indices) {
+@@ -3235,6 +3240,25 @@
+       AddToNewGroupFromContextIndex(context_index);
+       break;
+     }
++    case CommandSoraCloseTabsAbove: {
++      ExecuteCloseTabsCommand(
++          base::BindRepeating(&TabStripModel::GetTabsClosedByCommand,
++                              base::Unretained(this), context_index,
++                              command_id),
++          /*delete_groups=*/false);
++      break;
++    }
++    case CommandSoraUnloadTabs: {
++      for (tabs::TabInterface* const tab : SoraGetTabsToUnload(context_index)) {
++        if (auto* const lifecycle_unit =
++                resource_coordinator::TabLifecycleUnitExternal::
++                    FromWebContents(tab->GetContents())) {
++          lifecycle_unit->DiscardTab(
++              mojom::LifecycleUnitDiscardReason::EXTERNAL);
++        }
++      }
++      break;
++    }
+   }
+ }
+ 
+@@ -3835,21 +3859,26 @@
+     return {};
+   }
+ 
+-  DCHECK(id == CommandCloseTabsToRight || id == CommandCloseOtherTabs);
++  DCHECK(id == CommandCloseTabsToRight || id == CommandCloseOtherTabs ||
++         id == CommandSoraCloseTabsAbove);
+ 
+   tabs::TabInterface* invoked_tab = GetTabAtIndex(index);
+ 
+   std::vector<tabs::TabInterface*> tabs_to_close;
+ 
+   auto start_it = begin();
++  auto end_it = end();
+ 
+   if (id == CommandCloseTabsToRight) {
+     start_it = tabs::TabCollection::TabIterator(invoked_tab);
+   }
++  if (id == CommandSoraCloseTabsAbove) {
++    end_it = tabs::TabCollection::TabIterator(invoked_tab);
++  }
+ 
+   std::optional<tab_groups::TabGroupId> focused_group = GetFocusedGroup();
+ 
+-  for (auto it = start_it; it != end(); ++it) {
++  for (auto it = start_it; it != end_it; ++it) {
+     tabs::TabInterface* tab = *it;
+ 
+     // Skip tabs unless they are part of the focused group.
+@@ -3882,6 +3911,23 @@
+   }
+ 
+   return tabs_to_close;
++}
++
++std::vector<tabs::TabInterface*> TabStripModel::SoraGetTabsToUnload(
++    int index) const {
++  if (!ContainsIndex(index)) {
++    return {};
++  }
++  std::vector<tabs::TabInterface*> tabs;
++  for (tabs::TabInterface* const tab : GetTabsForCommand(index)) {
++    content::WebContents* const contents = tab->GetContents();
++    if (tab->IsActivated() || !contents || contents->WasDiscarded() ||
++        contents->GetController().NeedsReload()) {
++      continue;
++    }
++    tabs.push_back(tab);
++  }
++  return tabs;
+ }
+ 
+ bool TabStripModel::IsNewTabAtEndOfTabStrip(WebContents* contents) const {
+diff --git a/chrome/browser/ui/tabs/tab_menu_model.cc b/chrome/browser/ui/tabs/tab_menu_model.cc
+--- a/chrome/browser/ui/tabs/tab_menu_model.cc
++++ b/chrome/browser/ui/tabs/tab_menu_model.cc
+@@ -518,6 +518,13 @@
+                       IDS_TAB_CXMENU_DUPLICATE);
+   SetElementIdentifierAt(GetItemCount() - 1, kDuplicateMenuItem);
+ 
++  AddItem(TabStripModel::CommandSoraUnloadTabs,
++          l10n_util::GetPluralStringFUTF16(IDS_SORA_TAB_CXMENU_UNLOAD_TABS,
++                                           num_tabs));
++  SetEnabledAt(GetItemCount() - 1,
++               tab_strip_->IsContextMenuCommandEnabled(
++                   index, TabStripModel::CommandSoraUnloadTabs));
++
+   bool will_pin = tab_strip_->WillContextMenuPin(index);
+   AddItemWithStringId(
+       TabStripModel::CommandTogglePinned,
+@@ -670,6 +677,11 @@
+                       IDS_TAB_CXMENU_CLOSEOTHERTABS);
+ 
+   if (showing_vertical_tabs) {
++    AddItemWithStringId(TabStripModel::CommandSoraCloseTabsAbove,
++                        IDS_SORA_TAB_CXMENU_CLOSE_TABS_ABOVE);
++    SetEnabledAt(GetItemCount() - 1,
++                 tab_strip_->IsContextMenuCommandEnabled(
++                     index, TabStripModel::CommandSoraCloseTabsAbove));
+     AddItemWithStringId(TabStripModel::CommandCloseTabsToRight,
+                         IDS_TAB_CXMENU_CLOSETABSBELOW);
+   } else {
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -15,4 +15,10 @@
+   <message name="IDS_SORA_GLANCE_CONFIRM_CLOSE" desc="Shown next to Glance's close button after Esc, asking to press Esc again to close.">
+     Confirm
+   </message>
++  <message name="IDS_SORA_TAB_CXMENU_CLOSE_TABS_ABOVE" desc="Label of the tab context menu item that closes the tabs above this one in the vertical tab list.">
++    Close tabs above
++  </message>
++  <message name="IDS_SORA_TAB_CXMENU_UNLOAD_TABS" desc="Label of the tab context menu item that unloads the selected background tabs to free memory; they reload when opened.">
++    {COUNT, plural, =1 {Unload tab} other {Unload tabs}}
++  </message>
+ </grit-part>
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -10922,4 +10922,6 @@
+ <translation id="8298695361254434964">Novo espaço</translation>
+ <translation id="8562051393734038685">Modo compacto</translation>
+ <translation id="416684462083548905">Abrir link no &amp;Glance</translation>
++<translation id="2682115098929990759">Fechar guias acima</translation>
++<translation id="5687548043782338120">{COUNT, plural, =1 {Descarregar guia} other {Descarregar guias}}</translation>
+ </translationbundle>

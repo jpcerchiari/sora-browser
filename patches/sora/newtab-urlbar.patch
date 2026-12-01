@@ -1,0 +1,166 @@
+diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_actions.cc
+--- a/chrome/browser/ui/browser_actions.cc
++++ b/chrome/browser/ui/browser_actions.cc
+@@ -1261,7 +1261,7 @@
+           base::BindRepeating(
+               [](BrowserWindowInterface* bwi, actions::ActionItem* item,
+                  actions::ActionInvocationContext context) {
+-                chrome::NewTab(bwi, NewTabTypes::kNewTabCommand);
++                chrome::SoraNewTabCommand(bwi);
+               },
+               bwi))
+           .SetActionId(kActionNewTab)
+diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui/browser_command_controller.cc
+--- a/chrome/browser/ui/browser_command_controller.cc
++++ b/chrome/browser/ui/browser_command_controller.cc
+@@ -764,7 +764,7 @@
+       CloseWindow(browser_);
+       break;
+     case IDC_NEW_TAB: {
+-      NewTab(browser_, NewTabTypes::kNewTabCommand);
++      SoraNewTabCommand(browser_);
+       break;
+     }
+     case IDC_NEW_TAB_TO_RIGHT: {
+diff --git a/chrome/browser/ui/browser_commands.cc b/chrome/browser/ui/browser_commands.cc
+--- a/chrome/browser/ui/browser_commands.cc
++++ b/chrome/browser/ui/browser_commands.cc
+@@ -1420,6 +1420,16 @@
+   return *contents;
+ }
+ 
++void SoraNewTabCommand(BrowserWindowInterface* browser) {
++  BrowserWindow* const window = BrowserWindow::FromBrowser(browser);
++  LocationBar* const location_bar = window ? window->GetLocationBar() : nullptr;
++  if (location_bar && location_bar->SoraOpenNewTabUrlbar()) {
++    base::RecordAction(base::UserMetricsAction("NewTab"));
++    return;
++  }
++  NewTab(browser, NewTabTypes::kNewTabCommand);
++}
++
+ void NewTabToRight(BrowserWindowInterface* browser) {
+   browser->GetTabStripModel()->ExecuteContextMenuCommand(
+       browser->GetTabStripModel()->active_index(),
+diff --git a/chrome/browser/ui/browser_commands.h b/chrome/browser/ui/browser_commands.h
+--- a/chrome/browser/ui/browser_commands.h
++++ b/chrome/browser/ui/browser_commands.h
+@@ -137,6 +137,7 @@
+ content::WebContents& NewTab(BrowserWindowInterface* browser,
+                              NewTabTypes context);
+ void NewTabToRight(BrowserWindowInterface* browser);
++void SoraNewTabCommand(BrowserWindowInterface* browser);
+ void NewTabFromClipboardURL(BrowserWindowInterface* browser);
+ void CloseTab(BrowserWindowInterface* browser);
+ bool CanZoomIn(content::WebContents* contents);
+diff --git a/chrome/browser/ui/location_bar/location_bar.cc b/chrome/browser/ui/location_bar/location_bar.cc
+--- a/chrome/browser/ui/location_bar/location_bar.cc
++++ b/chrome/browser/ui/location_bar/location_bar.cc
+@@ -34,6 +34,14 @@
+ 
+ LocationBar::~LocationBar() = default;
+ 
++bool LocationBar::SoraOpenNewTabUrlbar() {
++  return false;
++}
++
++bool LocationBar::SoraConsumeNewTab() {
++  return false;
++}
++
+ void LocationBar::NotifyBoundsChanged() {
+   observers_.Notify(&Observer::OnLocationBarBoundsChanged);
+ }
+diff --git a/chrome/browser/ui/location_bar/location_bar.h b/chrome/browser/ui/location_bar/location_bar.h
+--- a/chrome/browser/ui/location_bar/location_bar.h
++++ b/chrome/browser/ui/location_bar/location_bar.h
+@@ -114,6 +114,9 @@
+   // Reverts the location bar.  The bar's permanent text will be shown.
+   virtual void Revert() = 0;
+ 
++  virtual bool SoraOpenNewTabUrlbar();
++  virtual bool SoraConsumeNewTab();
++
+   virtual OmniboxView* GetOmniboxView() = 0;
+ 
+   virtual OmniboxPopupView* GetOmniboxPopupView() = 0;
+diff --git a/chrome/browser/ui/omnibox/chrome_omnibox_client.cc b/chrome/browser/ui/omnibox/chrome_omnibox_client.cc
+--- a/chrome/browser/ui/omnibox/chrome_omnibox_client.cc
++++ b/chrome/browser/ui/omnibox/chrome_omnibox_client.cc
+@@ -964,6 +964,11 @@
+                     {header.first, ": ", header.second, "\r\n"});
+   }
+ 
++  if (location_bar_->SoraConsumeNewTab() &&
++      disposition == WindowOpenDisposition::CURRENT_TAB) {
++    disposition = WindowOpenDisposition::NEW_FOREGROUND_TAB;
++  }
++
+   // Store the details necessary to open the omnibox match via browser commands.
+   location_bar_->set_navigation_params(LocationBar::NavigationParams(
+       destination_url, disposition, transition, match_selection_timestamp,
+diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/browser/ui/views/location_bar/location_bar_view.cc
+--- a/chrome/browser/ui/views/location_bar/location_bar_view.cc
++++ b/chrome/browser/ui/views/location_bar/location_bar_view.cc
+@@ -2035,6 +2035,31 @@
+   views::View::PaintChildren(paint_info);
+ }
+ 
++bool LocationBarView::SoraOpenNewTabUrlbar() {
++  if (sora_new_tab_ && omnibox_view_->HasFocus()) {
++    omnibox_view_->RevertAll();
++    if (content::WebContents* const contents = GetWebContents()) {
++      contents->Focus();
++    }
++    return true;
++  }
++  if (!SoraShouldFloatOnFocus()) {
++    return false;
++  }
++  sora_new_tab_ = true;
++  FocusLocation(/*is_user_initiated=*/true, /*clear_focus_if_failed=*/false);
++  if (!omnibox_view_->HasFocus()) {
++    sora_new_tab_ = false;
++    return false;
++  }
++  omnibox_view_->SetUserText(std::u16string(), /*update_popup=*/true);
++  return true;
++}
++
++bool LocationBarView::SoraConsumeNewTab() {
++  return std::exchange(sora_new_tab_, false);
++}
++
+ bool LocationBarView::SoraShouldFloatOnFocus() const {
+   if (is_popup_mode_ || is_full_webui_omnibox_ || !browser_ ||
+       browser_->GetType() != BrowserWindowInterface::Type::TYPE_NORMAL ||
+@@ -2513,6 +2538,9 @@
+   if (views::FocusRing::Get(this)) {
+     views::FocusRing::Get(this)->Refresh();
+   }
++  if (std::exchange(sora_new_tab_, false)) {
++    omnibox_view_->RevertAll();
++  }
+   RefreshBackground();
+ 
+   // The AI mode page action should only be visible when the omnibox
+diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.h b/chrome/browser/ui/views/location_bar/location_bar_view.h
+--- a/chrome/browser/ui/views/location_bar/location_bar_view.h
++++ b/chrome/browser/ui/views/location_bar/location_bar_view.h
+@@ -200,6 +200,8 @@
+   void FocusLocation(bool is_user_initiated,
+                      bool clear_focus_if_failed) override;
+   void Revert() override;
++  bool SoraOpenNewTabUrlbar() override;
++  bool SoraConsumeNewTab() override;
+   OmniboxView* GetOmniboxView() override;
+   OmniboxPopupView* GetOmniboxPopupView() override;
+   OmniboxPopupPresenterDelegate* GetPresenterDelegate() override;
+@@ -686,6 +688,7 @@
+   void SoraOnFloatingBoundsChanged();
+ 
+   bool sora_floating_ = false;
++  bool sora_new_tab_ = false;
+   views::ViewTracker sora_floating_host_;
+   std::optional<size_t> sora_omnibox_index_;
+   std::optional<gfx::FontList> sora_saved_font_list_;

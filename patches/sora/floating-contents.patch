@@ -1,18 +1,15 @@
 diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
-index 7764d4a..108e204 100644
 --- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 +++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
-@@ -192,6 +192,9 @@ struct BrowserViewTabbedLayoutImpl::SeparatorInfo {
+@@ -192,6 +192,7 @@
    bool adjust_for_missing_separator = false;
    // Whether to pad the top of the side panel.
    bool side_panel_top_padding = false;
-+  // Sora: the web contents float as a rounded, shadowed card with a margin
-+  // that shows the frame, as in Zen. Implies `shadow_box`.
 +  bool sora_floating_contents = false;
  };
  
  // Describes how to transform the side panel animation content during
-@@ -284,6 +287,12 @@ BrowserViewTabbedLayoutImpl::CalculateSeparatorInfo() const {
+@@ -284,6 +285,12 @@
    switch (layout_data_->window_state) {
      case WindowState::kNormal:
      case WindowState::kMaximized: {
@@ -25,7 +22,7 @@ index 7764d4a..108e204 100644
        // In content-height mode, split view outline serves as shadow box.
        info.shadow_box =
            has_side_panel && (has_infobar || !is_split_view || !is_force_to_top);
-@@ -996,6 +1005,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -996,6 +1003,7 @@
      const double top_corner = layout_data_->vertical_tabs_top_corner();
      const bool top_corner_visible =
          layout_data_->tab_strip_type == TabStripType::kVertical &&
@@ -33,7 +30,7 @@ index 7764d4a..108e204 100644
          top_corner > 0.0;
  
      // The top corner is drawn when the tabstrip goes all the way to the top.
-@@ -1019,6 +1029,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1019,6 +1027,7 @@
      const double bottom_corner = layout_data_->vertical_tabs_bottom_corner();
      const bool bottom_corner_visible =
          layout_data_->tab_strip_type == TabStripType::kVertical &&
@@ -41,14 +38,12 @@ index 7764d4a..108e204 100644
          bottom_corner > 0.0;
      if (bottom_corner_visible) {
        auto preferred =
-@@ -1147,7 +1158,16 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1147,7 +1156,14 @@
    }
  
    gfx::Insets shadow_overlay_insets;
 -  if (layout_data_->separator_info.shadow_box) {
 +  if (layout_data_->separator_info.sora_floating_contents) {
-+    // The vertical tab strip already pads its own trailing edge, so the card
-+    // only needs a margin on the other three sides.
 +    const int margin = MultiContentsView::kSplitViewContentInset;
 +    shadow_overlay_insets = gfx::Insets::TLBR(margin, 0, margin, margin);
 +    params.Inset(shadow_overlay_insets);
@@ -59,14 +54,12 @@ index 7764d4a..108e204 100644
      // As the side panel animates in, the main panel shrinks and moves over to
      // accommodate the panel.
      const int scaled_main_area_padding = base::ClampRound(
-@@ -1705,8 +1725,11 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1705,8 +1721,9 @@
                                            vertical_tabs_bottom_corner_amount) *
              frame_color.opacity,
      };
 -    // Vertical tab strip always draws trailing edge.
 -    vertical_tabs_outline.trailing = true;
-+    // Vertical tab strip always draws trailing edge, except when the contents
-+    // float as a card and the strip only needs it while flying over them.
 +    vertical_tabs_outline.trailing =
 +        !layout_data_->separator_info.sora_floating_contents ||
 +        animation.expand_on_hover_width > 0.0;
@@ -74,21 +67,18 @@ index 7764d4a..108e204 100644
      // screen, or with a visual element that provides a natural border.
      if (animation.expand_on_hover_width > 0.0 || top_corner < 0.0 ||
 diff --git a/chrome/browser/ui/views/frame/multi_contents_view.h b/chrome/browser/ui/views/frame/multi_contents_view.h
-index e39f000..1ed2038 100644
 --- a/chrome/browser/ui/views/frame/multi_contents_view.h
 +++ b/chrome/browser/ui/views/frame/multi_contents_view.h
-@@ -65,7 +65,8 @@ class MultiContentsView
+@@ -65,7 +65,7 @@
    };
  
    static constexpr int kSplitViewContentInset = 8;
 -  static constexpr float kSplitViewContentCornerRadius = 6;
-+  // Sora: 5px, the Zen content card radius on Windows.
 +  static constexpr float kSplitViewContentCornerRadius = 5;
    static constexpr gfx::RoundedCornersF kSplitViewContentRoundedCorners{
        kSplitViewContentCornerRadius};
  
 diff --git a/chrome/browser/ui/views/frame/shadow_overlay_view.cc b/chrome/browser/ui/views/frame/shadow_overlay_view.cc
-index 93d0cf6..2a23cc3 100644
 --- a/chrome/browser/ui/views/frame/shadow_overlay_view.cc
 +++ b/chrome/browser/ui/views/frame/shadow_overlay_view.cc
 @@ -10,8 +10,10 @@
@@ -102,11 +92,9 @@ index 93d0cf6..2a23cc3 100644
  #include "chrome/browser/ui/views/frame/shadow_frame_view.h"
  #include "chrome/browser/ui/views/frame/themed_background.h"
  #include "chrome/browser/ui/views/side_panel/side_panel.h"
-@@ -211,14 +213,15 @@ void ShadowOverlayView::VisibilityChanged(View* starting_from, bool visible) {
- }
+@@ -212,13 +214,13 @@
  
  void ShadowOverlayView::AddedToWidget() {
-+  // Sora: same radius as the split view cards, so every content card matches.
    shadow_box_->SetShadowCornerRadius(
 -      GetLayoutProvider()->GetCornerRadiusMetric(views::Emphasis::kHigh));
 +      MultiContentsView::kSplitViewContentCornerRadius);
@@ -120,12 +108,10 @@ index 93d0cf6..2a23cc3 100644
  
    views::ProposedLayout layout;
    layout.host_size = gfx::Size(size_bounds.width().value_or(corner_radius),
-@@ -267,6 +270,13 @@ views::ProposedLayout ShadowOverlayView::CalculateProposedLayout(
+@@ -267,6 +269,11 @@
  }
  
  double ShadowOverlayView::GetShadowValue() const {
-+  // Sora: with vertical tabs the contents are always a floating card, so the
-+  // shadow stays on instead of following the side panel.
 +  if (const auto* vertical_tabs =
 +          tabs::VerticalTabStripStateController::From(browser_view_->browser());
 +      vertical_tabs && vertical_tabs->ShouldDisplayVerticalTabs()) {

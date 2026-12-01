@@ -1,13 +1,10 @@
 diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
-index 108e204..4ac5647 100644
 --- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 +++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
-@@ -497,8 +497,15 @@ BrowserViewTabbedLayoutImpl::CalculateHorizontalLayout(
+@@ -495,8 +495,13 @@
        //
        // Subtract everything that must go to the right of the vertical tabstrip
        // from the available width.
-+      // Sora: in a normal or maximized window the toolbar lives in the
-+      // sidebar, so only the contents need room to the right.
 +      const bool sora_toolbar_in_sidebar =
 +          layout_data_->window_state == WindowState::kNormal ||
 +          layout_data_->window_state == WindowState::kMaximized;
@@ -19,12 +16,10 @@ index 108e204..4ac5647 100644
            base::ClampCeil(
                params.trailing_exclusion.ContentWithPadding().width());
        preferred_vertical_tab_strip_width =
-@@ -892,6 +899,14 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -890,6 +895,12 @@
    bool clip_content_for_animation = false;
    gfx::Rect unclipped_contents_region = params.visual_client_area;
  
-+  // Sora: with an expanded vertical tab strip the toolbar sits at the top of
-+  // the sidebar column, as in Zen (see ToolbarView::UpdateSoraSidebarMode()).
 +  const bool sora_sidebar_toolbar =
 +      layout_data_->separator_info.sora_floating_contents &&
 +      !delegate().IsVerticalTabStripCollapsed() &&
@@ -34,7 +29,7 @@ index 108e204..4ac5647 100644
    // Lay out vertical tab strip if visible.
    int collapsed_vertical_tab_strip_adjustment = 0;
    const VerticalTabStripAnimation& vertical_tab_strip_animation =
-@@ -932,13 +947,30 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -930,13 +941,30 @@
          last_vertical_tab_strip_width_ = vertical_tab_strip_width;
        }
  
@@ -72,7 +67,7 @@ index 108e204..4ac5647 100644
  
        if (layout_data_->window_state == WindowState::kFullscreenWithToolbar &&
            layout_data_->separator_info.adjust_for_missing_separator) {
-@@ -1048,7 +1080,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1046,7 +1074,7 @@
  
    // When the tabstrip isn't at the top or in constrained widths, the top
    // container is laid out before all side panels.
@@ -81,13 +76,11 @@ index 108e204..4ac5647 100644
        IsParentedTo(views().top_container, views().browser_view)) {
      auto& top_container_layout =
          layout.AddChild(views().top_container, gfx::Rect());
-@@ -1162,7 +1194,14 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
-     // The vertical tab strip already pads its own trailing edge, so the card
-     // only needs a margin on the other three sides.
+@@ -1158,7 +1186,12 @@
+   gfx::Insets shadow_overlay_insets;
+   if (layout_data_->separator_info.sora_floating_contents) {
      const int margin = MultiContentsView::kSplitViewContentInset;
 -    shadow_overlay_insets = gfx::Insets::TLBR(margin, 0, margin, margin);
-+    // Without a toolbar above the contents, the caption buttons sit in a band
-+    // over the card, like Zen's revealed window-controls strip.
 +    const int top_margin =
 +        sora_sidebar_toolbar
 +            ? std::max(margin, base::ClampCeil(
@@ -98,7 +91,6 @@ index 108e204..4ac5647 100644
      if (!side_panel_is_animating) {
        unclipped_contents_region.Inset(shadow_overlay_insets);
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-index 86228a6..5adc611 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
 @@ -5,10 +5,13 @@
@@ -115,11 +107,10 @@ index 86228a6..5adc611 100644
  #include "base/containers/fixed_flat_map.h"
  #include "base/feature_list.h"
  #include "base/functional/bind.h"
-@@ -189,6 +192,13 @@ DEFINE_UI_CLASS_PROPERTY_KEY(bool, kActionItemUnderlineIndicatorKey, false)
+@@ -189,6 +192,12 @@
  
  namespace {
  
-+// Sora: Zen sidebar toolbar rows (sora/zen-spec.md, section 1).
 +constexpr int kSoraSidebarPadding = 5;
 +constexpr int kSoraButtonRowHeight = 36;
 +constexpr int kSoraLocationRowHeight = 37;
@@ -129,7 +120,7 @@ index 86228a6..5adc611 100644
  // Gets the display mode for a given browser.
  ToolbarView::DisplayMode GetDisplayMode(BrowserWindowInterface* browser) {
    // Checked in this order because even tabbed PWAs use the CUSTOM_TAB
-@@ -693,12 +703,20 @@ void ToolbarView::Init() {
+@@ -693,12 +702,20 @@
                                  base::Unretained(this)));
      should_display_vertical_tabs_ =
          vertical_tab_strip_state_controller->ShouldDisplayVerticalTabs();
@@ -150,7 +141,7 @@ index 86228a6..5adc611 100644
  
    for (auto* button : std::array<views::Button*, 5>{back_, forward_, reload_,
                                                      home_, avatar_}) {
-@@ -739,6 +757,7 @@ void ToolbarView::OnVerticalTabStripModeChanged(
+@@ -739,6 +756,7 @@
    should_display_vertical_tabs_ = controller->ShouldDisplayVerticalTabs();
    UpdateGlicButtonVisibility();
    UpdateGlicActorVisibility();
@@ -158,17 +149,17 @@ index 86228a6..5adc611 100644
    // Invalidate the layout cache so responsive buttons (forward, home, split,
    // etc) re-evaluate their visibility against the final toolbar width, clearing
    // out any zeroed out state from intermediate layout passes.
-@@ -1430,6 +1449,9 @@ gfx::Size ToolbarView::CalculatePreferredSize(
+@@ -1429,6 +1447,9 @@
+                                         GetBackForwardButtonSize().height()) +
                                 layout_manager_->interior_margin().height();
          size.SetToMin({size.width(), max_height});
-       }
++      }
 +      if (sora_sidebar_mode_) {
 +        size.set_height(kSoraButtonRowHeight + kSoraLocationRowHeight);
-+      }
+       }
    }
    size.set_height(size.height() * size_animation_.GetCurrentValue());
-   return size;
-@@ -1468,6 +1490,9 @@ gfx::Size ToolbarView::GetMinimumSize() const {
+@@ -1468,6 +1489,9 @@
          size.Enlarge(
              default_margin + overflow_button_->GetMinimumSize().width(), 0);
        }
@@ -178,10 +169,11 @@ index 86228a6..5adc611 100644
    }
    size.set_height(size.height() * size_animation_.GetCurrentValue());
    return size;
-@@ -1512,8 +1537,98 @@ void ToolbarView::Layout(PassKey) {
+@@ -1512,7 +1536,92 @@
    // Call super implementation to ensure layout manager and child layouts
    // happen.
    LayoutSuperclass<AccessiblePaneView>(this);
+-}
 +
 +  if (sora_sidebar_mode_) {
 +    LayoutSoraSidebarRows();
@@ -200,8 +192,6 @@ index 86228a6..5adc611 100644
 +  }
 +  sora_sidebar_mode_ = sidebar_mode;
 +
-+  // In the sidebar the location bar gets its own row, so it gives up its width
-+  // first and never pushes the buttons out of the flex layout.
 +  if (sidebar_mode) {
 +    if (const auto* flex =
 +            location_bar_view_->GetProperty(views::kFlexBehaviorKey)) {
@@ -226,7 +216,6 @@ index 86228a6..5adc611 100644
 +  gfx::Rect area = GetContentsBounds();
 +  area.Inset(gfx::Insets::VH(0, kSoraSidebarPadding));
 +
-+  // Second row: the location bar, full width.
 +  const int location_bar_height =
 +      location_bar_view_->GetPreferredSize().height();
 +  location_bar_view_->SetBounds(
@@ -235,8 +224,6 @@ index 86228a6..5adc611 100644
 +          (kSoraLocationRowHeight - location_bar_height) / 2,
 +      area.width() - 2 * kSoraLocationBarMargin, location_bar_height);
 +
-+  // First row: the app menu and the other buttons at the leading edge,
-+  // navigation at the trailing edge, as in Zen.
 +  std::vector<views::View*> leading;
 +  std::vector<views::View*> trailing;
 +  for (views::View* child : children()) {
@@ -271,14 +258,12 @@ index 86228a6..5adc611 100644
 +    }
 +    x += place(view, x) + kSoraButtonGap;
 +  }
- }
- 
++}
 +
+ 
  void ToolbarView::OnThemeChanged() {
    views::AccessiblePaneView::OnThemeChanged();
-   if (!initialized_) {
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/views/toolbar/toolbar_view.h
-index e10dc91..ea8db76 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.h
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.h
 @@ -34,6 +34,7 @@
@@ -289,23 +274,20 @@ index e10dc91..ea8db76 100644
  #include "ui/views/accessible_pane_view.h"
  #include "ui/views/animation/animation_delegate_views.h"
  #include "ui/views/controls/button/menu_button.h"
-@@ -371,6 +372,11 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -371,6 +372,9 @@
    void OnVerticalTabStripModeChanged(
        tabs::VerticalTabStripStateController* controller);
  
-+  // Sora: with an expanded vertical tab strip the toolbar sits at the top of
-+  // the sidebar in two rows, as in Zen: the buttons, then the location bar.
 +  void UpdateSoraSidebarMode();
 +  void LayoutSoraSidebarRows();
 +
    void SetForwardButtonVisibility(bool visible);
  
    gfx::Size GetBackForwardButtonSize(bool minimum_size = false) const;
-@@ -497,6 +503,11 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -497,6 +501,10 @@
    // Subscription for when tab strip mode changes
    base::CallbackListSubscription vertical_tab_subscription_;
  
-+  // Sora: sidebar layout state, see UpdateSoraSidebarMode().
 +  base::CallbackListSubscription sora_collapse_subscription_;
 +  bool sora_sidebar_mode_ = false;
 +  std::optional<views::FlexSpecification> sora_saved_location_bar_flex_;

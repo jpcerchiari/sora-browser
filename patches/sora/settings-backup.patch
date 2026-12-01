@@ -1,0 +1,703 @@
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -11071,4 +11071,9 @@
+ <translation id="3391031795074996627">Não foi possível baixar a atualização. Tente mais tarde.</translation>
+ <translation id="353943766618714663">A atualização baixada não tem a assinatura do Sora, então foi apagada.</translation>
+ <translation id="7376561199862781063">Não foi possível instalar a atualização. Baixe-a na página de versões do Sora.</translation>
++<translation id="3269666465037866088">Backup das configurações do Sora</translation>
++<translation id="301879165204159963">Salva atalhos, elementos apagados, Boosts por site, rotas dos espaços, o kAIri e o caderno dele num arquivo que você pode carregar em outro computador.</translation>
++<translation id="8503581519970118764">Configurações exportadas.</translation>
++<translation id="2213310499638110123">Configurações importadas: <ph name="COUNT"/>.</translation>
++<translation id="1133110219217604366">Não deu certo. Confira se é um arquivo de configurações do Sora e tente de novo.</translation>
+ </translationbundle>
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -591,4 +591,25 @@
+   <message name="IDS_SORA_UPDATE_ERROR_INSTALL" desc="About page: running the new installer failed.">
+     Couldn't install the update. Download it from the Sora releases page.
+   </message>
++  <message name="IDS_SORA_SETTINGS_BACKUP_TITLE" desc="Appearance setting: save or load all Sora settings as a file.">
++    Sora settings backup
++  </message>
++  <message name="IDS_SORA_SETTINGS_BACKUP_DESCRIPTION" desc="Sublabel of the Sora settings backup row.">
++    Saves shortcuts, deleted elements, site boosts, workspace routes, kAIri and its notebook to a file you can load on another computer.
++  </message>
++  <message name="IDS_SORA_SETTINGS_BACKUP_EXPORT" desc="Button that saves the Sora settings to a file.">
++    Export
++  </message>
++  <message name="IDS_SORA_SETTINGS_BACKUP_IMPORT" desc="Button that loads Sora settings from a file.">
++    Import
++  </message>
++  <message name="IDS_SORA_SETTINGS_BACKUP_EXPORTED" desc="Shown after the Sora settings were saved to a file.">
++    Settings exported.
++  </message>
++  <message name="IDS_SORA_SETTINGS_BACKUP_IMPORTED" desc="Shown after loading a Sora settings file. $1 is how many settings were applied.">
++    Settings imported: <ph name="COUNT">$1<ex>3</ex></ph>.
++  </message>
++  <message name="IDS_SORA_SETTINGS_BACKUP_ERROR" desc="Shown when a Sora settings file could not be saved or read.">
++    That didn't work. Check that it is a Sora settings file and try again.
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+@@ -250,6 +250,21 @@
+ 
+     <settings-sora-sites class="hr"></settings-sora-sites>
+ 
++    <div class="cr-row hr">
++      <div class="flex cr-padded-text">
++        <div>$i18n{soraBackupTitle}</div>
++        <div class="secondary" id="soraBackupStatus" role="status">
++          ${this.soraBackupStatus_ || '$i18n{soraBackupDescription}'}
++        </div>
++      </div>
++      <cr-button id="soraBackupImport" @click="${this.onSoraImportClick_}">
++        $i18n{soraBackupImport}
++      </cr-button>
++      <cr-button id="soraBackupExport" @click="${this.onSoraExportClick_}">
++        $i18n{soraBackupExport}
++      </cr-button>
++    </div>
++
+     ${this.showCtrlTabMru_ ? html`
+       <settings-toggle-button class="hr" id="ctrlTabMru"
+           pref-key="browser.ctrl_tab_mru" label="$i18n{ctrlTabMru}">
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
+@@ -22,6 +22,7 @@
+ import {HelpBubbleMixinLit} from 'chrome://resources/cr_components/help_bubble/help_bubble_mixin_lit.js';
+ import {I18nMixinLit} from 'chrome://resources/cr_elements/i18n_mixin_lit.js';
+ import {assert, assertNotReached} from 'chrome://resources/js/assert.js';
++import {sendWithPromise} from 'chrome://resources/js/cr.js';
+ import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ import type {PropertyValues} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ 
+@@ -163,6 +164,7 @@
+       selectedColorSchemeMode_: {type: Number},
+       fontSizeOptions_: {type: Array},
+       soraArchiveOptions_: {type: Array},
++      soraBackupStatus_: {type: String},
+       pageZoomLevels_: {type: Array},
+       themeSublabel_: {type: String},
+       themeUrl_: {type: String},
+@@ -283,6 +285,31 @@
+     {value: 24, name: loadTimeData.getString('soraArchiveDay')},
+     {value: 168, name: loadTimeData.getString('soraArchiveWeek')},
+   ];
++
++  protected accessor soraBackupStatus_: string = '';
++
++  protected async onSoraExportClick_() {
++    this.showSoraBackupResult_(await sendWithPromise('soraExportSettings'));
++  }
++
++  protected async onSoraImportClick_() {
++    this.showSoraBackupResult_(await sendWithPromise('soraImportSettings'));
++  }
++
++  private showSoraBackupResult_(result: {status: string, count?: number}) {
++    switch (result.status) {
++      case 'exported':
++        this.soraBackupStatus_ = loadTimeData.getString('soraBackupExported');
++        break;
++      case 'imported':
++        this.soraBackupStatus_ = loadTimeData.getStringF(
++            'soraBackupImported', result.count || 0);
++        break;
++      case 'error':
++        this.soraBackupStatus_ = loadTimeData.getString('soraBackupError');
++        break;
++    }
++  }
+ 
+   protected accessor sidePanelAlignmentOptions_: DropdownMenuOptionList = [
+     {value: 'false', name: loadTimeData.getString('uiFeatureAlignLeft')},
+diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
+--- a/chrome/browser/sora/BUILD.gn
++++ b/chrome/browser/sora/BUILD.gn
+@@ -44,9 +44,32 @@
+     "//components/keyed_service/core",
+     "//components/pref_registry",
+     "//components/prefs",
++    "//components/tab_groups",
+     "//components/tabs:public",
+     "//content/public/browser",
+     "//url",
++  ]
++}
++
++source_set("settings_backup") {
++  sources = [
++    "sora_settings_backup.cc",
++    "sora_settings_backup.h",
++  ]
++  deps = [
++    "//base",
++    "//components/prefs",
++  ]
++}
++
++source_set("update_signature") {
++  sources = [
++    "sora_update_signature.cc",
++    "sora_update_signature.h",
++  ]
++  deps = [
++    "//base",
++    "//third_party/boringssl",
+   ]
+ }
+ 
+@@ -56,6 +79,7 @@
+     "sora_updater.h",
+   ]
+   deps = [
++    ":update_signature",
+     "//base",
+     "//chrome/app:generated_resources",
+     "//chrome/browser:browser_process",
+@@ -66,7 +90,6 @@
+     "//crypto",
+     "//net",
+     "//services/network/public/cpp",
+-    "//third_party/boringssl",
+     "//ui/base",
+     "//url",
+   ]
+@@ -80,10 +103,15 @@
+     "kairi/kairi_routines_unittest.cc",
+     "kairi/kairi_mcp_unittest.cc",
+     "sora_bangs_unittest.cc",
++    "sora_settings_backup_unittest.cc",
++    "sora_update_signature_unittest.cc",
+     "sora_url_cleaner_unittest.cc",
+   ]
+   deps = [
++    ":settings_backup",
++    ":update_signature",
+     ":url_cleaner",
++    "//components/prefs:test_support",
+     "//chrome/browser/sora/kairi:agent",
+     "//chrome/browser/sora/kairi:mcp",
+     "//components/omnibox/browser:sora_bangs",
+diff --git a/chrome/browser/ui/webui/settings/BUILD.gn b/chrome/browser/ui/webui/settings/BUILD.gn
+--- a/chrome/browser/ui/webui/settings/BUILD.gn
++++ b/chrome/browser/ui/webui/settings/BUILD.gn
+@@ -18,6 +18,7 @@
+     "custom_home_pages_table_model.h",
+     "device_tab_visibility_handler.h",
+     "dictation_handler.h",
++    "sora_backup_handler.h",
+     "sora_shortcuts_handler.h",
+     "downloads_handler.h",
+     "font_handler.h",
+@@ -152,6 +153,7 @@
+     "custom_home_pages_table_model.cc",
+     "device_tab_visibility_handler.cc",
+     "dictation_handler.cc",
++    "sora_backup_handler.cc",
+     "sora_shortcuts_handler.cc",
+     "downloads_handler.cc",
+     "font_handler.cc",
+@@ -388,7 +390,10 @@
+ 
+   if (is_win) {
+     sources += [ "settings_utils_win.cc" ]
+-    deps += [ "//chrome/browser/win" ]
++    deps += [
++      "//chrome/browser/sora:settings_backup",
++      "//chrome/browser/win",
++    ]
+   }
+ 
+   if (is_linux) {
+diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -639,6 +639,13 @@
+       {"soraSitesDeleted", IDS_SORA_SETTINGS_SITES_DELETED},
+       {"soraSitesRestore", IDS_SORA_SETTINGS_SITES_RESTORE},
+       {"soraSitesReset", IDS_SORA_SETTINGS_SITES_RESET},
++      {"soraBackupTitle", IDS_SORA_SETTINGS_BACKUP_TITLE},
++      {"soraBackupDescription", IDS_SORA_SETTINGS_BACKUP_DESCRIPTION},
++      {"soraBackupExport", IDS_SORA_SETTINGS_BACKUP_EXPORT},
++      {"soraBackupImport", IDS_SORA_SETTINGS_BACKUP_IMPORT},
++      {"soraBackupExported", IDS_SORA_SETTINGS_BACKUP_EXPORTED},
++      {"soraBackupImported", IDS_SORA_SETTINGS_BACKUP_IMPORTED},
++      {"soraBackupError", IDS_SORA_SETTINGS_BACKUP_ERROR},
+       {"soraArchiveTitle", IDS_SORA_SETTINGS_ARCHIVE_TITLE},
+       {"soraArchiveDescription", IDS_SORA_SETTINGS_ARCHIVE_DESCRIPTION},
+       {"soraArchiveNever", IDS_SORA_SETTINGS_ARCHIVE_NEVER},
+diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui/webui/settings/settings_ui.cc
+--- a/chrome/browser/ui/webui/settings/settings_ui.cc
++++ b/chrome/browser/ui/webui/settings/settings_ui.cc
+@@ -95,6 +95,7 @@
+ #include "chrome/browser/ui/webui/settings/settings_telemetry_handler.h"
+ #include "chrome/browser/ui/webui/settings/shared_settings_localized_strings_provider.h"
+ #include "chrome/browser/ui/webui/settings/site_settings_handler.h"
++#include "chrome/browser/ui/webui/settings/sora_backup_handler.h"
+ #include "chrome/browser/ui/webui/settings/sora_shortcuts_handler.h"
+ #include "chrome/browser/ui/webui/theme_source.h"
+ #include "chrome/browser/universal_optout/universal_optout_service_factory.h"
+@@ -267,6 +268,7 @@
+   }
+   AddSettingsPageUIHandler(std::make_unique<DictationHandler>());
+   AddSettingsPageUIHandler(std::make_unique<SoraShortcutsHandler>());
++  AddSettingsPageUIHandler(std::make_unique<SoraBackupHandler>());
+   AddSettingsPageUIHandler(std::make_unique<DownloadsHandler>(profile));
+   AddSettingsPageUIHandler(std::make_unique<ExtensionControlHandler>());
+   AddSettingsPageUIHandler(std::make_unique<FontHandler>(profile));
+diff --git a/chrome/browser/sora/sora_settings_backup.cc b/chrome/browser/sora/sora_settings_backup.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/sora_settings_backup.cc
+@@ -0,0 +1,78 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/sora/sora_settings_backup.h"
++
++#include <algorithm>
++#include <array>
++#include <string>
++#include <string_view>
++#include <utility>
++
++#include "base/strings/string_util.h"
++#include "components/prefs/pref_service.h"
++
++namespace sora {
++
++namespace {
++
++constexpr char kFormat[] = "sora-settings";
++constexpr int kFormatVersion = 1;
++constexpr std::array<std::string_view, 2> kSkippedPrefs = {
++    "sora.onboarding.completed", "sora.tabs.archived"};
++
++bool IsBackedUp(std::string_view name) {
++  return base::StartsWith(name, "sora.") &&
++         std::ranges::find(kSkippedPrefs, name) == kSkippedPrefs.end();
++}
++
++void CollectPrefs(const PrefService& prefs,
++                  const base::DictValue& values,
++                  const std::string& prefix,
++                  base::DictValue& out) {
++  for (const auto [key, value] : values) {
++    const std::string name = prefix + key;
++    if (const PrefService::Preference* pref = prefs.FindPreference(name)) {
++      if (IsBackedUp(name) && pref->HasUserSetting()) {
++        out.Set(name, pref->GetValue()->Clone());
++      }
++    } else if (value.is_dict()) {
++      CollectPrefs(prefs, value.GetDict(), name + ".", out);
++    }
++  }
++}
++
++}  // namespace
++
++base::DictValue ExportSettings(const PrefService& prefs) {
++  base::DictValue values;
++  CollectPrefs(prefs, prefs.GetPreferenceValues(PrefService::EXCLUDE_DEFAULTS),
++               std::string(), values);
++  base::DictValue backup;
++  backup.Set("format", kFormat);
++  backup.Set("version", kFormatVersion);
++  backup.Set("prefs", std::move(values));
++  return backup;
++}
++
++int ImportSettings(PrefService& prefs, const base::DictValue& backup) {
++  const std::string* format = backup.FindString("format");
++  const base::DictValue* values = backup.FindDict("prefs");
++  if (!format || *format != kFormat || !values) {
++    return -1;
++  }
++  int count = 0;
++  for (const auto [name, value] : *values) {
++    const PrefService::Preference* pref = prefs.FindPreference(name);
++    if (!IsBackedUp(name) || !pref || !pref->IsUserModifiable() ||
++        pref->GetType() != value.type()) {
++      continue;
++    }
++    prefs.Set(name, value);
++    ++count;
++  }
++  return count;
++}
++
++}  // namespace sora
+diff --git a/chrome/browser/sora/sora_settings_backup.h b/chrome/browser/sora/sora_settings_backup.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/sora_settings_backup.h
+@@ -0,0 +1,23 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_SORA_SORA_SETTINGS_BACKUP_H_
++#define CHROME_BROWSER_SORA_SORA_SETTINGS_BACKUP_H_
++
++#include "base/values.h"
++
++class PrefService;
++
++namespace sora {
++
++// The user-set "sora.*" prefs, as {"format", "version", "prefs": {name: value}}.
++base::DictValue ExportSettings(const PrefService& prefs);
++
++// Applies a backup's prefs that exist here with the same type. Returns how many
++// were applied, or -1 if `backup` isn't a Sora settings backup.
++int ImportSettings(PrefService& prefs, const base::DictValue& backup);
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_SORA_SORA_SETTINGS_BACKUP_H_
+diff --git a/chrome/browser/sora/sora_settings_backup_unittest.cc b/chrome/browser/sora/sora_settings_backup_unittest.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/sora_settings_backup_unittest.cc
+@@ -0,0 +1,83 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/sora/sora_settings_backup.h"
++
++#include "base/values.h"
++#include "components/prefs/pref_registry_simple.h"
++#include "components/prefs/testing_pref_service.h"
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace sora {
++namespace {
++
++void Register(PrefRegistrySimple* registry) {
++  registry->RegisterStringPref("sora.kairi.agent", "claude");
++  registry->RegisterDictionaryPref("sora.site_boosts");
++  registry->RegisterIntegerPref("sora.tabs.archive_after_hours", 12);
++  registry->RegisterListPref("sora.tabs.archived");
++  registry->RegisterBooleanPref("sora.onboarding.completed", false);
++  registry->RegisterBooleanPref("browser.other", false);
++}
++
++TEST(SoraSettingsBackupTest, ExportsOnlyUserSetSoraPrefs) {
++  TestingPrefServiceSimple prefs;
++  Register(prefs.registry());
++  base::DictValue boosts;
++  boosts.Set("example.com", base::DictValue().Set("dark", true));
++  prefs.SetDict("sora.site_boosts", boosts.Clone());
++  prefs.SetInteger("sora.tabs.archive_after_hours", 6);
++  prefs.SetList("sora.tabs.archived",
++                base::ListValue().Append(base::DictValue()));
++  prefs.SetBoolean("sora.onboarding.completed", true);
++  prefs.SetBoolean("browser.other", true);
++
++  const base::DictValue backup = ExportSettings(prefs);
++  EXPECT_EQ(*backup.FindString("format"), "sora-settings");
++  const base::DictValue* values = backup.FindDict("prefs");
++  ASSERT_TRUE(values);
++  EXPECT_EQ(values->size(), 2u);
++  EXPECT_EQ(*values->Find("sora.site_boosts"), base::Value(boosts.Clone()));
++  EXPECT_EQ(values->FindInt("sora.tabs.archive_after_hours"), 6);
++}
++
++TEST(SoraSettingsBackupTest, ImportsMatchingPrefsOnly) {
++  TestingPrefServiceSimple prefs;
++  Register(prefs.registry());
++  base::DictValue values;
++  values.Set("sora.kairi.agent", "codex");
++  values.Set("sora.tabs.archive_after_hours", "a lot");
++  values.Set("sora.unknown", true);
++  values.Set("sora.onboarding.completed", true);
++  values.Set("browser.other", true);
++  base::DictValue backup;
++  backup.Set("format", "sora-settings");
++  backup.Set("prefs", std::move(values));
++
++  EXPECT_EQ(ImportSettings(prefs, backup), 1);
++  EXPECT_EQ(prefs.GetString("sora.kairi.agent"), "codex");
++  EXPECT_EQ(prefs.GetInteger("sora.tabs.archive_after_hours"), 12);
++  EXPECT_FALSE(prefs.GetBoolean("sora.onboarding.completed"));
++  EXPECT_FALSE(prefs.GetBoolean("browser.other"));
++}
++
++TEST(SoraSettingsBackupTest, RejectsOtherFiles) {
++  TestingPrefServiceSimple prefs;
++  Register(prefs.registry());
++  EXPECT_EQ(ImportSettings(prefs, base::DictValue()), -1);
++  EXPECT_EQ(ImportSettings(prefs, base::DictValue().Set("format", "zen")), -1);
++}
++
++TEST(SoraSettingsBackupTest, RoundTrips) {
++  TestingPrefServiceSimple source;
++  Register(source.registry());
++  source.SetString("sora.kairi.agent", "agy");
++  TestingPrefServiceSimple target;
++  Register(target.registry());
++  EXPECT_EQ(ImportSettings(target, ExportSettings(source)), 1);
++  EXPECT_EQ(target.GetString("sora.kairi.agent"), "agy");
++}
++
++}  // namespace
++}  // namespace sora
+diff --git a/chrome/browser/ui/webui/settings/sora_backup_handler.cc b/chrome/browser/ui/webui/settings/sora_backup_handler.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/webui/settings/sora_backup_handler.cc
+@@ -0,0 +1,191 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/webui/settings/sora_backup_handler.h"
++
++#include <utility>
++
++#include "base/files/file_path.h"
++#include "base/files/file_util.h"
++#include "base/functional/bind.h"
++#include "base/json/json_reader.h"
++#include "base/json/json_writer.h"
++#include "base/task/thread_pool.h"
++#include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/sora/sora_settings_backup.h"
++#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
++#include "chrome/browser/ui/browser_window.h"
++#include "chrome/browser/ui/select_file_policy/chrome_select_file_policy.h"
++#include "components/prefs/pref_service.h"
++#include "content/public/browser/web_contents.h"
++#include "content/public/browser/web_ui.h"
++#include "ui/shell_dialogs/selected_file_info.h"
++
++namespace settings {
++
++namespace {
++
++constexpr size_t kMaxBackupSize = 8 * 1024 * 1024;
++
++base::FilePath MemoryPath(const base::FilePath& profile_path) {
++  return profile_path.AppendASCII("kAIri").AppendASCII("memoria.md");
++}
++
++bool WriteBackup(base::FilePath path,
++                 base::DictValue backup,
++                 base::FilePath memory) {
++  std::string notes;
++  if (base::ReadFileToStringWithMaxSize(memory, &notes, kMaxBackupSize / 2) &&
++      !notes.empty()) {
++    backup.Set("kairiMemory", std::move(notes));
++  }
++  const std::optional<std::string> json = base::WriteJsonWithOptions(
++      backup, base::JSONWriter::OPTIONS_PRETTY_PRINT);
++  return json && base::WriteFile(path, *json);
++}
++
++std::optional<std::string> ReadBackup(base::FilePath path) {
++  std::string contents;
++  if (!base::ReadFileToStringWithMaxSize(path, &contents, kMaxBackupSize)) {
++    return std::nullopt;
++  }
++  return contents;
++}
++
++void WriteMemory(base::FilePath memory, std::string notes) {
++  if (base::CreateDirectory(memory.DirName())) {
++    base::WriteFile(memory, notes);
++  }
++}
++
++}  // namespace
++
++SoraBackupHandler::SoraBackupHandler() = default;
++
++SoraBackupHandler::~SoraBackupHandler() {
++  if (select_file_dialog_) {
++    select_file_dialog_->ListenerDestroyed();
++  }
++}
++
++void SoraBackupHandler::RegisterMessages() {
++  web_ui()->RegisterMessageCallback(
++      "soraExportSettings",
++      base::BindRepeating(&SoraBackupHandler::HandleExport,
++                          base::Unretained(this)));
++  web_ui()->RegisterMessageCallback(
++      "soraImportSettings",
++      base::BindRepeating(&SoraBackupHandler::HandleImport,
++                          base::Unretained(this)));
++}
++
++void SoraBackupHandler::OnJavascriptDisallowed() {
++  weak_ptr_factory_.InvalidateWeakPtrs();
++  callback_id_.clear();
++}
++
++void SoraBackupHandler::HandleExport(const base::ListValue& args) {
++  AllowJavascript();
++  if (select_file_dialog_ || !callback_id_.empty()) {
++    base::DictValue busy;
++    busy.Set("status", "busy");
++    ResolveJavascriptCallback(args[0], busy);
++    return;
++  }
++  callback_id_ = args[0].GetString();
++  exporting_ = true;
++  ShowDialog(ui::SelectFileDialog::SELECT_SAVEAS_FILE);
++}
++
++void SoraBackupHandler::HandleImport(const base::ListValue& args) {
++  AllowJavascript();
++  if (select_file_dialog_ || !callback_id_.empty()) {
++    base::DictValue busy;
++    busy.Set("status", "busy");
++    ResolveJavascriptCallback(args[0], busy);
++    return;
++  }
++  callback_id_ = args[0].GetString();
++  exporting_ = false;
++  ShowDialog(ui::SelectFileDialog::SELECT_OPEN_FILE);
++}
++
++void SoraBackupHandler::ShowDialog(ui::SelectFileDialog::Type type) {
++  content::WebContents* const contents = web_ui()->GetWebContents();
++  select_file_dialog_ = ui::SelectFileDialog::Create(
++      this, std::make_unique<ChromeSelectFilePolicy>(contents));
++  ui::SelectFileDialog::FileTypeInfo file_types;
++  file_types.extensions = {{FILE_PATH_LITERAL("json")}};
++  BrowserWindowInterface* const browser =
++      GlobalBrowserCollection::GetInstance()->FindBrowserWithTab(contents);
++  select_file_dialog_->SelectFile(
++      type, std::u16string(),
++      exporting_ ? base::FilePath(FILE_PATH_LITERAL("sora-configuracoes.json"))
++                 : base::FilePath(),
++      &file_types, 1, FILE_PATH_LITERAL("json"),
++      browser ? browser->GetWindow()->GetNativeWindow() : gfx::NativeWindow(),
++      nullptr);
++}
++
++void SoraBackupHandler::FileSelected(const ui::SelectedFileInfo& file,
++                                     int index) {
++  select_file_dialog_.reset();
++  Profile* const profile = Profile::FromWebUI(web_ui());
++  if (exporting_) {
++    base::ThreadPool::PostTaskAndReplyWithResult(
++        FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
++        base::BindOnce(&WriteBackup, file.path(),
++                       sora::ExportSettings(*profile->GetPrefs()),
++                       MemoryPath(profile->GetPath())),
++        base::BindOnce(&SoraBackupHandler::OnExported,
++                       weak_ptr_factory_.GetWeakPtr()));
++    return;
++  }
++  base::ThreadPool::PostTaskAndReplyWithResult(
++      FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
++      base::BindOnce(&ReadBackup, file.path()),
++      base::BindOnce(&SoraBackupHandler::OnImportRead,
++                     weak_ptr_factory_.GetWeakPtr()));
++}
++
++void SoraBackupHandler::FileSelectionCanceled() {
++  select_file_dialog_.reset();
++  Resolve("cancel", 0);
++}
++
++void SoraBackupHandler::OnExported(bool ok) {
++  Resolve(ok ? "exported" : "error", 0);
++}
++
++void SoraBackupHandler::OnImportRead(std::optional<std::string> contents) {
++  std::optional<base::DictValue> backup =
++      contents ? base::JSONReader::ReadDict(*contents, base::JSON_PARSE_RFC)
++               : std::nullopt;
++  Profile* const profile = Profile::FromWebUI(web_ui());
++  const int count = backup ? sora::ImportSettings(*profile->GetPrefs(), *backup) : -1;
++  if (count < 0) {
++    Resolve("error", 0);
++    return;
++  }
++  if (const std::string* notes = backup->FindString("kairiMemory")) {
++    base::ThreadPool::PostTask(
++        FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
++        base::BindOnce(&WriteMemory, MemoryPath(profile->GetPath()), *notes));
++  }
++  Resolve("imported", count);
++}
++
++void SoraBackupHandler::Resolve(std::string status, int count) {
++  if (callback_id_.empty()) {
++    return;
++  }
++  base::DictValue result;
++  result.Set("status", std::move(status));
++  result.Set("count", count);
++  ResolveJavascriptCallback(base::Value(std::exchange(callback_id_, {})),
++                            result);
++}
++
++}  // namespace settings
+diff --git a/chrome/browser/ui/webui/settings/sora_backup_handler.h b/chrome/browser/ui/webui/settings/sora_backup_handler.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/webui/settings/sora_backup_handler.h
+@@ -0,0 +1,50 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_BACKUP_HANDLER_H_
++#define CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_BACKUP_HANDLER_H_
++
++#include <optional>
++#include <string>
++
++#include "base/memory/scoped_refptr.h"
++#include "base/memory/weak_ptr.h"
++#include "base/values.h"
++#include "chrome/browser/ui/webui/settings/settings_page_ui_handler.h"
++#include "ui/shell_dialogs/select_file_dialog.h"
++
++namespace settings {
++
++class SoraBackupHandler : public SettingsPageUIHandler,
++                          public ui::SelectFileDialog::Listener {
++ public:
++  SoraBackupHandler();
++  SoraBackupHandler(const SoraBackupHandler&) = delete;
++  SoraBackupHandler& operator=(const SoraBackupHandler&) = delete;
++  ~SoraBackupHandler() override;
++
++  void RegisterMessages() override;
++  void OnJavascriptAllowed() override {}
++  void OnJavascriptDisallowed() override;
++
++  void FileSelected(const ui::SelectedFileInfo& file, int index) override;
++  void FileSelectionCanceled() override;
++
++ private:
++  void HandleExport(const base::ListValue& args);
++  void HandleImport(const base::ListValue& args);
++  void ShowDialog(ui::SelectFileDialog::Type type);
++  void OnExported(bool ok);
++  void OnImportRead(std::optional<std::string> contents);
++  void Resolve(std::string status, int count);
++
++  bool exporting_ = false;
++  std::string callback_id_;
++  scoped_refptr<ui::SelectFileDialog> select_file_dialog_;
++  base::WeakPtrFactory<SoraBackupHandler> weak_ptr_factory_{this};
++};
++
++}  // namespace settings
++
++#endif  // CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_BACKUP_HANDLER_H_

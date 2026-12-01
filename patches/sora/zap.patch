@@ -1,0 +1,1295 @@
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -11043,4 +11043,16 @@
+ <translation id="3669418511917230778">Fisch</translation>
+ <translation id="2679206576783873383">Mostrar Procurar na Fischipedia no texto selecionado</translation>
+ <translation id="4897918562459357910">Site, como exemplo.com</translation>
++<translation id="3420196631256347660">Apagar elemento</translation>
++<translation id="2508551339937885091">Clique no que quer apagar · ↑ pega um bloco maior · Ctrl+Z desfaz · Esc para terminar</translation>
++<translation id="7481359763560147110">Restaurar elementos apagados neste site</translation>
++<translation id="6700626807265821261">Personalizar este site…</translation>
++<translation id="569239193059771550">Sites personalizados</translation>
++<translation id="4951589219854179695">Elementos que você apagou e ajustes que fez em cada site. Clique com o botão direito numa página para apagar elementos ou personalizar o site.</translation>
++<translation id="5111793252945002608">Nenhum site personalizado ainda</translation>
++<translation id="4117637339509843559">Modo escuro</translation>
++<translation id="2630968558461938359">Inverte as cores do site</translation>
++<translation id="4820820517230383374">CSS próprio</translation>
++<translation id="5129657386196913603">Elementos apagados</translation>
++<translation id="533263726386489310">Desfazer tudo</translation>
+ </translationbundle>
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -501,4 +501,43 @@
+   <message name="IDS_SORA_KAIRI_ADD_SITE" desc="Button that adds the typed site to kAIri site list.">
+     Add site
+   </message>
++  <message name="IDS_SORA_CONTENT_CONTEXT_ZAP" desc="Content area context menu command that lets the user click page elements to delete them for good on that site.">
++    Delete element
++  </message>
++  <message name="IDS_SORA_ZAP_HINT" desc="Hint shown at the bottom of the page while the user picks the page elements to delete.">
++    Click what you want to delete · ↑ picks a bigger block · Ctrl+Z undoes · Esc to finish
++  </message>
++  <message name="IDS_SORA_ZAP_RESTORE" desc="Tooltip of the location bar button that brings back the page elements the user deleted on this site.">
++    Restore deleted elements on this site
++  </message>
++  <message name="IDS_SORA_CONTENT_CONTEXT_CUSTOMIZE_SITE" desc="Content area context menu command that opens the settings where the user adjusts how the current site looks.">
++    Customize this site…
++  </message>
++  <message name="IDS_SORA_SETTINGS_SITES_TITLE" desc="Title of the appearance setting that lists the sites the user customized.">
++    Customized sites
++  </message>
++  <message name="IDS_SORA_SETTINGS_SITES_DESCRIPTION" desc="Description under the customized sites setting title.">
++    Elements you deleted and adjustments you made on each site. Right-click a page to delete elements or customize the site.
++  </message>
++  <message name="IDS_SORA_SETTINGS_SITES_EMPTY" desc="Shown when the user has not customized any site.">
++    No customized sites yet
++  </message>
++  <message name="IDS_SORA_SETTINGS_SITES_DARK" desc="Label of the toggle that shows a site in dark colors.">
++    Dark mode
++  </message>
++  <message name="IDS_SORA_SETTINGS_SITES_DARK_DESCRIPTION" desc="Sublabel of the per-site dark mode toggle.">
++    Inverts the site's colors
++  </message>
++  <message name="IDS_SORA_SETTINGS_SITES_CSS" desc="Label of the text box where the user writes their own CSS for a site.">
++    Custom CSS
++  </message>
++  <message name="IDS_SORA_SETTINGS_SITES_DELETED" desc="Heading above the list of page elements the user deleted on a site.">
++    Deleted elements
++  </message>
++  <message name="IDS_SORA_SETTINGS_SITES_RESTORE" desc="Button that brings back one deleted page element.">
++    Restore
++  </message>
++  <message name="IDS_SORA_SETTINGS_SITES_RESET" desc="Button that removes every deletion and adjustment the user made on a site.">
++    Undo everything
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+--- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
++++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+@@ -300,6 +300,10 @@
+   (*s_allowlist)[tabs::kSoraNewTabNextToActive] =
+       settings_api::PrefType::kBoolean;
+   (*s_allowlist)[sora::kUBlockEnabled] = settings_api::PrefType::kBoolean;
++  (*s_allowlist)[::prefs::kSoraZappedElements] =
++      settings_api::PrefType::kDictionary;
++  (*s_allowlist)[::prefs::kSoraSiteBoosts] =
++      settings_api::PrefType::kDictionary;
+ 
+ #if BUILDFLAG(IS_LINUX)
+   (*s_allowlist)[::prefs::kUseCustomChromeFrame] =
+diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+@@ -400,6 +400,7 @@
+ #include "chrome/browser/devtools/devtools_policy_dialog.h"
+ // Sora: "Open Link in Glance". nogncheck: a GN dep on the delegate's target
+ #include "chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h"  // nogncheck
++#include "chrome/browser/ui/tabs/sora_zap_controller.h"
+ #include "chrome/browser/ui/toasts/api/toast_id.h"
+ #include "chrome/browser/ui/toasts/toast_controller.h"
+ #include "chrome/browser/ui/toasts/toast_features.h"
+@@ -456,6 +457,8 @@
+ 
+ constexpr int kSoraOpenLinkInGlanceCommandId = 50119;
+ constexpr int kSoraSearchFischipediaCommandId = 50166;
++constexpr int kSoraZapCommandId = 50182;
++constexpr int kSoraCustomizeSiteCommandId = 50189;
+ constexpr size_t kSoraFischipediaMaxSelection = 60;
+ 
+ base::OnceCallback<void(RenderViewContextMenu*)>* GetMenuShownCallback() {
+@@ -793,7 +796,8 @@
+   }
+ 
+   if (id == kSoraOpenLinkInGlanceCommandId ||
+-      id == kSoraSearchFischipediaCommandId) {
++      id == kSoraSearchFischipediaCommandId || id == kSoraZapCommandId ||
++      id == kSoraCustomizeSiteCommandId) {
+     return IDC_CONTENT_CONTEXT_OPENLINKNEWTAB;
+   }
+ 
+@@ -1926,6 +1930,15 @@
+   // In the DevTools popup menu, "developer items" is normally the only
+   // section, so omit the separator there.
+   menu_model_.AddSeparator(ui::NORMAL_SEPARATOR);
++#if !BUILDFLAG(IS_ANDROID)
++  if (sora::ZapController::CanZap(params_.page_url) &&
++      tabs::TabInterface::MaybeGetFromContents(source_web_contents_)) {
++    menu_model_.AddItemWithStringId(kSoraZapCommandId,
++                                    IDS_SORA_CONTENT_CONTEXT_ZAP);
++    menu_model_.AddItemWithStringId(kSoraCustomizeSiteCommandId,
++                                    IDS_SORA_CONTENT_CONTEXT_CUSTOMIZE_SITE);
++  }
++#endif  // !BUILDFLAG(IS_ANDROID)
+   if (content_type_->SupportsGroup(ContextMenuContentType::ITEM_GROUP_PAGE)) {
+     menu_model_.AddItemWithStringId(IDC_VIEW_SOURCE,
+                                     IDS_CONTENT_CONTEXT_VIEWPAGESOURCE);
+@@ -3715,6 +3728,12 @@
+     case kSoraSearchFischipediaCommandId:
+       return !!GetBrowser();
+ 
++    case kSoraZapCommandId:
++      return true;
++
++    case kSoraCustomizeSiteCommandId:
++      return !!GetBrowser();
++
+     case IDC_CONTENT_CONTEXT_DELETE:
+       return !!(params_.edit_flags & ContextMenuDataEditFlags::kCanDelete);
+ 
+@@ -4358,6 +4377,29 @@
+       if (BrowserWindowInterface* const browser = GetBrowser()) {
+         sora::ToggleKairi(browser);
+       }
++      break;
++
++    case kSoraZapCommandId:
++#if !BUILDFLAG(IS_ANDROID)
++      if (tabs::TabInterface* const tab =
++              tabs::TabInterface::MaybeGetFromContents(source_web_contents_)) {
++        if (sora::ZapController* const zap = sora::ZapController::From(*tab)) {
++          zap->StartPicking();
++        }
++      }
++#endif  // !BUILDFLAG(IS_ANDROID)
++      break;
++
++    case kSoraCustomizeSiteCommandId:
++#if !BUILDFLAG(IS_ANDROID)
++      if (BrowserWindowInterface* const browser = GetBrowser()) {
++        chrome::ShowSettingsSubPage(
++            browser, std::string(chrome::kAppearanceSubPage) + "?soraSite=" +
++                         base::EscapeQueryParamValue(
++                             sora::ZapController::SiteOf(params_.page_url),
++                             /*use_plus=*/false));
++      }
++#endif  // !BUILDFLAG(IS_ANDROID)
+       break;
+ 
+     case IDC_CONTENT_CONTEXT_SORA_FORCE_PASTE: {
+diff --git a/chrome/browser/resources/settings/BUILD.gn b/chrome/browser/resources/settings/BUILD.gn
+--- a/chrome/browser/resources/settings/BUILD.gn
++++ b/chrome/browser/resources/settings/BUILD.gn
+@@ -206,6 +206,8 @@
+     "appearance_page/home_url_input.ts",
+     "appearance_page/sora_shortcuts.html.ts",
+     "appearance_page/sora_shortcuts.ts",
++    "appearance_page/sora_sites.html.ts",
++    "appearance_page/sora_sites.ts",
+     "autofill_page/account_card.html.ts",
+     "autofill_page/account_card.ts",
+     "autofill_page/autofill_ai_add_or_edit_dialog.html.ts",
+@@ -593,6 +595,7 @@
+     "appearance_page/appearance_page_index.css",
+     "appearance_page/home_url_input.css",
+     "appearance_page/sora_shortcuts.css",
++    "appearance_page/sora_sites.css",
+     "autofill_page/account_card.css",
+     "autofill_page/autofill_ai_add_or_edit_dialog.css",
+     "autofill_page/autofill_ai_entries_list.css",
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+@@ -236,6 +236,8 @@
+ 
+     <settings-sora-shortcuts class="hr"></settings-sora-shortcuts>
+ 
++    <settings-sora-sites class="hr"></settings-sora-sites>
++
+     ${this.showCtrlTabMru_ ? html`
+       <settings-toggle-button class="hr" id="ctrlTabMru"
+           pref-key="browser.ctrl_tab_mru" label="$i18n{ctrlTabMru}">
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
+@@ -12,6 +12,7 @@
+ import '../settings_page/settings_section.js';
+ import './home_url_input.js';
+ import './sora_shortcuts.js';
++import './sora_sites.js';
+ import '../controls/settings_dropdown_menu.js';
+ 
+ import {PrefService} from '/shared/settings/prefs2/pref_service.js';
+diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
+--- a/chrome/browser/ui/BUILD.gn
++++ b/chrome/browser/ui/BUILD.gn
+@@ -305,6 +305,7 @@
+       ":intent_picker_tab_helper",
+       ":singleton_tabs",
+       "//build:branding_buildflags",
++      "//chrome/browser/ui/tabs:sora_zap",
+       "//chrome/app:command_ids",
+       "//chrome/app/vector_icons",
+       "//chrome/browser/browsing_data",
+diff --git a/chrome/browser/ui/actions/chrome_action_id.h b/chrome/browser/ui/actions/chrome_action_id.h
+--- a/chrome/browser/ui/actions/chrome_action_id.h
++++ b/chrome/browser/ui/actions/chrome_action_id.h
+@@ -565,6 +565,7 @@
+   E(kActionAutofillPayment) \
+   E(kActionWalletReminderNotice) \
+   E(kActionTtcToolbar) \
++  E(kActionSoraRestoreZapped) \
+ 
+ #define SUBMENU_ACTION_IDS                                                     \
+   E(kActionAppMenuRoot)                                                        \
+diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_actions.cc
+--- a/chrome/browser/ui/browser_actions.cc
++++ b/chrome/browser/ui/browser_actions.cc
+@@ -239,6 +239,7 @@
+ #include "components/lens/lens_overlay_invocation_source.h"
+ #include "components/user_prefs/user_prefs.h"
+ #include "components/vector_icons/vector_icons.h"
++#include "chrome/browser/ui/tabs/sora_zap_controller.h"
+ #include "components/webapps/browser/installable/installable_metrics.h"
+ #include "printing/buildflags/buildflags.h"
+ #include "third_party/omnibox_proto/chrome_aim_entry_point.pb.h"
+@@ -1516,6 +1517,27 @@
+           base::BindRepeating(
+               [](BrowserWindowInterface* bwi, actions::ActionItem* item,
+                  actions::ActionInvocationContext context) {
++                if (tabs::TabInterface* const tab =
++                        bwi->GetActiveTabInterface()) {
++                  if (sora::ZapController* const zap =
++                          sora::ZapController::From(*tab)) {
++                    zap->RestoreSite();
++                  }
++                }
++              },
++              bwi))
++          .SetActionId(kActionSoraRestoreZapped)
++          .SetText(l10n_util::GetStringUTF16(IDS_SORA_ZAP_RESTORE))
++          .SetTooltipText(l10n_util::GetStringUTF16(IDS_SORA_ZAP_RESTORE))
++          .SetImage(ui::ImageModel::FromVectorIcon(
++              vector_icons::kVisibilityOffIcon, ui::kColorIcon))
++          .Build());
++
++  root_action_item_->AddChild(
++      actions::ActionItem::Builder(
++          base::BindRepeating(
++              [](BrowserWindowInterface* bwi, actions::ActionItem* item,
++                 actions::ActionInvocationContext context) {
+                 std::underlying_type_t<page_actions::PageActionTrigger>
+                     page_action_trigger = context.GetProperty(
+                         page_actions::kPageActionTriggerKey);
+diff --git a/chrome/browser/ui/browser_element_identifiers.cc b/chrome/browser/ui/browser_element_identifiers.cc
+--- a/chrome/browser/ui/browser_element_identifiers.cc
++++ b/chrome/browser/ui/browser_element_identifiers.cc
+@@ -239,6 +239,7 @@
+ DEFINE_ELEMENT_IDENTIFIER_VALUE(kVerticalTabStripTopContainerElementId);
+ DEFINE_ELEMENT_IDENTIFIER_VALUE(kVerticalTabTitleElementId);
+ DEFINE_ELEMENT_IDENTIFIER_VALUE(kPageActionWalletReminderNoticeElementId);
++DEFINE_ELEMENT_IDENTIFIER_VALUE(kSoraRestoreZappedElementId);
+ DEFINE_ELEMENT_IDENTIFIER_VALUE(kWebAppUninstallButtonElementId);
+ DEFINE_ELEMENT_IDENTIFIER_VALUE(kWebUIIPHDemoElementIdentifier);
+ DEFINE_ELEMENT_IDENTIFIER_VALUE(kWebUIToolbarElementIdentifier);
+diff --git a/chrome/browser/ui/browser_element_identifiers.h b/chrome/browser/ui/browser_element_identifiers.h
+--- a/chrome/browser/ui/browser_element_identifiers.h
++++ b/chrome/browser/ui/browser_element_identifiers.h
+@@ -282,6 +282,7 @@
+ DECLARE_ELEMENT_IDENTIFIER_VALUE(kVerticalTabStripTopContainerElementId);
+ DECLARE_ELEMENT_IDENTIFIER_VALUE(kVerticalTabTitleElementId);
+ DECLARE_ELEMENT_IDENTIFIER_VALUE(kPageActionWalletReminderNoticeElementId);
++DECLARE_ELEMENT_IDENTIFIER_VALUE(kSoraRestoreZappedElementId);
+ DECLARE_ELEMENT_IDENTIFIER_VALUE(kWebAppUninstallButtonElementId);
+ DECLARE_ELEMENT_IDENTIFIER_VALUE(kWebUIIPHDemoElementIdentifier);
+ DECLARE_ELEMENT_IDENTIFIER_VALUE(kWebUIToolbarElementIdentifier);
+diff --git a/chrome/browser/ui/browser_ui_prefs.cc b/chrome/browser/ui/browser_ui_prefs.cc
+--- a/chrome/browser/ui/browser_ui_prefs.cc
++++ b/chrome/browser/ui/browser_ui_prefs.cc
+@@ -128,6 +128,8 @@
+   sora::RegisterKeyboardShortcutsPref(registry);
+   registry->RegisterBooleanPref(sora::kUBlockEnabled, true);
+   registry->RegisterBooleanPref(sora::kOnboardingCompleted, false);
++  registry->RegisterDictionaryPref(prefs::kSoraZappedElements);
++  registry->RegisterDictionaryPref(prefs::kSoraSiteBoosts);
+ 
+   registry->RegisterBooleanPref(prefs::kHomePageIsNewTabPage, true,
+                                 pref_registration_flags);
+diff --git a/chrome/browser/ui/page_action/action_ids.h b/chrome/browser/ui/page_action/action_ids.h
+--- a/chrome/browser/ui/page_action/action_ids.h
++++ b/chrome/browser/ui/page_action/action_ids.h
+@@ -55,6 +55,7 @@
+     kActionShowPaymentsChurnedUsersBubble,
+     kActionFakePageActionForDebug,
+     kActionWalletReminderNotice,
++    kActionSoraRestoreZapped,
+ 
+     // Add any new page actions before this line to ensure that the bookmark
+     // star is always the right-most page action.
+diff --git a/chrome/browser/ui/page_action/page_action_icon_type.h b/chrome/browser/ui/page_action/page_action_icon_type.h
+--- a/chrome/browser/ui/page_action/page_action_icon_type.h
++++ b/chrome/browser/ui/page_action/page_action_icon_type.h
+@@ -62,7 +62,8 @@
+   kPaymentsChurnedUsers = 47,
+   kFakePageActionForDebug = 48,
+   kWalletReminderNotice = 49,
+-  kMaxValue = kWalletReminderNotice,
++  kSoraRestoreZapped = 50,
++  kMaxValue = kSoraRestoreZapped,
+ };
+ // LINT.ThenChange(//tools/metrics/histograms/metadata/page/enums.xml:PageActionIconType)
+ 
+diff --git a/chrome/browser/ui/page_action/page_action_properties_provider.cc b/chrome/browser/ui/page_action/page_action_properties_provider.cc
+--- a/chrome/browser/ui/page_action/page_action_properties_provider.cc
++++ b/chrome/browser/ui/page_action/page_action_properties_provider.cc
+@@ -340,6 +340,14 @@
+             .histogram_name = "WalletReminderNotice",
+             .type = PageActionIconType::kWalletReminderNotice,
+             .element_identifier = kPageActionWalletReminderNoticeElementId,
++        },
++    },
++    {
++        kActionSoraRestoreZapped,
++        {
++            .histogram_name = "SoraRestoreZapped",
++            .type = PageActionIconType::kSoraRestoreZapped,
++            .element_identifier = kSoraRestoreZappedElementId,
+         },
+     },
+ });
+diff --git a/chrome/browser/ui/tabs/BUILD.gn b/chrome/browser/ui/tabs/BUILD.gn
+--- a/chrome/browser/ui/tabs/BUILD.gn
++++ b/chrome/browser/ui/tabs/BUILD.gn
+@@ -496,6 +496,15 @@
+     allow_circular_includes_from = [ ":tab_group" ]
+   }
+ 
++  source_set("sora_zap") {
++    public = [ "sora_zap_controller.h" ]
++    public_deps = [
++      ":tabs_public",
++      "//base",
++      "//ui/base/unowned_user_data",
++    ]
++  }
++
+   source_set("impl") {
+     public_deps = [
+       ":page_context_eligibility_helper",
+@@ -510,6 +519,7 @@
+       "pinned_tab_service.cc",
+       "pinned_tab_service_factory.cc",
+       "recent_tabs_builder.cc",
++      "sora_zap_controller.cc",
+       "recent_tabs_sub_menu_model.cc",
+       "remote_tabs_menu_util.cc",
+       "split_tab_highlight_controller.cc",
+@@ -535,6 +545,7 @@
+     }
+ 
+     deps = [
++      ":sora_zap",
+       ":tab_group",
+       ":tab_model",
+       ":tab_strip",
+diff --git a/chrome/browser/ui/tabs/public/tab_features.h b/chrome/browser/ui/tabs/public/tab_features.h
+--- a/chrome/browser/ui/tabs/public/tab_features.h
++++ b/chrome/browser/ui/tabs/public/tab_features.h
+@@ -155,6 +155,10 @@
+ class NetErrorTabHelper;
+ }  // namespace chrome_browser_net
+ 
++namespace sora {
++class ZapController;
++}  // namespace sora
++
+ namespace commerce {
+ class CommerceTabHelper;
+ class CommerceUiTabHelper;
+@@ -683,6 +687,8 @@
+   std::unique_ptr<CookieControlsPageActionController>
+       cookie_controls_page_action_controller_;
+ 
++  std::unique_ptr<sora::ZapController> sora_zap_controller_;
++
+   // Manages the Lens Overlay Homework page action.
+   std::unique_ptr<LensOverlayHomeworkPageActionController>
+       lens_overlay_homework_page_action_controller_;
+diff --git a/chrome/browser/ui/tabs/tab_features.cc b/chrome/browser/ui/tabs/tab_features.cc
+--- a/chrome/browser/ui/tabs/tab_features.cc
++++ b/chrome/browser/ui/tabs/tab_features.cc
+@@ -185,6 +185,7 @@
+ #include "chrome/browser/ui/views/intent_picker/intent_picker_view_page_action_controller.h"
+ #include "chrome/browser/ui/views/js_optimization/js_optimizations_page_action_controller.h"
+ #include "chrome/browser/ui/views/location_bar/cookie_controls/cookie_controls_page_action_controller.h"
++#include "chrome/browser/ui/tabs/sora_zap_controller.h"
+ #include "chrome/browser/ui/views/location_bar/lens_overlay_homework_page_action_controller.h"
+ #include "chrome/browser/ui/views/passwords/manage_passwords_page_action_controller.h"
+ #include "chrome/browser/ui/views/side_panel/customize_chrome/side_panel_controller_views.h"
+@@ -561,6 +562,12 @@
+     cookie_controls_page_action_controller_->Init();
+   }
+ 
++  if (page_action_controller_->ActionExists(kActionSoraRestoreZapped)) {
++    sora_zap_controller_ =
++        GetUserDataFactory().CreateInstance<sora::ZapController>(
++            tab, tab, *profile->GetPrefs(), *page_action_controller_);
++  }
++
+   if (page_action_controller_->ActionExists(kActionLensOverlayHomework)) {
+     lens_overlay_homework_page_action_controller_ =
+         GetUserDataFactory()
+diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -628,6 +628,15 @@
+       {"soraShortcutsReset", IDS_SORA_SETTINGS_SHORTCUTS_RESET},
+       {"soraShortcutsEdit", IDS_SORA_SETTINGS_SHORTCUTS_EDIT},
+       {"soraShortcutsClear", IDS_SORA_SETTINGS_SHORTCUTS_CLEAR},
++      {"soraSitesTitle", IDS_SORA_SETTINGS_SITES_TITLE},
++      {"soraSitesDescription", IDS_SORA_SETTINGS_SITES_DESCRIPTION},
++      {"soraSitesEmpty", IDS_SORA_SETTINGS_SITES_EMPTY},
++      {"soraSitesDark", IDS_SORA_SETTINGS_SITES_DARK},
++      {"soraSitesDarkDescription", IDS_SORA_SETTINGS_SITES_DARK_DESCRIPTION},
++      {"soraSitesCss", IDS_SORA_SETTINGS_SITES_CSS},
++      {"soraSitesDeleted", IDS_SORA_SETTINGS_SITES_DELETED},
++      {"soraSitesRestore", IDS_SORA_SETTINGS_SITES_RESTORE},
++      {"soraSitesReset", IDS_SORA_SETTINGS_SITES_RESET},
+       {"hoverCardTitle", IDS_SETTINGS_HOVER_CARD_TITLE},
+       {"showHoverCardImages", IDS_SETTINGS_SHOW_HOVER_CARD_IMAGES},
+       {"showHoverCardMemoryUsage", IDS_SETTINGS_SHOW_HOVER_CARD_MEMORY_USAGE},
+diff --git a/chrome/browser/ui/webui/webui_toolbar/utils/toolbar_button_utils.cc b/chrome/browser/ui/webui/webui_toolbar/utils/toolbar_button_utils.cc
+--- a/chrome/browser/ui/webui/webui_toolbar/utils/toolbar_button_utils.cc
++++ b/chrome/browser/ui/webui/webui_toolbar/utils/toolbar_button_utils.cc
+@@ -502,6 +502,8 @@
+       return kActionFakePageActionForDebug;
+     case MojomPageActionId::kActionWalletReminderNotice:
+       return kActionWalletReminderNotice;
++    case MojomPageActionId::kActionSoraRestoreZapped:
++      return kActionSoraRestoreZapped;
+   }
+   NOTREACHED();
+ }
+@@ -578,6 +580,8 @@
+       return MojomPageActionId::kActionFakePageActionForDebug;
+     case kActionWalletReminderNotice:
+       return MojomPageActionId::kActionWalletReminderNotice;
++    case kActionSoraRestoreZapped:
++      return MojomPageActionId::kActionSoraRestoreZapped;
+   }
+   NOTREACHED();
+ }
+diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
+--- a/chrome/common/pref_names.h
++++ b/chrome/common/pref_names.h
+@@ -1292,6 +1292,8 @@
+     "vertical_tabs.everything_menu_last_pressed";
+ 
+ inline constexpr char kSoraCompactModeEnabled[] = "sora.compact_mode.enabled";
++inline constexpr char kSoraZappedElements[] = "sora.zapped_elements";
++inline constexpr char kSoraSiteBoosts[] = "sora.site_boosts";
+ #endif  // !BUILDFLAG(IS_ANDROID)
+ 
+ #if BUILDFLAG(ENABLE_COMPOSE)
+diff --git a/components/browser_apis/ui_controllers/toolbar/toolbar_ui_api_data_model.mojom b/components/browser_apis/ui_controllers/toolbar/toolbar_ui_api_data_model.mojom
+--- a/components/browser_apis/ui_controllers/toolbar/toolbar_ui_api_data_model.mojom
++++ b/components/browser_apis/ui_controllers/toolbar/toolbar_ui_api_data_model.mojom
+@@ -498,6 +498,7 @@
+   kActionShowPaymentsChurnedUsersBubble,
+   kActionFakePageActionForDebug,
+   kActionWalletReminderNotice,
++  kActionSoraRestoreZapped,
+ };
+ // LINT.ThenChange(//chrome/browser/ui/page_action/page_action_properties_provider.cc:kPageActionProperties,//chrome/browser/ui/page_action/action_ids.h:kActionIds)
+ 
+diff --git a/chrome/browser/ui/tabs/sora_zap_controller.cc b/chrome/browser/ui/tabs/sora_zap_controller.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/tabs/sora_zap_controller.cc
+@@ -0,0 +1,453 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/tabs/sora_zap_controller.h"
++
++#include <algorithm>
++#include <utility>
++
++#include "base/functional/bind.h"
++#include "base/functional/callback_helpers.h"
++#include "base/json/json_writer.h"
++#include "base/strings/string_util.h"
++#include "base/strings/utf_string_conversions.h"
++#include "base/time/time.h"
++#include "chrome/browser/ui/actions/chrome_action_id.h"
++#include "chrome/browser/ui/page_action/page_action_controller.h"
++#include "chrome/common/chrome_isolated_world_ids.h"
++#include "chrome/common/pref_names.h"
++#include "chrome/grit/generated_resources.h"
++#include "components/prefs/pref_service.h"
++#include "components/prefs/scoped_user_pref_update.h"
++#include "components/tabs/public/tab_interface.h"
++#include "content/public/browser/render_frame_host.h"
++#include "content/public/browser/web_contents.h"
++#include "ui/base/l10n/l10n_util.h"
++#include "url/gurl.h"
++
++namespace sora {
++
++namespace {
++
++constexpr char kSheetJs[] = R"JS(
++var soraZapSheet = () => {
++  let s = window.__soraZapSheet;
++  if (!s) {
++    s = window.__soraZapSheet = new CSSStyleSheet();
++  }
++  if (!document.adoptedStyleSheets.includes(s)) {
++    document.adoptedStyleSheets = [...document.adoptedStyleSheets, s];
++  }
++  return s;
++};
++var soraZapHide = (sel) => {
++  const s = soraZapSheet();
++  try {
++    s.insertRule(sel + '{display:none !important}', s.cssRules.length);
++  } catch (e) {}
++};
++)JS";
++
++constexpr char kApplyJs[] = R"JS(
++((rules) => {
++  const s = soraZapSheet();
++  s.replaceSync(rules.css);
++  const live = window.__soraZap ? window.__soraZap.live() : [];
++  rules.selectors.concat(live).forEach(soraZapHide);
++})($1);
++)JS";
++
++constexpr char kDarkCss[] =
++    "html{filter:invert(.92) hue-rotate(180deg)!important;"
++    "background:#fff!important}"
++    "img,video,canvas,iframe,embed,object,[style*=\"background-image\"]"
++    "{filter:invert(1) hue-rotate(180deg)!important}";
++
++constexpr char kPickerJs[] = R"JS(
++((hint) => {
++  if (window.__soraZap) {
++    return;
++  }
++  const root = document.documentElement;
++  const box = document.createElement('div');
++  box.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;' +
++      'display:none;border:2px solid #e5484d;border-radius:4px;' +
++      'background:rgba(229,72,77,.16);box-sizing:border-box';
++  const tip = document.createElement('div');
++  tip.textContent = hint;
++  tip.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;' +
++      'left:50%;bottom:24px;transform:translateX(-50%);padding:8px 16px;' +
++      'border-radius:999px;background:#1c1c1f;color:#fff;' +
++      'font:13px/1.4 system-ui,sans-serif;white-space:nowrap;' +
++      'box-shadow:0 4px 16px rgba(0,0,0,.3)';
++  const frames = new CSSStyleSheet();
++  frames.replaceSync('iframe,embed,object{pointer-events:none !important}');
++  document.adoptedStyleSheets = [...document.adoptedStyleSheets, frames];
++  root.append(box, tip);
++
++  const state = {picked: [], unpicked: [], done: false};
++  const session = [];
++  const unhide = (sel) => {
++    const probe = new CSSStyleSheet();
++    let text = sel;
++    try {
++      probe.insertRule(sel + '{}');
++      text = probe.cssRules[0].selectorText;
++    } catch (e) {}
++    const s = soraZapSheet();
++    for (let i = s.cssRules.length - 1; i >= 0; i--) {
++      if (s.cssRules[i].selectorText === text) {
++        s.deleteRule(i);
++      }
++    }
++  };
++  let target = null;
++  let smaller = [];
++  let x = 0;
++  let y = 0;
++  const show = (el) => {
++    target = el;
++    if (!el) {
++      box.style.display = 'none';
++      return;
++    }
++    const r = el.getBoundingClientRect();
++    Object.assign(box.style, {
++      display: 'block',
++      left: r.left + 'px',
++      top: r.top + 'px',
++      width: r.width + 'px',
++      height: r.height + 'px',
++    });
++  };
++  const pickable = (el) => el && el !== root && el !== document.body &&
++      el !== box && el !== tip;
++  const under = () => {
++    let el = document.elementFromPoint(x, y);
++    if (!pickable(el)) {
++      return null;
++    }
++    for (const f of el.querySelectorAll('iframe,embed,object')) {
++      const r = f.getBoundingClientRect();
++      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
++        return f;
++      }
++    }
++    return el;
++  };
++
++  const part = (el) => {
++    if (el.id && !/\d{3,}/.test(el.id)) {
++      const s = '#' + CSS.escape(el.id);
++      if (document.querySelectorAll(s).length === 1) {
++        return [s, true];
++      }
++    }
++    let s = el.localName + [...el.classList]
++        .filter((c) => !/\d{3,}|hover|active|focus|selected|open/.test(c))
++        .slice(0, 3).map((c) => '.' + CSS.escape(c)).join('');
++    const parent = el.parentElement;
++    if (parent && [...parent.children].filter((c) => c.matches(s)).length > 1) {
++      const same = [...parent.children].filter(
++          (c) => c.localName === el.localName);
++      s += ':nth-of-type(' + (same.indexOf(el) + 1) + ')';
++    }
++    return [s, false];
++  };
++  const selectorFor = (el) => {
++    const parts = [];
++    for (let e = el; pickable(e); e = e.parentElement) {
++      const [s, unique] = part(e);
++      parts.unshift(s);
++      const sel = parts.join(' > ');
++      if (unique || document.querySelectorAll(sel).length === 1) {
++        return sel;
++      }
++    }
++    return parts.join(' > ');
++  };
++
++  const block = (e) => {
++    e.preventDefault();
++    e.stopImmediatePropagation();
++  };
++  const onMove = (e) => {
++    x = e.clientX;
++    y = e.clientY;
++    smaller = [];
++    show(under());
++  };
++  const onScroll = () => show(target && target.isConnected ? target : under());
++  const onClick = (e) => {
++    block(e);
++    if (!target) {
++      return;
++    }
++    const sel = selectorFor(target);
++    soraZapHide(sel);
++    state.picked.push(sel);
++    session.push(sel);
++    smaller = [];
++    show(under());
++  };
++  const finish = () => {
++    state.done = true;
++    window.removeEventListener('mousemove', onMove, true);
++    window.removeEventListener('scroll', onScroll, true);
++    window.removeEventListener('click', onClick, true);
++    window.removeEventListener('keydown', onKey, true);
++    for (const t of blocked) {
++      window.removeEventListener(t, block, true);
++    }
++    document.adoptedStyleSheets =
++        document.adoptedStyleSheets.filter((s) => s !== frames);
++    box.remove();
++    tip.remove();
++  };
++  const onKey = (e) => {
++    if (e.key === 'Escape') {
++      block(e);
++      finish();
++    } else if (e.key === 'ArrowUp' && target &&
++               pickable(target.parentElement)) {
++      block(e);
++      smaller.push(target);
++      show(target.parentElement);
++    } else if (e.key === 'ArrowDown' && smaller.length) {
++      block(e);
++      show(smaller.pop());
++    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
++      block(e);
++      const sel = session.pop();
++      if (!sel) {
++        return;
++      }
++      unhide(sel);
++      const i = state.picked.indexOf(sel);
++      if (i >= 0) {
++        state.picked.splice(i, 1);
++      } else {
++        state.unpicked.push(sel);
++      }
++      show(under());
++    }
++  };
++  const blocked = ['mousedown', 'mouseup', 'pointerdown', 'pointerup',
++                   'auxclick', 'dblclick', 'contextmenu'];
++  window.addEventListener('mousemove', onMove, true);
++  window.addEventListener('scroll', onScroll, true);
++  window.addEventListener('click', onClick, true);
++  window.addEventListener('keydown', onKey, true);
++  for (const t of blocked) {
++    window.addEventListener(t, block, true);
++  }
++  window.__soraZap = {
++    live() {
++      return session.slice();
++    },
++    take() {
++      const out = {
++        picked: state.picked.splice(0),
++        unpicked: state.unpicked.splice(0),
++        done: state.done,
++      };
++      if (state.done) {
++        window.__soraZap = null;
++      }
++      return out;
++    },
++  };
++})($1);
++)JS";
++
++constexpr char kTakeJs[] =
++    "window.__soraZap ? window.__soraZap.take() : null";
++
++std::string WithArg(const char* script, const base::Value& arg) {
++  std::string out = script;
++  base::ReplaceFirstSubstringAfterOffset(
++      &out, 0, "$1", base::WriteJson(arg).value_or("null"));
++  return std::string(kSheetJs) + out;
++}
++
++}  // namespace
++
++DEFINE_USER_DATA(ZapController);
++
++ZapController::ZapController(tabs::TabInterface& tab,
++                             PrefService& prefs,
++                             page_actions::PageActionController& page_actions)
++    : tabs::ContentsObservingTabFeature(tab),
++      prefs_(prefs),
++      page_actions_(page_actions),
++      scoped_data_(tab.GetUnownedUserDataHost(), *this) {
++  pref_change_registrar_.Init(&prefs);
++  const auto changed = base::BindRepeating(&ZapController::OnPrefsChanged,
++                                           base::Unretained(this));
++  pref_change_registrar_.Add(prefs::kSoraZappedElements, changed);
++  pref_change_registrar_.Add(prefs::kSoraSiteBoosts, changed);
++}
++
++ZapController::~ZapController() = default;
++
++// static
++ZapController* ZapController::From(tabs::TabInterface& tab) {
++  return Get(tab.GetUnownedUserDataHost());
++}
++
++// static
++bool ZapController::CanZap(const GURL& url) {
++  return url.SchemeIsHTTPOrHTTPS();
++}
++
++// static
++std::string ZapController::SiteOf(const GURL& url) {
++  std::string host(url.host());
++  if (base::StartsWith(host, "www.")) {
++    host.erase(0, 4);
++  }
++  return host;
++}
++
++void ZapController::StartPicking() {
++  if (!web_contents() || !CanZap(web_contents()->GetLastCommittedURL())) {
++    return;
++  }
++  RunScript(WithArg(kPickerJs, base::Value(l10n_util::GetStringUTF8(
++                                   IDS_SORA_ZAP_HINT))),
++            base::DoNothing());
++  poll_timer_.Start(FROM_HERE, base::Milliseconds(250), this,
++                    &ZapController::Poll);
++}
++
++void ZapController::RestoreSite() {
++  if (!web_contents()) {
++    return;
++  }
++  ScopedDictPrefUpdate(&prefs_.get(), prefs::kSoraZappedElements)
++      ->Remove(SiteOf(web_contents()->GetLastCommittedURL()));
++}
++
++void ZapController::PrimaryMainDocumentElementAvailable() {
++  ApplyStyle();
++}
++
++void ZapController::DidFinishLoad(content::RenderFrameHost* render_frame_host,
++                                  const GURL& validated_url) {
++  if (render_frame_host->IsInPrimaryMainFrame()) {
++    ApplyStyle();
++  }
++}
++
++void ZapController::PrimaryPageChanged(content::Page& page) {
++  poll_timer_.Stop();
++  styled_ = false;
++  UpdatePageAction();
++}
++
++void ZapController::OnPrefsChanged() {
++  ApplyStyle();
++  UpdatePageAction();
++}
++
++void ZapController::Poll() {
++  RunScript(kTakeJs, base::BindOnce(&ZapController::OnPolled,
++                                    weak_factory_.GetWeakPtr()));
++}
++
++void ZapController::OnPolled(base::Value result) {
++  if (!result.is_dict()) {
++    poll_timer_.Stop();
++    return;
++  }
++  const base::ListValue* picked = result.GetDict().FindList("picked");
++  const base::ListValue* unpicked = result.GetDict().FindList("unpicked");
++  if (((picked && !picked->empty()) || (unpicked && !unpicked->empty())) &&
++      web_contents()) {
++    const std::string site = SiteOf(web_contents()->GetLastCommittedURL());
++    ScopedDictPrefUpdate update(&prefs_.get(), prefs::kSoraZappedElements);
++    base::ListValue* list = update->EnsureList(site);
++    if (picked) {
++      for (const base::Value& selector : *picked) {
++        if (selector.is_string() && !std::ranges::contains(*list, selector)) {
++          list->Append(selector.Clone());
++        }
++      }
++    }
++    if (unpicked) {
++      for (const base::Value& selector : *unpicked) {
++        list->EraseValue(selector);
++      }
++    }
++    if (list->empty()) {
++      update->Remove(site);
++    }
++  }
++  if (result.GetDict().FindBool("done").value_or(true)) {
++    poll_timer_.Stop();
++  }
++}
++
++void ZapController::ApplyStyle() {
++  if (!web_contents() || !CanZap(web_contents()->GetLastCommittedURL())) {
++    return;
++  }
++  const base::ListValue* selectors = Selectors();
++  std::string css = BoostCss();
++  if (!styled_ && !selectors && css.empty()) {
++    return;
++  }
++  styled_ = true;
++  base::DictValue rules;
++  rules.Set("selectors", selectors ? selectors->Clone() : base::ListValue());
++  rules.Set("css", std::move(css));
++  RunScript(WithArg(kApplyJs, base::Value(std::move(rules))),
++            base::DoNothing());
++}
++
++std::string ZapController::BoostCss() const {
++  if (!web_contents()) {
++    return std::string();
++  }
++  const base::DictValue* boost =
++      prefs_->GetDict(prefs::kSoraSiteBoosts)
++          .FindDict(SiteOf(web_contents()->GetLastCommittedURL()));
++  if (!boost) {
++    return std::string();
++  }
++  std::string css;
++  if (boost->FindBool("dark").value_or(false)) {
++    css = kDarkCss;
++  }
++  if (const std::string* custom = boost->FindString("css")) {
++    css += "\n" + *custom;
++  }
++  return css;
++}
++
++void ZapController::UpdatePageAction() {
++  const base::ListValue* selectors = Selectors();
++  if (selectors && !selectors->empty()) {
++    page_actions_->Show(kActionSoraRestoreZapped);
++  } else {
++    page_actions_->Hide(kActionSoraRestoreZapped);
++  }
++}
++
++const base::ListValue* ZapController::Selectors() const {
++  if (!web_contents() || !CanZap(web_contents()->GetLastCommittedURL())) {
++    return nullptr;
++  }
++  return prefs_->GetDict(prefs::kSoraZappedElements)
++      .FindList(SiteOf(web_contents()->GetLastCommittedURL()));
++}
++
++void ZapController::RunScript(const std::string& script,
++                              base::OnceCallback<void(base::Value)> callback) {
++  web_contents()->GetPrimaryMainFrame()->ExecuteJavaScriptInIsolatedWorld(
++      base::UTF8ToUTF16(script), std::move(callback),
++      ISOLATED_WORLD_ID_CHROME_INTERNAL);
++}
++
++}  // namespace sora
+diff --git a/chrome/browser/ui/tabs/sora_zap_controller.h b/chrome/browser/ui/tabs/sora_zap_controller.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/tabs/sora_zap_controller.h
+@@ -0,0 +1,72 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_TABS_SORA_ZAP_CONTROLLER_H_
++#define CHROME_BROWSER_UI_TABS_SORA_ZAP_CONTROLLER_H_
++
++#include <string>
++
++#include "base/memory/raw_ref.h"
++#include "base/memory/weak_ptr.h"
++#include "base/timer/timer.h"
++#include "base/values.h"
++#include "chrome/browser/ui/tabs/contents_observing_tab_feature.h"
++#include "components/prefs/pref_change_registrar.h"
++#include "ui/base/unowned_user_data/scoped_unowned_user_data.h"
++
++class GURL;
++class PrefService;
++
++namespace page_actions {
++class PageActionController;
++}
++
++namespace sora {
++
++class ZapController : public tabs::ContentsObservingTabFeature {
++ public:
++  DECLARE_USER_DATA(ZapController);
++
++  ZapController(tabs::TabInterface& tab,
++                PrefService& prefs,
++                page_actions::PageActionController& page_actions);
++  ZapController(const ZapController&) = delete;
++  ZapController& operator=(const ZapController&) = delete;
++  ~ZapController() override;
++
++  static ZapController* From(tabs::TabInterface& tab);
++  static bool CanZap(const GURL& url);
++  static std::string SiteOf(const GURL& url);
++
++  void StartPicking();
++  void RestoreSite();
++
++ private:
++  void PrimaryMainDocumentElementAvailable() override;
++  void DidFinishLoad(content::RenderFrameHost* render_frame_host,
++                     const GURL& validated_url) override;
++  void PrimaryPageChanged(content::Page& page) override;
++
++  void Poll();
++  void OnPolled(base::Value result);
++  void OnPrefsChanged();
++  void ApplyStyle();
++  void UpdatePageAction();
++  const base::ListValue* Selectors() const;
++  std::string BoostCss() const;
++  void RunScript(const std::string& script,
++                 base::OnceCallback<void(base::Value)> callback);
++
++  const raw_ref<PrefService> prefs_;
++  const raw_ref<page_actions::PageActionController> page_actions_;
++  PrefChangeRegistrar pref_change_registrar_;
++  base::RepeatingTimer poll_timer_;
++  bool styled_ = false;
++  ui::ScopedUnownedUserData<ZapController> scoped_data_;
++  base::WeakPtrFactory<ZapController> weak_factory_{this};
++};
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_UI_TABS_SORA_ZAP_CONTROLLER_H_
+diff --git a/chrome/browser/resources/settings/appearance_page/sora_sites.css b/chrome/browser/resources/settings/appearance_page/sora_sites.css
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/resources/settings/appearance_page/sora_sites.css
+@@ -0,0 +1,33 @@
++/* Copyright 2026 The Sora Authors
++ * Use of this source code is governed by a BSD-style license that can be
++ * found in the LICENSE file. */
++
++/* #css_wrapper_metadata_start
++ * #type=style-lit
++ * #import=../settings_shared_lit.css.js
++ * #include=settings-shared-lit
++ * #css_wrapper_metadata_end */
++
++.site {
++  border-top: var(--cr-separator-line);
++}
++
++.site-name {
++  font-weight: 500;
++}
++
++.css-row {
++  padding-bottom: 8px;
++}
++
++.selector-row {
++  align-items: center;
++  min-height: 40px;
++}
++
++.selector {
++  color: var(--cr-secondary-text-color);
++  font-family: monospace;
++  font-size: 12px;
++  overflow-wrap: anywhere;
++}
+diff --git a/chrome/browser/resources/settings/appearance_page/sora_sites.html.ts b/chrome/browser/resources/settings/appearance_page/sora_sites.html.ts
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/resources/settings/appearance_page/sora_sites.html.ts
+@@ -0,0 +1,63 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++import {html} from 'chrome://resources/lit/v3_0/lit.rollup.js';
++
++import type {SettingsSoraSitesElement} from './sora_sites.js';
++
++export function getHtml(this: SettingsSoraSitesElement) {
++  // clang-format off
++  return html`<!--_html_template_start_-->
++<div class="cr-row first">
++  <div class="flex cr-padded-text">
++    <div>$i18n{soraSitesTitle}</div>
++    <div class="secondary">$i18n{soraSitesDescription}</div>
++  </div>
++</div>
++${this.sites_().length === 0 ? html`
++  <div class="cr-row continuation secondary">$i18n{soraSitesEmpty}</div>
++` : ''}
++${this.sites_().map(site => html`
++  <div class="site" data-site="${site}">
++    <div class="cr-row site-head">
++      <div class="flex site-name">${site}</div>
++      <cr-button data-site="${site}" @click="${this.onResetClick_}">
++        $i18n{soraSitesReset}
++      </cr-button>
++    </div>
++    <div class="cr-row continuation">
++      <div class="flex cr-padded-text">
++        <div>$i18n{soraSitesDark}</div>
++        <div class="secondary">$i18n{soraSitesDarkDescription}</div>
++      </div>
++      <cr-toggle data-site="${site}" aria-label="$i18n{soraSitesDark}"
++          ?checked="${this.isDark_(site)}"
++          @change="${this.onDarkChange_}">
++      </cr-toggle>
++    </div>
++    <div class="cr-row continuation css-row">
++      <cr-textarea class="flex" data-site="${site}"
++          label="$i18n{soraSitesCss}" spellcheck="false" rows="3"
++          placeholder="body { font-size: 18px; }"
++          .value="${this.cssOf_(site)}"
++          @change="${this.onCssChange_}">
++      </cr-textarea>
++    </div>
++    ${this.deletedOf_(site).length ? html`
++      <div class="cr-row continuation secondary">$i18n{soraSitesDeleted}</div>
++      ${this.deletedOf_(site).map(selector => html`
++        <div class="cr-row continuation selector-row">
++          <code class="flex selector">${selector}</code>
++          <cr-button data-site="${site}" data-selector="${selector}"
++              @click="${this.onRestoreClick_}">
++            $i18n{soraSitesRestore}
++          </cr-button>
++        </div>
++      `)}
++    ` : ''}
++  </div>
++`)}
++<!--_html_template_end_-->`;
++  // clang-format on
++}
+diff --git a/chrome/browser/resources/settings/appearance_page/sora_sites.ts b/chrome/browser/resources/settings/appearance_page/sora_sites.ts
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/resources/settings/appearance_page/sora_sites.ts
+@@ -0,0 +1,154 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++import 'chrome://resources/cr_elements/cr_button/cr_button.js';
++import 'chrome://resources/cr_elements/cr_textarea/cr_textarea.js';
++import 'chrome://resources/cr_elements/cr_toggle/cr_toggle.js';
++
++import {PrefService} from '/shared/settings/prefs2/pref_service.js';
++import {PrefServiceObserverMixinLit} from '/shared/settings/prefs2/pref_service_observer_mixin_lit.js';
++import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
++
++import {Router} from '../router.js';
++
++import {getCss} from './sora_sites.css.js';
++import {getHtml} from './sora_sites.html.js';
++
++type PrefObject<T> = chrome.settingsPrivate.PrefObject<T>;
++
++export interface SoraBoost {
++  dark?: boolean;
++  css?: string;
++}
++
++const ZAPPED = 'sora.zapped_elements';
++const BOOSTS = 'sora.site_boosts';
++
++const SettingsSoraSitesElementBase = PrefServiceObserverMixinLit(CrLitElement);
++
++export class SettingsSoraSitesElement extends SettingsSoraSitesElementBase {
++  static get is() {
++    return 'settings-sora-sites';
++  }
++
++  static override get styles() {
++    return getCss();
++  }
++
++  override render() {
++    return getHtml.bind(this)();
++  }
++
++  static override get properties() {
++    return {
++      zappedPref_: {type: Object},
++      boostsPref_: {type: Object},
++      requestedSite_: {type: String},
++    };
++  }
++
++  protected accessor zappedPref_: PrefObject<Record<string, string[]>>|
++      undefined = undefined;
++  protected accessor boostsPref_: PrefObject<Record<string, SoraBoost>>|
++      undefined = undefined;
++  protected accessor requestedSite_: string = '';
++
++  override connectedCallback() {
++    super.connectedCallback();
++    this.mirrorPrefs({[ZAPPED]: 'zappedPref_', [BOOSTS]: 'boostsPref_'});
++    this.requestedSite_ =
++        Router.getInstance().getQueryParameters().get('soraSite') || '';
++    if (this.requestedSite_) {
++      this.updateComplete.then(() => {
++        this.shadowRoot.querySelector(
++                `[data-site="${CSS.escape(this.requestedSite_)}"]`)
++            ?.scrollIntoView({block: 'center'});
++      });
++    }
++  }
++
++  protected zapped_(): Record<string, string[]> {
++    return this.zappedPref_?.value || {};
++  }
++
++  protected boosts_(): Record<string, SoraBoost> {
++    return this.boostsPref_?.value || {};
++  }
++
++  protected sites_(): string[] {
++    const sites = new Set(
++        [...Object.keys(this.zapped_()), ...Object.keys(this.boosts_())]);
++    if (this.requestedSite_) {
++      sites.add(this.requestedSite_);
++    }
++    return [...sites].sort();
++  }
++
++  protected isDark_(site: string): boolean {
++    return !!this.boosts_()[site]?.dark;
++  }
++
++  protected cssOf_(site: string): string {
++    return this.boosts_()[site]?.css || '';
++  }
++
++  protected deletedOf_(site: string): string[] {
++    return this.zapped_()[site] || [];
++  }
++
++  private setBoost_(site: string, change: SoraBoost) {
++    const boosts = {...this.boosts_()};
++    const boost = {...boosts[site], ...change};
++    if (!boost.dark && !boost.css) {
++      delete boosts[site];
++    } else {
++      boosts[site] = boost;
++    }
++    PrefService.getInstance().setPrefValue(BOOSTS, boosts);
++  }
++
++  protected onDarkChange_(e: CustomEvent<boolean>) {
++    const site = (e.target as HTMLElement).dataset['site']!;
++    this.setBoost_(site, {dark: e.detail});
++  }
++
++  protected onCssChange_(e: Event) {
++    const target = e.target as HTMLElement & {value: string};
++    this.setBoost_(target.dataset['site']!, {css: target.value.trim()});
++  }
++
++  protected onRestoreClick_(e: Event) {
++    const target = e.target as HTMLElement;
++    const site = target.dataset['site']!;
++    const zapped = {...this.zapped_()};
++    const left = (zapped[site] || []).filter(s => s !== target.dataset['selector']);
++    if (left.length) {
++      zapped[site] = left;
++    } else {
++      delete zapped[site];
++    }
++    PrefService.getInstance().setPrefValue(ZAPPED, zapped);
++  }
++
++  protected onResetClick_(e: Event) {
++    const site = (e.target as HTMLElement).dataset['site']!;
++    const zapped = {...this.zapped_()};
++    const boosts = {...this.boosts_()};
++    delete zapped[site];
++    delete boosts[site];
++    if (site === this.requestedSite_) {
++      this.requestedSite_ = '';
++    }
++    PrefService.getInstance().setPrefValue(ZAPPED, zapped);
++    PrefService.getInstance().setPrefValue(BOOSTS, boosts);
++  }
++}
++
++declare global {
++  interface HTMLElementTagNameMap {
++    'settings-sora-sites': SettingsSoraSitesElement;
++  }
++}
++
++customElements.define(SettingsSoraSitesElement.is, SettingsSoraSitesElement);

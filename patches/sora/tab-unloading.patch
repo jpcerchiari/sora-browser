@@ -1,0 +1,53 @@
+diff --git a/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc b/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc
+--- a/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc
++++ b/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc
+@@ -221,11 +221,11 @@
+     const {
+   switch (mode_) {
+     case MemorySaverModeAggressiveness::kConservative:
+-      return base::Hours(6);
++      return base::Hours(2);
+     case MemorySaverModeAggressiveness::kMedium:
+-      return base::Hours(4);
++      return base::Minutes(30);
+     case MemorySaverModeAggressiveness::kAggressive:
+-      return base::Hours(2);
++      return base::Minutes(10);
+   }
+   NOTREACHED();
+ }
+diff --git a/chrome/browser/performance_manager/policies/memory_saver_mode_policy_unittest.cc b/chrome/browser/performance_manager/policies/memory_saver_mode_policy_unittest.cc
+--- a/chrome/browser/performance_manager/policies/memory_saver_mode_policy_unittest.cc
++++ b/chrome/browser/performance_manager/policies/memory_saver_mode_policy_unittest.cc
+@@ -22,9 +22,9 @@
+ namespace {
+ // These discard timeouts are based on the values in
+ // `MemorySaverModePolicy::GetTimeBeforeDiscardForCurrentMode`.
+-constexpr base::TimeDelta AGGRESSIVE_TIMEOUT = base::Hours(2);
+-constexpr base::TimeDelta MEDIUM_TIMEOUT = base::Hours(4);
+-constexpr base::TimeDelta CONSERVATIVE_TIMEOUT = base::Hours(6);
++constexpr base::TimeDelta AGGRESSIVE_TIMEOUT = base::Minutes(10);
++constexpr base::TimeDelta MEDIUM_TIMEOUT = base::Minutes(30);
++constexpr base::TimeDelta CONSERVATIVE_TIMEOUT = base::Hours(2);
+ }  // namespace
+ 
+ class TestTabRevisitTracker : public TabRevisitTracker {
+@@ -184,8 +184,7 @@
+   task_env().SuspendedFastForwardBy(base::Hours(10));
+   ::testing::Mock::VerifyAndClearExpectations(discarder());
+ 
+-  // Advance only one hour, there should still not be a discard.
+-  task_env().FastForwardBy(base::Hours(1));
++  task_env().FastForwardBy(base::Minutes(10));
+   ::testing::Mock::VerifyAndClearExpectations(discarder());
+ 
+   // Suspend again for more than the expected time, no discard should happen.
+@@ -197,7 +196,7 @@
+ 
+   // Finally advance un-suspended until the time is elapsed, the tab should be
+   // discarded.
+-  task_env().FastForwardBy(MEDIUM_TIMEOUT - base::Hours(1));
++  task_env().FastForwardBy(MEDIUM_TIMEOUT - base::Minutes(10));
+   ::testing::Mock::VerifyAndClearExpectations(discarder());
+ }
+ 

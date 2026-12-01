@@ -1,0 +1,1161 @@
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -11039,4 +11039,7 @@
+ <translation id="8057139710896501685">Caderno salvo</translation>
+ <translation id="2715575186909575506">Me conheça</translation>
+ <translation id="2828782748308906190">O kAIri lê, por uns dez minutos e sem agir, os sites onde você está conectado, e anota no caderno o que aprender.</translation>
++<translation id="8147346218015664519">Procurar na Fischipedia</translation>
++<translation id="3669418511917230778">Fisch</translation>
++<translation id="2679206576783873383">Mostrar Procurar na Fischipedia no texto selecionado</translation>
+ </translationbundle>
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -483,4 +483,16 @@
+   <message name="IDS_SORA_KAIRI_GET_TO_KNOW_ME_BODY" desc="Explains Get to know me.">
+     kAIri reads, for about ten minutes and without acting, the sites where you are signed in, and writes what it learns in the notebook.
+   </message>
++  <message name="IDS_SORA_CONTENT_CONTEXT_FISCHIPEDIA" desc="Context menu item on selected text: look it up on Fischipedia, the wiki of the game Fisch.">
++    Search Fischipedia
++  </message>
++  <message name="IDS_SORA_KAIRI_CMD_FISCH" desc="kAIri command on selected text: look it up on Fischipedia, the wiki of the game Fisch.">
++    Search Fischipedia
++  </message>
++  <message name="IDS_SORA_KAIRI_FISCH_TITLE" desc="Heading of the settings about Fisch, a Roblox game.">
++    Fisch
++  </message>
++  <message name="IDS_SORA_KAIRI_FISCH_MENU" desc="Setting: show the Fischipedia item in the context menu of selected text.">
++    Show Search Fischipedia when text is selected
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+@@ -5,6 +5,8 @@
+ #include "chrome/browser/renderer_context_menu/render_view_context_menu.h"
+ 
+ #include "chrome/browser/ui/sora_kairi_host.h"
++// nogncheck: header-only constants and URL helpers.
++#include "chrome/browser/sora/kairi/kairi_fischipedia.h"  // nogncheck
+ 
+ #include "chrome/browser/sora/sora_url_cleaner.h"
+ 
+@@ -453,6 +455,8 @@
+ constexpr int kTabMenuIconSize = 16;
+ 
+ constexpr int kSoraOpenLinkInGlanceCommandId = 50119;
++constexpr int kSoraSearchFischipediaCommandId = 50166;
++constexpr size_t kSoraFischipediaMaxSelection = 60;
+ 
+ base::OnceCallback<void(RenderViewContextMenu*)>* GetMenuShownCallback() {
+   static base::NoDestructor<base::OnceCallback<void(RenderViewContextMenu*)>>
+@@ -788,7 +792,8 @@
+     return IDC_OPEN_LINK_IN_PROFILE_FIRST;
+   }
+ 
+-  if (id == kSoraOpenLinkInGlanceCommandId) {
++  if (id == kSoraOpenLinkInGlanceCommandId ||
++      id == kSoraSearchFischipediaCommandId) {
+     return IDC_CONTENT_CONTEXT_OPENLINKNEWTAB;
+   }
+ 
+@@ -1463,6 +1468,14 @@
+       !browser_context_->IsOffTheRecord()) {
+     menu_model_.AddItemWithStringId(IDC_SORA_KAIRI,
+                                     IDS_SORA_CONTENT_CONTEXT_KAIRI);
++  }
++  if (!params_.selection_text.empty() &&
++      params_.selection_text.size() <= kSoraFischipediaMaxSelection &&
++      Profile::FromBrowserContext(browser_context_)
++          ->GetPrefs()
++          ->GetBoolean(kairi::kFischipediaMenuPref)) {
++    menu_model_.AddItemWithStringId(kSoraSearchFischipediaCommandId,
++                                    IDS_SORA_CONTENT_CONTEXT_FISCHIPEDIA);
+   }
+ 
+   if (show_glic && glic_below_search) {
+@@ -3699,6 +3712,9 @@
+     case IDC_SORA_KAIRI:
+       return !!GetBrowser();
+ 
++    case kSoraSearchFischipediaCommandId:
++      return !!GetBrowser();
++
+     case IDC_CONTENT_CONTEXT_DELETE:
+       return !!(params_.edit_flags & ContextMenuDataEditFlags::kCanDelete);
+ 
+@@ -4320,6 +4336,22 @@
+ 
+     case IDC_CONTENT_CONTEXT_PASTE_AND_MATCH_STYLE:
+       source_web_contents_->PasteAndMatchStyle();
++      break;
++
++    case kSoraSearchFischipediaCommandId:
++#if !BUILDFLAG(IS_ANDROID)
++      if (BrowserWindowInterface* browser = GetBrowser()) {
++        if (BrowserWebContentsDelegate* delegate =
++                BrowserWebContentsDelegate::From(browser)) {
++          delegate->OpenLinkInGlance(
++              source_web_contents_,
++              kairi::FischipediaSearchPageUrl(base::UTF16ToUTF8(
++                  base::CollapseWhitespace(params_.selection_text, true))),
++              source_web_contents_->GetContainerBounds().origin() +
++                  gfx::Vector2d(params_.x, params_.y));
++        }
++      }
++#endif  // !BUILDFLAG(IS_ANDROID)
+       break;
+ 
+     case IDC_SORA_KAIRI:
+diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resources/sora_kairi/app.css
+--- a/chrome/browser/resources/sora_kairi/app.css
++++ b/chrome/browser/resources/sora_kairi/app.css
+@@ -6,17 +6,8 @@
+  * #type=style-lit
+  * #css_wrapper_metadata_end */
+ 
+-/* Hallmark · component: assistant line + chat + settings · genre:
+- * modern-minimal · theme: Zen (sora/zen-spec.md: the floating URL bar, its
+- * results, the compact sidebar panel, toolbar buttons, popups, dialogs) ·
+- * solid fields, no gradients, no purple.
+- * states: default · hover · focus · active · disabled · loading · error ·
+- * success
+- * The frame around the card (shadow, 0.5px outline, radius) is drawn by
+- * views (sora_kairi_bar.cc); this page fills the card. */
+ 
+ :host {
+-  /* Zen's floating URL bar and results (light). */
+   --surface: #fff;
+   --panel: rgb(240 240 244);
+   --popup: rgb(244 244 244);
+@@ -31,7 +22,6 @@
+   --press: rgb(0 0 0 / 10%);
+   --field-border: #ccc;
+   --accent: var(--color-sora-accent-button-background, oklch(52% 0.11 245));
+-  /* Zen's search mode label: accent 50% + black 50%. */
+   --label: color-mix(in srgb, var(--accent) 50%, black);
+   --selected: color-mix(in srgb, var(--accent) 60%, transparent);
+   --danger: oklch(55% 0.17 28);
+@@ -83,7 +73,6 @@
+   outline-offset: 1px;
+ }
+ 
+-/* kAIri's mark, where Zen's URL bar has its icon. */
+ .mark {
+   background: var(--accent);
+   border-radius: 4px;
+@@ -100,7 +89,6 @@
+   }
+ }
+ 
+-/* ---------- The line: Zen's floating URL bar at the page's foot ---------- */
+ 
+ #line {
+   background: var(--surface);
+@@ -110,7 +98,6 @@
+   max-height: 100vh;
+ }
+ 
+-/* The answer sits where Zen shows the results, here above the field. */
+ .card {
+   animation: appear 120ms var(--ease-out);
+   border-bottom: 1px solid var(--separator);
+@@ -153,7 +140,6 @@
+   gap: 8px;
+ }
+ 
+-/* Zen's field: 1.15em, weight 500. */
+ .composer textarea {
+   background: none;
+   border: none;
+@@ -172,7 +158,6 @@
+   font-weight: 400;
+ }
+ 
+-/* Zen's search engine name: 12px, weight 600, 10% background. */
+ .agent {
+   appearance: none;
+   background: var(--element);
+@@ -187,7 +172,6 @@
+   background: var(--hover);
+ }
+ 
+-/* Zen's shortcut chip: uppercase 10px, 5% background, 1px outline at 10%. */
+ .send {
+   background: oklch(from var(--ink) l c h / 5%);
+   border: 1px solid oklch(from var(--ink) l c h / 10%);
+@@ -201,7 +185,6 @@
+   transition: background-color 100ms, transform 200ms;
+ }
+ 
+-/* The idle chip holds a single ↵, at a readable size. */
+ .send:not(.stop) {
+   font-size: 13px;
+   line-height: 1;
+@@ -226,7 +209,6 @@
+   color: #fff;
+ }
+ 
+-/* ---------- Context: Zen's search mode labels ---------- */
+ 
+ .pills {
+   align-items: center;
+@@ -283,8 +265,6 @@
+   border-style: solid;
+ }
+ 
+-/* The tabs to attach, as Zen's results: in the line, above the field (it
+- * grows to hold them). */
+ .menu {
+   animation: appear 120ms var(--ease-out);
+   border-bottom: 1px solid var(--separator);
+@@ -312,7 +292,6 @@
+   background: var(--hover);
+ }
+ 
+-/* Commands on the selection: Zen's result rows, a little tighter. */
+ .commands .menu-item {
+   min-height: 36px;
+ }
+@@ -341,7 +320,6 @@
+   font-weight: 500;
+ }
+ 
+-/* ---------- Approval: Zen's selected result, asking ---------- */
+ 
+ .approval {
+   animation: appear 120ms var(--ease-out);
+@@ -378,7 +356,6 @@
+   padding: 4px 6px;
+ }
+ 
+-/* ---------- kAIri's own tabs: a folder of rows, as Zen's sidebar ---------- */
+ 
+ .agent-tabs {
+   border-bottom: 1px solid var(--separator);
+@@ -388,7 +365,6 @@
+   padding: 8px 12px;
+ }
+ 
+-/* As Zen's sidebar labels; no capitals, which would lose kAIri's casing. */
+ .agent-tabs-title {
+   color: var(--url);
+   font-size: 12px;
+@@ -447,7 +423,6 @@
+   width: 24px;
+ }
+ 
+-/* ---------- Answers ---------- */
+ 
+ .answer {
+   animation: appear 120ms var(--ease-out);
+@@ -468,7 +443,6 @@
+   gap: 8px;
+ }
+ 
+-/* Zen's loading pill, small: pulses every second. */
+ .spinner {
+   animation: loading 1s ease-in-out infinite;
+   background: var(--accent);
+@@ -553,7 +527,6 @@
+   padding-inline-start: 18px;
+ }
+ 
+-/* Zen's toolbar button, with text. */
+ .link {
+   background: none;
+   border: none;
+@@ -593,7 +566,6 @@
+   color: var(--ink-2);
+ }
+ 
+-/* ---------- The chat: Zen's compact sidebar panel ---------- */
+ 
+ #chat {
+   background: var(--panel);
+@@ -624,7 +596,6 @@
+   flex: 1;
+ }
+ 
+-/* Zen's toolbar button: 28×28, currentColor 70%, hover 7%, pressed 0.95. */
+ .icon {
+   background: none;
+   border: none;
+@@ -655,7 +626,6 @@
+   scrollbar-width: thin;
+ }
+ 
+-/* A question: as a selected tab in Zen's sidebar. */
+ .question {
+   align-self: flex-end;
+   animation: appear 120ms var(--ease-out);
+@@ -673,7 +643,6 @@
+   text-align: center;
+ }
+ 
+-/* The field: Zen's URL bar at rest in the sidebar. */
+ #chat .bottom {
+   display: flex;
+   flex-direction: column;
+@@ -709,7 +678,6 @@
+   padding: 6px;
+ }
+ 
+-/* ---------- Settings: a Zen dialog in a tab ---------- */
+ 
+ #settings {
+   background: var(--page);
+@@ -927,7 +895,6 @@
+   gap: 2px;
+ }
+ 
+-/* Zen's toolbar buttons, as day toggles. */
+ .day {
+   background: none;
+   border: none;
+diff --git a/chrome/browser/resources/sora_kairi/app.html.ts b/chrome/browser/resources/sora_kairi/app.html.ts
+--- a/chrome/browser/resources/sora_kairi/app.html.ts
++++ b/chrome/browser/resources/sora_kairi/app.html.ts
+@@ -138,6 +138,15 @@
+       <button class="secondary add-command" @click="${this.onAddRoutineClick_}">
+         + $i18n{addRoutine}
+       </button>
++    </section>
++
++    <section>
++      <h2>$i18n{fischTitle}</h2>
++      <label class="radio">
++        <input type="checkbox" .checked="${!!this.state_?.fischMenu}"
++            @change="${this.onFischMenuChange_}">
++        $i18n{fischMenu}
++      </label>
+     </section>
+ 
+     <section>
+diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resources/sora_kairi/app.ts
+--- a/chrome/browser/resources/sora_kairi/app.ts
++++ b/chrome/browser/resources/sora_kairi/app.ts
+@@ -34,6 +34,7 @@
+   {id: 'fix', index: -1, label: '$i18n{cmdFix}', replaces: true},
+   {id: 'translate', index: -1, label: '$i18n{cmdTranslate}', replaces: true},
+   {id: 'summarize', index: -1, label: '$i18n{cmdSummarize}', replaces: false},
++  {id: 'fisch', index: -1, label: '$i18n{cmdFisch}', replaces: false},
+   {id: 'explain', index: -1, label: '$i18n{cmdExplain}', replaces: false},
+ ];
+ 
+@@ -614,6 +615,13 @@
+   }
+ 
+ 
++  protected onFischMenuChange_(e: Event) {
++    const shown = (e.target as HTMLInputElement).checked;
++    this.proxy_.setFischMenu(shown);
++    this.state_ = {...this.state_!, fischMenu: shown};
++  }
++
++
+   protected onMemoryInput_(e: Event) {
+     this.memory_ = (e.target as HTMLTextAreaElement).value;
+     this.memorySaved_ = false;
+diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/browser/resources/sora_kairi/browser_proxy.ts
+--- a/chrome/browser/resources/sora_kairi/browser_proxy.ts
++++ b/chrome/browser/resources/sora_kairi/browser_proxy.ts
+@@ -56,6 +56,7 @@
+   agentTabs: AgentTab[];
+   chat?: boolean;
+   routines: Routine[];
++  fischMenu: boolean;
+   page?: Tab;
+   selection?: string;
+   tabs: Tab[];
+@@ -184,6 +185,10 @@
+     chrome.send('kairiSetMemory', [text]);
+   }
+ 
++  setFischMenu(shown: boolean) {
++    chrome.send('kairiSetFischMenu', [shown]);
++  }
++
+   static getInstance(): KairiBrowserProxy {
+     return instance || (instance = new KairiBrowserProxy());
+   }
+diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
+--- a/chrome/browser/sora/BUILD.gn
++++ b/chrome/browser/sora/BUILD.gn
+@@ -34,6 +34,7 @@
+   sources = [
+     "kairi/kairi_agent_unittest.cc",
+     "kairi/kairi_commands_unittest.cc",
++    "kairi/kairi_fischipedia_unittest.cc",
+     "kairi/kairi_routines_unittest.cc",
+     "kairi/kairi_mcp_unittest.cc",
+     "sora_bangs_unittest.cc",
+diff --git a/chrome/browser/sora/kairi/BUILD.gn b/chrome/browser/sora/kairi/BUILD.gn
+--- a/chrome/browser/sora/kairi/BUILD.gn
++++ b/chrome/browser/sora/kairi/BUILD.gn
+@@ -20,12 +20,15 @@
+   sources = [
+     "kairi_approval.cc",
+     "kairi_approval.h",
++    "kairi_fischipedia.h",
++    "kairi_fischipedia_parse.cc",
+     "kairi_mcp.cc",
+     "kairi_mcp.h",
+   ]
+   deps = [
+     "//base",
+     "//base:i18n",
++    "//url",
+   ]
+ }
+ 
+@@ -35,6 +38,7 @@
+     "kairi_agent_process.h",
+     "kairi_agent_tabs.cc",
+     "kairi_agent_tabs.h",
++    "kairi_fischipedia.cc",
+     "kairi_mcp_server.cc",
+     "kairi_mcp_server.h",
+     "kairi_service.cc",
+@@ -64,6 +68,7 @@
+     "//components/viz/common",
+     "//content/public/browser",
+     "//net",
++    "//services/network/public/cpp",
+     "//third_party/blink/public/common:headers",
+     "//ui/base",
+     "//ui/events",
+diff --git a/chrome/browser/sora/kairi/kairi_agent.cc b/chrome/browser/sora/kairi/kairi_agent.cc
+--- a/chrome/browser/sora/kairi/kairi_agent.cc
++++ b/chrome/browser/sora/kairi/kairi_agent.cc
+@@ -297,7 +297,9 @@
+         "`tabs` lists the tabs. Sending, paying or deleting waits for the "
+         "user's yes; if they say no, stop and ask. Never type passwords. "
+         "The `memory` tool is your notebook about the user: read it when "
+-        "personal context helps, append lasting facts they tell you.\n\n";
++        "personal context helps, append lasting facts they tell you. For "
++        "questions about Fisch, the Roblox fishing game, use the "
++        "`fischipedia` tool and link the pages you used.\n\n";
+   }
+   for (const PageContext& context : contexts) {
+     const std::string_view tag =
+diff --git a/chrome/browser/sora/kairi/kairi_commands.cc b/chrome/browser/sora/kairi/kairi_commands.cc
+--- a/chrome/browser/sora/kairi/kairi_commands.cc
++++ b/chrome/browser/sora/kairi/kairi_commands.cc
+@@ -30,6 +30,12 @@
+     {"summarize",
+      "Summarize the text below in a few short bullet points, in its own "
+      "language.",
++     false},
++    {"fisch",
++     "Look up the text below in Fischipedia, the official wiki of Fisch (the "
++     "Roblox fishing game), with the fischipedia tool, and say what it is in "
++     "the game in {language}: rarity, where and when to find it, bait, how "
++     "to get it. Link the page.",
+      false},
+     {"explain",
+      "Explain the text below simply, in {language}. If it is code, say what "
+diff --git a/chrome/browser/sora/kairi/kairi_mcp.cc b/chrome/browser/sora/kairi/kairi_mcp.cc
+--- a/chrome/browser/sora/kairi/kairi_mcp.cc
++++ b/chrome/browser/sora/kairi/kairi_mcp.cc
+@@ -271,6 +271,20 @@
+   {
+     base::DictValue properties;
+     properties.Set("action",
++                   Property("string", "\"search\" (default) or \"page\"."));
++    properties.Set("query", Property("string", "What to search for."));
++    properties.Set("title", Property("string", "The page title, for page."));
++    tools.Append(Tool(
++        "fischipedia",
++        "Fischipedia, the official wiki of Fisch (the Roblox fishing game): "
++        "search it, then read a page (text and infobox: rarity, location, "
++        "bait, weather, time). Use it for any question about Fisch and link "
++        "the pages you used.",
++        std::move(properties), base::ListValue()));
++  }
++  {
++    base::DictValue properties;
++    properties.Set("action",
+                    Property("string",
+                             "\"read\" (default), \"append\" or \"write\" "
+                             "(replaces it all)."));
+diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/kairi/kairi_service.cc
+--- a/chrome/browser/sora/kairi/kairi_service.cc
++++ b/chrome/browser/sora/kairi/kairi_service.cc
+@@ -26,6 +26,7 @@
+ #include "chrome/browser/ui/browser_window/public/profile_browser_collection.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
+ #include "chrome/browser/sora/kairi/kairi_agent_tabs.h"
++#include "chrome/browser/sora/kairi/kairi_fischipedia.h"
+ #include "chrome/browser/sora/kairi/kairi_commands.h"
+ #include "chrome/browser/sora/kairi/kairi_routines.h"
+ #include "chrome/browser/sora/kairi/kairi_mcp_server.h"
+@@ -152,6 +153,7 @@
+                    },
+                    weak_ptr_factory_.GetWeakPtr()));
+   tab_tools_ = std::make_unique<TabTools>(profile, agent_tabs_.get());
++  fischipedia_ = std::make_unique<Fischipedia>(profile);
+   pref_registrar_.Init(profile->GetPrefs());
+   pref_registrar_.Add(kRoutinesPref,
+                       base::BindRepeating(&KairiService::ScheduleRoutines,
+@@ -184,6 +186,7 @@
+   registry->RegisterDictionaryPref(kSiteModesPref);
+   registry->RegisterListPref(kCommandsPref);
+   registry->RegisterListPref(kRoutinesPref);
++  registry->RegisterBooleanPref(kFischipediaMenuPref, true);
+ }
+ 
+ void KairiService::AddObserver(Observer* observer) {
+@@ -489,6 +492,10 @@
+     if (!conversation->token.empty() && conversation->token == token) {
+       if (tool == "memory") {
+         OnMemoryTool(arguments, std::move(done));
++        return;
++      }
++      if (tool == "fischipedia") {
++        fischipedia_->Call(arguments, std::move(done));
+         return;
+       }
+       if (conversation->read_only &&
+diff --git a/chrome/browser/sora/kairi/kairi_service.h b/chrome/browser/sora/kairi/kairi_service.h
+--- a/chrome/browser/sora/kairi/kairi_service.h
++++ b/chrome/browser/sora/kairi/kairi_service.h
+@@ -39,6 +39,7 @@
+ 
+ class AgentProcess;
+ class AgentTabs;
++class Fischipedia;
+ class McpServer;
+ class TabTools;
+ 
+@@ -156,6 +157,7 @@
+   std::map<int, std::unique_ptr<Conversation>> conversations_;
+   std::unique_ptr<McpServer> mcp_server_;
+   std::unique_ptr<AgentTabs> agent_tabs_;
++  std::unique_ptr<Fischipedia> fischipedia_;
+   std::unique_ptr<TabTools> tab_tools_;
+   std::map<int, Approval> approvals_;
+   base::WallClockTimer routine_timer_;
+diff --git a/chrome/browser/sora/sora_bangs_unittest.cc b/chrome/browser/sora/sora_bangs_unittest.cc
+--- a/chrome/browser/sora/sora_bangs_unittest.cc
++++ b/chrome/browser/sora/sora_bangs_unittest.cc
+@@ -22,6 +22,14 @@
+   EXPECT_EQ(youtube, Resolve(u"gato !YT preto"));
+   EXPECT_EQ(youtube, Resolve(u"  gato   !yt  preto "));
+   EXPECT_EQ(u"YouTube", ResolveBang(u"!yt a", "en")->name);
++}
++
++TEST(SoraBangsTest, Fischipedia) {
++  const std::string megalodon =
++      "https://fischipedia.org/w/index.php?search=Ancient%20Megalodon";
++  EXPECT_EQ(megalodon, Resolve(u"!fisch Ancient Megalodon"));
++  EXPECT_EQ(megalodon, Resolve(u"Ancient Megalodon !fp"));
++  EXPECT_EQ(u"Fischipedia", ResolveBang(u"!fisch x", "en")->name);
+ }
+ 
+ TEST(SoraBangsTest, EscapesTheQuery) {
+diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
+--- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
++++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
+@@ -14,6 +14,7 @@
+ #include "chrome/browser/sora/kairi/kairi_agent_tabs.h"
+ #include "base/uuid.h"
+ #include "chrome/browser/sora/kairi/kairi_commands.h"
++#include "chrome/browser/sora/kairi/kairi_fischipedia.h"
+ #include "chrome/browser/sora/kairi/kairi_routines.h"
+ #include "chrome/common/chrome_isolated_world_ids.h"
+ #include "chrome/browser/ui/browser_tabstrip.h"
+@@ -128,6 +129,16 @@
+   add("kairiGetToKnowMe", &SoraKairiHandler::HandleGetToKnowMe);
+   add("kairiGetMemory", &SoraKairiHandler::HandleGetMemory);
+   add("kairiSetMemory", &SoraKairiHandler::HandleSetMemory);
++  web_ui()->RegisterMessageCallback(
++      "kairiSetFischMenu",
++      base::BindRepeating(
++          [](content::WebUI* web_ui, const base::ListValue& args) {
++            if (args.size() == 1 && args[0].is_bool()) {
++              Profile::FromWebUI(web_ui)->GetPrefs()->SetBoolean(
++                  kairi::kFischipediaMenuPref, args[0].GetBool());
++            }
++          },
++          base::Unretained(web_ui())));
+ }
+ 
+ void SoraKairiHandler::OnJavascriptAllowed() {
+@@ -207,6 +218,8 @@
+                             .Clone());
+   state.Set("selectionEditable", editable);
+   state.Set("agentTabs", DescribeAgentTabs());
++  state.Set("fischMenu", Profile::FromWebUI(web_ui())->GetPrefs()->GetBoolean(
++                             kairi::kFischipediaMenuPref));
+   state.Set("routines", Profile::FromWebUI(web_ui())
+                             ->GetPrefs()
+                             ->GetList(kairi::kRoutinesPref)
+diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
+--- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
++++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
+@@ -110,6 +110,9 @@
+       {"memorySaved", IDS_SORA_KAIRI_MEMORY_SAVED},
+       {"getToKnowMe", IDS_SORA_KAIRI_GET_TO_KNOW_ME},
+       {"getToKnowMeBody", IDS_SORA_KAIRI_GET_TO_KNOW_ME_BODY},
++      {"cmdFisch", IDS_SORA_KAIRI_CMD_FISCH},
++      {"fischTitle", IDS_SORA_KAIRI_FISCH_TITLE},
++      {"fischMenu", IDS_SORA_KAIRI_FISCH_MENU},
+   };
+   source->AddLocalizedStrings(kStrings);
+   webui::SetupWebUIDataSource(source, kSoraKairiResources,
+diff --git a/components/omnibox/browser/sora_bangs.cc b/components/omnibox/browser/sora_bangs.cc
+--- a/components/omnibox/browser/sora_bangs.cc
++++ b/components/omnibox/browser/sora_bangs.cc
+@@ -46,6 +46,9 @@
+     {"eco", {u"Ecosia", "https://www.ecosia.org/search?q={}"}},
+     {"ecosia", {u"Ecosia", "https://www.ecosia.org/search?q={}"}},
+     {"fb", {u"Facebook", "https://www.facebook.com/search/top/?q={}"}},
++    {"fisch",
++     {u"Fischipedia", "https://fischipedia.org/w/index.php?search={}"}},
++    {"fp", {u"Fischipedia", "https://fischipedia.org/w/index.php?search={}"}},
+     {"g", {u"Google", "https://www.google.com/search?q={}"}},
+     {"gh", {u"GitHub", "https://github.com/search?q={}"}},
+     {"gi", {u"Google Images", "https://www.google.com/search?tbm=isch&q={}"}},
+diff --git a/chrome/browser/sora/kairi/kairi_fischipedia.cc b/chrome/browser/sora/kairi/kairi_fischipedia.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/kairi/kairi_fischipedia.cc
+@@ -0,0 +1,156 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/sora/kairi/kairi_fischipedia.h"
++
++#include <utility>
++
++#include "base/barrier_callback.h"
++#include "base/functional/bind.h"
++#include "base/json/json_reader.h"
++#include "base/strings/escape.h"
++#include "base/strings/string_split.h"
++#include "base/strings/string_util.h"
++#include "chrome/browser/profiles/profile.h"
++#include "content/public/browser/storage_partition.h"
++#include "net/base/load_flags.h"
++#include "net/traffic_annotation/network_traffic_annotation.h"
++#include "services/network/public/cpp/resource_request.h"
++#include "services/network/public/cpp/shared_url_loader_factory.h"
++#include "services/network/public/cpp/simple_url_loader.h"
++#include "services/network/public/mojom/fetch_api.mojom-shared.h"
++
++namespace kairi {
++
++namespace {
++
++constexpr size_t kMaxBody = 2 * 1024 * 1024;
++constexpr base::TimeDelta kTimeout = base::Seconds(10);
++constexpr base::TimeDelta kCacheFor = base::Minutes(10);
++
++constexpr net::NetworkTrafficAnnotationTag kTrafficAnnotation =
++    net::DefineNetworkTrafficAnnotation("sora_kairi_fischipedia", R"(
++      semantics {
++        sender: "kAIri"
++        description:
++          "Reads Fischipedia, the official wiki of the game Fisch, for the "
++          "agent kAIri runs, when a question is about the game."
++        trigger: "The agent calls kAIri's fischipedia tool."
++        data: "The search terms or the page title."
++        destination: WEBSITE
++      }
++      policy {
++        cookies_allowed: NO
++        setting: "Only while kAIri answers a question."
++      })");
++
++McpToolResult Failure(std::string text) {
++  return {.text = std::move(text), .is_error = true};
++}
++
++}  // namespace
++
++Fischipedia::Fischipedia(Profile* profile) : profile_(profile) {}
++
++Fischipedia::~Fischipedia() = default;
++
++void Fischipedia::Call(const base::DictValue& arguments,
++                       base::OnceCallback<void(McpToolResult)> done) {
++  const std::string* const action = arguments.FindString("action");
++  if (action && *action == "page") {
++    const std::string* const title = arguments.FindString("title");
++    if (!title || title->empty()) {
++      std::move(done).Run(Failure("Missing title."));
++      return;
++    }
++    auto both = base::BarrierCallback<std::optional<base::DictValue>>(
++        2, base::BindOnce(
++               [](base::OnceCallback<void(McpToolResult)> done,
++                  std::vector<std::optional<base::DictValue>> responses) {
++                 std::string extract;
++                 std::string infobox;
++                 for (const std::optional<base::DictValue>& response :
++                      responses) {
++                   if (!response) {
++                     continue;
++                   }
++                   if (response->Find("query")) {
++                     extract = FormatFischipediaExtract(*response);
++                   } else {
++                     infobox = FormatFischipediaInfobox(*response);
++                   }
++                 }
++                 if (extract.empty()) {
++                   std::move(done).Run(
++                       Failure("No such Fischipedia page. Search first."));
++                   return;
++                 }
++                 std::move(done).Run(
++                     {.text = infobox.empty()
++                                  ? extract
++                                  : extract + "\n\nInfobox:\n" + infobox});
++               },
++               std::move(done)));
++    Fetch(FischipediaExtractApiUrl(*title), both);
++    Fetch(FischipediaWikitextApiUrl(*title), both);
++    return;
++  }
++  const std::string* const query = arguments.FindString("query");
++  if (!query || query->empty()) {
++    std::move(done).Run(Failure("Missing query."));
++    return;
++  }
++  Fetch(FischipediaSearchApiUrl(*query),
++        base::BindOnce(
++            [](base::OnceCallback<void(McpToolResult)> done,
++               std::optional<base::DictValue> response) {
++              std::move(done).Run(
++                  response ? McpToolResult{.text = FormatFischipediaSearch(
++                                               *response)}
++                           : Failure("Fischipedia didn't answer."));
++            },
++            std::move(done)));
++}
++
++void Fischipedia::Fetch(const GURL& url, FetchCallback callback) {
++  CHECK_EQ(url.host(), kFischipediaHost);
++  const auto cached = cache_.find(url);
++  if (cached != cache_.end() &&
++      base::TimeTicks::Now() - cached->second.first < kCacheFor) {
++    std::move(callback).Run(cached->second.second.Clone());
++    return;
++  }
++  auto request = std::make_unique<network::ResourceRequest>();
++  request->url = url;
++  request->credentials_mode = network::mojom::CredentialsMode::kOmit;
++  request->load_flags = net::LOAD_DISABLE_CACHE;
++  std::unique_ptr<network::SimpleURLLoader> loader =
++      network::SimpleURLLoader::Create(std::move(request), kTrafficAnnotation);
++  loader->SetTimeoutDuration(kTimeout);
++  network::SimpleURLLoader* const raw_loader = loader.get();
++  raw_loader->DownloadToString(
++      profile_->GetDefaultStoragePartition()
++          ->GetURLLoaderFactoryForBrowserProcess()
++          .get(),
++      base::BindOnce(&Fischipedia::OnFetched, weak_ptr_factory_.GetWeakPtr(),
++                     url, std::move(loader), std::move(callback)),
++      kMaxBody);
++}
++
++void Fischipedia::OnFetched(GURL url,
++                            std::unique_ptr<network::SimpleURLLoader> loader,
++                            FetchCallback callback,
++                            std::optional<std::string> body) {
++  std::optional<base::Value> json =
++      body ? base::JSONReader::Read(*body, base::JSON_PARSE_RFC)
++           : std::nullopt;
++  if (!json || !json->is_dict()) {
++    std::move(callback).Run(std::nullopt);
++    return;
++  }
++  cache_[url] = {base::TimeTicks::Now(), json->GetDict().Clone()};
++  std::move(callback).Run(std::move(*json).TakeDict());
++}
++
++}  // namespace kairi
+diff --git a/chrome/browser/sora/kairi/kairi_fischipedia.h b/chrome/browser/sora/kairi/kairi_fischipedia.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/kairi/kairi_fischipedia.h
+@@ -0,0 +1,71 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_SORA_KAIRI_KAIRI_FISCHIPEDIA_H_
++#define CHROME_BROWSER_SORA_KAIRI_KAIRI_FISCHIPEDIA_H_
++
++#include <map>
++#include <memory>
++#include <optional>
++#include <string>
++#include <string_view>
++#include <utility>
++#include <vector>
++
++#include "base/functional/callback.h"
++#include "base/memory/raw_ptr.h"
++#include "base/memory/weak_ptr.h"
++#include "base/time/time.h"
++#include "base/values.h"
++#include "chrome/browser/sora/kairi/kairi_mcp.h"
++#include "url/gurl.h"
++
++class Profile;
++
++namespace network {
++class SimpleURLLoader;
++}  // namespace network
++
++namespace kairi {
++
++inline constexpr char kFischipediaHost[] = "fischipedia.org";
++inline constexpr char kFischipediaMenuPref[] = "sora.fischipedia.context_menu";
++GURL FischipediaSearchPageUrl(std::string_view query);
++
++GURL FischipediaSearchApiUrl(std::string_view query);
++GURL FischipediaExtractApiUrl(std::string_view title);
++GURL FischipediaWikitextApiUrl(std::string_view title);
++GURL FischipediaArticleUrl(std::string_view title);
++std::string FormatFischipediaSearch(const base::DictValue& response);
++std::string FormatFischipediaExtract(const base::DictValue& response);
++std::string FormatFischipediaInfobox(const base::DictValue& response);
++
++class Fischipedia {
++ public:
++  explicit Fischipedia(Profile* profile);
++  Fischipedia(const Fischipedia&) = delete;
++  Fischipedia& operator=(const Fischipedia&) = delete;
++  ~Fischipedia();
++
++  void Call(const base::DictValue& arguments,
++            base::OnceCallback<void(McpToolResult)> done);
++
++ private:
++  using FetchCallback =
++      base::OnceCallback<void(std::optional<base::DictValue>)>;
++
++  void Fetch(const GURL& url, FetchCallback callback);
++  void OnFetched(GURL url,
++                 std::unique_ptr<network::SimpleURLLoader> loader,
++                 FetchCallback callback,
++                 std::optional<std::string> body);
++
++  const raw_ptr<Profile> profile_;
++  std::map<GURL, std::pair<base::TimeTicks, base::DictValue>> cache_;
++  base::WeakPtrFactory<Fischipedia> weak_ptr_factory_{this};
++};
++
++}  // namespace kairi
++
++#endif  // CHROME_BROWSER_SORA_KAIRI_KAIRI_FISCHIPEDIA_H_
+diff --git a/chrome/browser/sora/kairi/kairi_fischipedia_parse.cc b/chrome/browser/sora/kairi/kairi_fischipedia_parse.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/kairi/kairi_fischipedia_parse.cc
+@@ -0,0 +1,214 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++
++#include <utility>
++
++#include "base/strings/escape.h"
++#include "base/strings/string_number_conversions.h"
++#include "base/strings/string_split.h"
++#include "base/strings/string_util.h"
++#include "chrome/browser/sora/kairi/kairi_fischipedia.h"
++
++namespace kairi {
++
++namespace {
++
++constexpr char kApi[] = "https://fischipedia.org/w/api.php?format=json&";
++constexpr char kArticle[] = "https://fischipedia.org/wiki/";
++constexpr size_t kMaxResults = 8;
++constexpr size_t kMaxExtract = 20000;
++
++
++std::string Escaped(std::string_view text) {
++  return base::EscapeQueryParamValue(text, /*use_plus=*/false);
++}
++
++std::string TitleForUrl(std::string_view title) {
++  std::string underscored(base::TrimWhitespaceASCII(title, base::TRIM_ALL));
++  base::ReplaceChars(underscored, " ", "_", &underscored);
++  return underscored;
++}
++
++std::string StripTags(std::string_view html) {
++  std::string text;
++  bool in_tag = false;
++  for (char c : html) {
++    if (c == '<') {
++      in_tag = true;
++    } else if (c == '>') {
++      in_tag = false;
++    } else if (!in_tag) {
++      text += c;
++    }
++  }
++  base::ReplaceSubstringsAfterOffset(&text, 0, "&quot;", "\"");
++  base::ReplaceSubstringsAfterOffset(&text, 0, "&#039;", "'");
++  base::ReplaceSubstringsAfterOffset(&text, 0, "&amp;", "&");
++  return std::string(base::CollapseWhitespaceASCII(text, false));
++}
++
++std::string CleanWikiValue(std::string value) {
++  std::string out;
++  for (size_t i = 0; i < value.size(); ++i) {
++    if (value.compare(i, 2, "[[") == 0) {
++      const size_t end = value.find("]]", i);
++      if (end != std::string::npos) {
++        std::string inner = value.substr(i + 2, end - i - 2);
++        const size_t bar = inner.rfind('|');
++        out += bar == std::string::npos ? inner : inner.substr(bar + 1);
++        i = end + 1;
++        continue;
++      }
++    }
++    if (value.compare(i, 2, "{{") == 0) {
++      const size_t end = value.find("}}", i);
++      if (end != std::string::npos) {
++        std::string inner = value.substr(i + 2, end - i - 2);
++        const size_t bar = inner.rfind('|');
++        out += bar == std::string::npos ? inner : inner.substr(bar + 1);
++        i = end + 1;
++        continue;
++      }
++    }
++    out += value[i];
++  }
++  base::ReplaceSubstringsAfterOffset(&out, 0, "'''", "");
++  base::ReplaceSubstringsAfterOffset(&out, 0, "''", "");
++  return std::string(base::TrimWhitespaceASCII(StripTags(out), base::TRIM_ALL));
++}
++
++
++}  // namespace
++
++GURL FischipediaSearchApiUrl(std::string_view query) {
++  return GURL(std::string(kApi) + "action=query&list=search&srlimit=" +
++              base::NumberToString(kMaxResults) + "&srsearch=" +
++              Escaped(query));
++}
++
++GURL FischipediaExtractApiUrl(std::string_view title) {
++  return GURL(std::string(kApi) +
++              "action=query&prop=extracts&explaintext=1&redirects=1&titles=" +
++              Escaped(TitleForUrl(title)));
++}
++
++GURL FischipediaWikitextApiUrl(std::string_view title) {
++  return GURL(std::string(kApi) +
++              "action=parse&prop=wikitext&redirects=1&page=" +
++              Escaped(TitleForUrl(title)));
++}
++
++GURL FischipediaSearchPageUrl(std::string_view query) {
++  return GURL("https://fischipedia.org/w/index.php?search=" + Escaped(query));
++}
++
++GURL FischipediaArticleUrl(std::string_view title) {
++  return GURL(std::string(kArticle) +
++              base::EscapePath(TitleForUrl(title)));
++}
++
++std::string FormatFischipediaSearch(const base::DictValue& response) {
++  const base::ListValue* const results =
++      response.FindListByDottedPath("query.search");
++  if (!results || results->empty()) {
++    return "Nothing on Fischipedia for that.";
++  }
++  std::string text;
++  for (const base::Value& result : *results) {
++    const base::DictValue* const dict = result.GetIfDict();
++    const std::string* const title = dict ? dict->FindString("title") : nullptr;
++    if (!title) {
++      continue;
++    }
++    const std::string* const snippet = dict->FindString("snippet");
++    text += "- " + *title + " (" + FischipediaArticleUrl(*title).spec() +
++            ")" + (snippet ? ": " + StripTags(*snippet) : "") + "\n";
++  }
++  return text;
++}
++
++std::string FormatFischipediaExtract(const base::DictValue& response) {
++  const base::DictValue* const pages =
++      response.FindDictByDottedPath("query.pages");
++  if (!pages) {
++    return std::string();
++  }
++  for (const auto [id, page] : *pages) {
++    const base::DictValue* const dict = page.GetIfDict();
++    const std::string* const title = dict ? dict->FindString("title") : nullptr;
++    const std::string* const extract =
++        dict ? dict->FindString("extract") : nullptr;
++    if (!title || !extract || dict->Find("missing")) {
++      continue;
++    }
++    std::string text = *extract;
++    while (text.find("\n\n\n") != std::string::npos) {
++      base::ReplaceSubstringsAfterOffset(&text, 0, "\n\n\n", "\n\n");
++    }
++    if (text.size() > kMaxExtract) {
++      text.resize(kMaxExtract);
++      text += "\n[...]";
++    }
++    return "# " + *title + "\nSource: " + FischipediaArticleUrl(*title).spec() +
++           " (Fischipedia, CC BY-NC-SA 4.0)\n\n" + text;
++  }
++  return std::string();
++}
++
++std::string FormatFischipediaInfobox(const base::DictValue& response) {
++  const std::string* const wikitext =
++      response.FindStringByDottedPath("parse.wikitext.*");
++  if (!wikitext) {
++    return std::string();
++  }
++  const size_t start = wikitext->find("Infobox");
++  if (start == std::string::npos) {
++    return std::string();
++  }
++  const size_t open = wikitext->rfind("{{", start);
++  if (open == std::string::npos) {
++    return std::string();
++  }
++  int depth = 0;
++  size_t end = open;
++  for (size_t i = open; i + 1 < wikitext->size(); ++i) {
++    if (wikitext->compare(i, 2, "{{") == 0) {
++      ++depth;
++      ++i;
++    } else if (wikitext->compare(i, 2, "}}") == 0) {
++      --depth;
++      ++i;
++      if (depth == 0) {
++        end = i;
++        break;
++      }
++    }
++  }
++  if (end == open) {
++    return std::string();
++  }
++  const std::string block = wikitext->substr(open, end - open);
++  std::string text;
++  for (std::string_view line : base::SplitStringPiece(
++           block, "\n", base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY)) {
++    if (!line.starts_with("|")) {
++      continue;
++    }
++    const size_t equals = line.find('=');
++    if (equals == std::string_view::npos) {
++      continue;
++    }
++    const std::string key(
++        base::TrimWhitespaceASCII(line.substr(1, equals - 1), base::TRIM_ALL));
++    const std::string value =
++        CleanWikiValue(std::string(line.substr(equals + 1)));
++    if (!key.empty() && !value.empty()) {
++      text += key + ": " + value + "\n";
++    }
++  }
++  return text;
++}
++
++}  // namespace kairi
+diff --git a/chrome/browser/sora/kairi/kairi_fischipedia_unittest.cc b/chrome/browser/sora/kairi/kairi_fischipedia_unittest.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/kairi/kairi_fischipedia_unittest.cc
+@@ -0,0 +1,80 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/sora/kairi/kairi_fischipedia.h"
++
++#include <optional>
++
++#include "base/json/json_reader.h"
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace kairi {
++namespace {
++
++base::DictValue Json(const char* text) {
++  std::optional<base::Value> value = base::JSONReader::Read(text, 0);
++  EXPECT_TRUE(value && value->is_dict()) << text;
++  return value ? std::move(*value).TakeDict() : base::DictValue();
++}
++
++TEST(KairiFischipediaTest, Urls) {
++  EXPECT_EQ(FischipediaArticleUrl("Ancient Megalodon").spec(),
++            "https://fischipedia.org/wiki/Ancient_Megalodon");
++  EXPECT_EQ(FischipediaSearchApiUrl("rod of the depths").spec(),
++            "https://fischipedia.org/w/api.php?format=json&action=query&"
++            "list=search&srlimit=8&srsearch=rod%20of%20the%20depths");
++  EXPECT_EQ(FischipediaExtractApiUrl("Megalodon").host(), kFischipediaHost);
++  EXPECT_EQ(FischipediaSearchApiUrl("x&action=foo#y").host(),
++            kFischipediaHost);
++  EXPECT_NE(FischipediaSearchApiUrl("x&action=foo").spec().find("x%26action"),
++            std::string::npos);
++}
++
++TEST(KairiFischipediaTest, Search) {
++  const base::DictValue response = Json(R"json({"query":{"search":[
++      {"title":"Megalodon","snippet":"The <span class=\"searchmatch\">Megalodon</span> is an Exotic fish"},
++      {"title":"Ancient Megalodon (Boat)","snippet":"A boat &amp; more"}]}})json");
++  const std::string text = FormatFischipediaSearch(response);
++  EXPECT_NE(text.find("- Megalodon (https://fischipedia.org/wiki/Megalodon): "
++                      "The Megalodon is an Exotic fish"),
++            std::string::npos);
++  EXPECT_NE(text.find("Ancient_Megalodon_(Boat)"), std::string::npos);
++  EXPECT_NE(text.find("A boat & more"), std::string::npos);
++  EXPECT_EQ(FormatFischipediaSearch(Json(R"json({"query":{"search":[]}})json")),
++            "Nothing on Fischipedia for that.");
++}
++
++TEST(KairiFischipediaTest, Extract) {
++  const std::string text = FormatFischipediaExtract(Json(
++      R"json({"query":{"pages":{"12":{"pageid":12,"title":"Megalodon",)json"
++      R"json("extract":"Megalodon is an Exotic fish found in the Ancient )json"
++      R"json(Isle.\n\n\n\n== Obtainment =="}}}})json"));
++  EXPECT_NE(text.find("# Megalodon"), std::string::npos);
++  EXPECT_NE(text.find("Source: https://fischipedia.org/wiki/Megalodon"),
++            std::string::npos);
++  EXPECT_NE(text.find("CC BY-NC-SA"), std::string::npos);
++  EXPECT_NE(text.find("found in the Ancient Isle.\n\n== Obtainment"),
++            std::string::npos);
++  EXPECT_EQ(FormatFischipediaExtract(Json(
++                R"json({"query":{"pages":{"-1":{"title":"Nope","missing":""}}}})json")),
++            "");
++}
++
++TEST(KairiFischipediaTest, Infobox) {
++  const std::string text = FormatFischipediaInfobox(Json(
++      R"json({"parse":{"title":"Megalodon","wikitext":{"*":)json"
++      R"json("{{See Also|Ancient Megalodon}}\n{{FishInfobox\n)json"
++      R"json(| rarity = {{Rarity|Exotic}}\n| location = [[Ancient Isle]]\n)json"
++      R"json(| bait = [[Shark Head|Shark Head bait]]\n| weather = ''Any''\n)json"
++      R"json(| empty =\n}}\n'''Megalodon''' is an Exotic fish."}}})json"));
++  EXPECT_EQ(text,
++            "rarity: Exotic\nlocation: Ancient Isle\nbait: Shark Head bait\n"
++            "weather: Any\n");
++  EXPECT_EQ(FormatFischipediaInfobox(
++                Json(R"json({"parse":{"wikitext":{"*":"No box here."}}})json")),
++            "");
++}
++
++}  // namespace
++}  // namespace kairi

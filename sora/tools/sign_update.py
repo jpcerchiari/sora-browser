@@ -1,0 +1,172 @@
+# Copyright 2026 The Sora Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+"""Signs a Sora installer for the built-in updater and writes update.json.
+
+    python sora/tools/sign_update.py keygen
+    python sora/tools/sign_update.py sign <installer.exe> [--tag <release tag>]
+
+The updater downloads
+https://github.com/jpcerchiari/sora-browser/releases/latest/download/update.json,
+so update.json and the installer go in the same (latest) GitHub release.
+The private key lives in keys/sora-update-ed25519.key, outside git.
+"""
+import argparse
+import base64
+import hashlib
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+KEY_PATH = ROOT / 'keys' / 'sora-update-ed25519.key'
+VERSION_PATH = ROOT / 'build' / 'src' / 'chrome' / 'VERSION'
+REPO = 'jpcerchiari/sora-browser'
+
+# Ed25519 (RFC 8032), pure Python: it only signs one short message per release.
+_P = 2**255 - 19
+_L = 2**252 + 27742317777372353535851937790883648493
+_D = -121665 * pow(121666, _P - 2, _P) % _P
+_I = pow(2, (_P - 1) // 4, _P)
+
+
+def _recover_x(y, sign):
+    x2 = (y * y - 1) * pow(_D * y * y + 1, _P - 2, _P)
+    x = pow(x2, (_P + 3) // 8, _P)
+    if (x * x - x2) % _P:
+        x = x * _I % _P
+    if x & 1 != sign:
+        x = _P - x
+    return x
+
+
+_BY = 4 * pow(5, _P - 2, _P) % _P
+_B = (_recover_x(_BY, 0), _BY, 1, _recover_x(_BY, 0) * _BY % _P)
+
+
+def _add(a, b):
+    x1, y1, z1, t1 = a
+    x2, y2, z2, t2 = b
+    aa = (y1 - x1) * (y2 - x2) % _P
+    bb = (y1 + x1) * (y2 + x2) % _P
+    c = 2 * t1 * t2 * _D % _P
+    d = 2 * z1 * z2 % _P
+    e, f, g, h = bb - aa, d - c, d + c, bb + aa
+    return (e * f % _P, g * h % _P, f * g % _P, e * h % _P)
+
+
+def _mul(s, p):
+    q = (0, 1, 1, 0)
+    while s:
+        if s & 1:
+            q = _add(q, p)
+        p = _add(p, p)
+        s >>= 1
+    return q
+
+
+def _encode(p):
+    x, y, z, _ = p
+    zi = pow(z, _P - 2, _P)
+    x, y = x * zi % _P, y * zi % _P
+    return int.to_bytes(y | ((x & 1) << 255), 32, 'little')
+
+
+def _secret(seed):
+    h = hashlib.sha512(seed).digest()
+    a = int.from_bytes(h[:32], 'little')
+    a &= (1 << 254) - 8
+    a |= 1 << 254
+    return a, h[32:]
+
+
+def public_key(seed):
+    return _encode(_mul(_secret(seed)[0], _B))
+
+
+def sign(seed, message):
+    a, prefix = _secret(seed)
+    pub = _encode(_mul(a, _B))
+    r = int.from_bytes(hashlib.sha512(prefix + message).digest(), 'little') % _L
+    big_r = _encode(_mul(r, _B))
+    k = int.from_bytes(hashlib.sha512(big_r + pub + message).digest(),
+                       'little') % _L
+    return big_r + int.to_bytes((r + k * a) % _L, 32, 'little')
+
+
+def _self_check():
+    seed = bytes.fromhex(
+        '9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60')
+    assert public_key(seed).hex() == (
+        'd75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a')
+    assert sign(seed, b'').hex() == (
+        'e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e06522490155'
+        '5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b')
+
+
+def update_message(version, digest_hex):
+    return f'sora-update:{version}:{digest_hex}'.encode()
+
+
+def chrome_version():
+    values = dict(
+        line.split('=', 1)
+        for line in VERSION_PATH.read_text().split()
+        if '=' in line)
+    return '.'.join(values[k] for k in ('MAJOR', 'MINOR', 'BUILD', 'PATCH'))
+
+
+def keygen(_):
+    if KEY_PATH.exists():
+        sys.exit(f'{KEY_PATH} already exists; refusing to overwrite it.')
+    KEY_PATH.parent.mkdir(parents=True, exist_ok=True)
+    seed = os.urandom(32)
+    KEY_PATH.write_text(seed.hex() + '\n')
+    print('private key:', KEY_PATH)
+    print('public key (kPublicKey in sora_updater.cc):', public_key(seed).hex())
+
+
+def sign_installer(args):
+    installer = Path(args.installer).resolve()
+    seed = bytes.fromhex(KEY_PATH.read_text().strip())
+    version = chrome_version()
+    digest = hashlib.sha256()
+    with installer.open('rb') as f:
+        for chunk in iter(lambda: f.read(1 << 20), b''):
+            digest.update(chunk)
+    tag = args.tag or re.sub(r'_installer_x64$|^sora-browser_', '',
+                             installer.stem)
+    manifest = {
+        'version': version,
+        'url': f'https://github.com/{REPO}/releases/download/{tag}/'
+               f'{installer.name}',
+        'size': installer.stat().st_size,
+        'sha256': digest.hexdigest(),
+        'signature': base64.b64encode(
+            sign(seed, update_message(version,
+                                      digest.hexdigest()))).decode(),
+    }
+    out = installer.with_name('update.json')
+    out.write_text(json.dumps(manifest, indent=2) + '\n')
+    print(json.dumps(manifest, indent=2))
+    print(f'\nUpload {installer.name} and {out.name} to release "{tag}" '
+          f'and mark it as the latest release.')
+
+
+def main():
+    _self_check()
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = parser.add_subparsers(required=True)
+    sub.add_parser('keygen').set_defaults(func=keygen)
+    p = sub.add_parser('sign')
+    p.add_argument('installer')
+    p.add_argument('--tag')
+    p.set_defaults(func=sign_installer)
+    args = parser.parse_args()
+    args.func(args)
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,43 @@
+diff --git a/chrome/browser/sessions/session_restore_delegate.cc b/chrome/browser/sessions/session_restore_delegate.cc
+--- a/chrome/browser/sessions/session_restore_delegate.cc
++++ b/chrome/browser/sessions/session_restore_delegate.cc
+@@ -12,9 +12,9 @@
+ #include "base/compiler_specific.h"
+ #include "base/metrics/field_trial.h"
+ #include "base/strings/string_util.h"
+-#include "chrome/browser/performance_manager/public/background_tab_loading_policy.h"
+ #include "chrome/browser/sessions/session_restore_stats_collector.h"
+ #include "chrome/common/url_constants.h"
++#include "components/favicon/content/content_favicon_driver.h"
+ #include "components/tab_groups/tab_group_id.h"
+ #include "components/tab_groups/tab_group_visual_data.h"
+ #include "content/public/browser/web_contents.h"
+@@ -93,12 +93,12 @@
+           SessionRestoreStatsCollector::UmaStatsReportingDelegate>())
+       ->TrackTabs(tabs);
+ 
+-  std::vector<content::WebContents*> web_contents_vector;
+-  web_contents_vector.reserve(tabs.size());
+   for (const auto& tab : tabs) {
+     CHECK(tab.contents());
+-    web_contents_vector.push_back(tab.contents());
++    if (favicon::ContentFaviconDriver* const favicon_driver =
++            favicon::ContentFaviconDriver::FromWebContents(tab.contents())) {
++      favicon_driver->FetchFavicon(favicon_driver->GetActiveURL(),
++                                   /*is_same_document=*/false);
++    }
+   }
+-  performance_manager::policies::ScheduleLoadForRestoredTabs(
+-      std::move(web_contents_vector));
+ }
+diff --git a/chrome/browser/sessions/BUILD.gn b/chrome/browser/sessions/BUILD.gn
+--- a/chrome/browser/sessions/BUILD.gn
++++ b/chrome/browser/sessions/BUILD.gn
+@@ -167,6 +167,7 @@
+       "//chrome/browser/ui/window_feature_controller",
+       "//chrome/browser/ui/window_metadata",
+       "//chrome/browser/web_applications",
++      "//components/favicon/content",
+       "//components/keep_alive_registry",
+       "//components/media_device_salt",
+       "//components/pref_registry",

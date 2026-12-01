@@ -1,0 +1,14 @@
+diff --git a/content/child/runtime_features.cc b/content/child/runtime_features.cc
+--- a/content/child/runtime_features.cc
++++ b/content/child/runtime_features.cc
+@@ -387,6 +387,10 @@
+        switches::kFingerprintingCanvasImageDataNoise, true},
+   };
+ 
++  wrf::EnableFingerprintingClientRectsNoise(true);
++  wrf::EnableFingerprintingCanvasMeasureTextNoise(true);
++  wrf::EnableFingerprintingCanvasImageDataNoise(true);
++
+   for (const auto& mapping : switch_to_feature_mapping) {
+     if (command_line.HasSwitch(mapping.switch_name)) {
+       mapping.feature_enabler(mapping.target_enabled_state);

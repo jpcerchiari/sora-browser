@@ -1,0 +1,550 @@
+diff --git a/chrome/browser/importer/importer_list.cc b/chrome/browser/importer/importer_list.cc
+--- a/chrome/browser/importer/importer_list.cc
++++ b/chrome/browser/importer/importer_list.cc
+@@ -24,7 +24,12 @@
+ #endif
+ 
+ #if BUILDFLAG(IS_WIN)
++#include "base/files/file_util.h"
++#include "base/path_service.h"
++#include "base/strings/stringprintf.h"
++#include "base/values.h"
+ #include "chrome/common/importer/edge_importer_utils_win.h"
++#include "chrome/common/ini_parser.h"
+ #endif
+ 
+ namespace {
+@@ -157,6 +162,66 @@
+   }
+ }
+ 
++#if BUILDFLAG(IS_WIN)
++void DetectZenProfiles(
++    const std::string& locale,
++    std::vector<user_data_importer::SourceProfile>* profiles) {
++  base::ScopedBlockingCall scoped_blocking_call(FROM_HERE,
++                                                base::BlockingType::MAY_BLOCK);
++  base::FilePath zen_dir;
++  if (!base::PathService::Get(base::DIR_ROAMING_APP_DATA, &zen_dir)) {
++    return;
++  }
++  zen_dir = zen_dir.AppendASCII("zen");
++  std::string content;
++  if (!base::ReadFileToString(zen_dir.AppendASCII("profiles.ini"), &content)) {
++    return;
++  }
++  DictionaryValueINIParser ini_parser;
++  ini_parser.Parse(content);
++
++  base::DictValue root = ini_parser.root().Clone();
++  for (int i = 0;; ++i) {
++    base::DictValue* const profile =
++        root.FindDict(base::StringPrintf("Profile%d", i));
++    if (!profile) {
++      break;
++    }
++    const std::string* const path = profile->FindString("Path");
++    const std::string* const is_relative = profile->FindString("IsRelative");
++    if (path && is_relative && *is_relative == "1") {
++      profile->Set(
++          "Path",
++          zen_dir.Append(base::FilePath::FromUTF8Unsafe(*path)).AsUTF8Unsafe());
++      profile->Set("IsRelative", "0");
++    }
++  }
++
++  for (const auto& detail :
++       GetFirefoxDetailsFromDictionary(root, std::string())) {
++    if (detail.path.empty() ||
++        !base::PathExists(detail.path.AppendASCII("places.sqlite"))) {
++      continue;
++    }
++    int version = 0;
++    base::FilePath app_dir;
++    GetFirefoxVersionAndPathFromProfile(detail.path, &version, &app_dir);
++
++    user_data_importer::SourceProfile zen;
++    zen.importer_name = kSoraZenImporterName;
++    zen.profile = detail.name;
++    zen.importer_type = user_data_importer::TYPE_FIREFOX;
++    zen.source_path = detail.path;
++    zen.app_path = app_dir.DirName();
++    zen.services_supported =
++        user_data_importer::HISTORY | user_data_importer::FAVORITES |
++        user_data_importer::AUTOFILL_FORM_DATA | user_data_importer::PASSWORDS;
++    zen.locale = locale;
++    profiles->push_back(zen);
++  }
++}
++#endif  // BUILDFLAG(IS_WIN)
++
+ std::vector<user_data_importer::SourceProfile> DetectSourceProfilesWorker(
+     const std::string& locale,
+     bool include_interactive_profiles) {
+@@ -168,6 +233,7 @@
+   // The first run import will automatically take settings from the first
+   // profile detected, which should be the user's current default.
+ #if BUILDFLAG(IS_WIN)
++  DetectZenProfiles(locale, &profiles);
+   if (shell_integration::IsFirefoxDefaultBrowser()) {
+     DetectFirefoxProfiles(locale, &profiles);
+     DetectBuiltinWindowsProfiles(&profiles);
+diff --git a/chrome/browser/importer/importer_list.h b/chrome/browser/importer/importer_list.h
+--- a/chrome/browser/importer/importer_list.h
++++ b/chrome/browser/importer/importer_list.h
+@@ -17,6 +17,8 @@
+ 
+ // ImporterList detects installed browsers and profiles via
+ // DetectSourceProfilesWorker(). ImporterList lives on the UI thread.
++inline constexpr char16_t kSoraZenImporterName[] = u"Zen";
++
+ class ImporterList {
+  public:
+   ImporterList();
+diff --git a/chrome/browser/ui/webui/settings/BUILD.gn b/chrome/browser/ui/webui/settings/BUILD.gn
+--- a/chrome/browser/ui/webui/settings/BUILD.gn
++++ b/chrome/browser/ui/webui/settings/BUILD.gn
+@@ -23,6 +23,8 @@
+     "glic_handler.h",
+     "hats_handler.h",
+     "import_data_handler.h",
++    "sora_mozlz4.h",
++    "sora_zen_spaces_importer.h",
+     "languages_handler.h",
+     "metrics_reporting_handler.h",
+     "omnibox_everywhere_settings_handler.h",
+@@ -154,6 +156,8 @@
+     "glic_handler.cc",
+     "hats_handler.cc",
+     "import_data_handler.cc",
++    "sora_mozlz4.cc",
++    "sora_zen_spaces_importer.cc",
+     "languages_handler.cc",
+     "metrics_reporting_handler.cc",
+     "omnibox_everywhere_settings_handler.cc",
+@@ -259,6 +263,7 @@
+     "//chrome/browser/sync",
+     "//chrome/browser/themes",
+     "//chrome/browser/ui:browser_commands",
++    "//chrome/browser/ui:browser_tabrestore",
+     "//chrome/browser/ui:browser_window_header",
+     "//chrome/browser/ui:chrome_pages",
+     "//chrome/browser/ui:confirm_bubble",
+diff --git a/chrome/browser/ui/webui/settings/import_data_handler.cc b/chrome/browser/ui/webui/settings/import_data_handler.cc
+--- a/chrome/browser/ui/webui/settings/import_data_handler.cc
++++ b/chrome/browser/ui/webui/settings/import_data_handler.cc
+@@ -28,6 +28,7 @@
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
+ #include "chrome/browser/ui/select_file_policy/chrome_select_file_policy.h"
++#include "chrome/browser/ui/webui/settings/sora_zen_spaces_importer.h"
+ #include "chrome/common/pref_names.h"
+ #include "content/public/browser/browser_thread.h"
+ #include "content/public/browser/web_ui.h"
+@@ -113,6 +114,14 @@
+   importer_host_->StartImportSettings(source_profile, profile, imported_items,
+                                       new ProfileWriter(profile));
+ 
++  if (source_profile.importer_name == kSoraZenImporterName) {
++    if (BrowserWindowInterface* const browser =
++            GlobalBrowserCollection::GetInstance()->FindBrowserWithTab(
++                web_ui()->GetWebContents())) {
++      sora::ImportZenSpaces(browser, source_profile.source_path);
++    }
++  }
++
+   importer::LogImporterUseToMetrics("ImportDataHandler",
+                                     source_profile.importer_type);
+ }
+diff --git a/chrome/browser/ui/webui/settings/sora_mozlz4.h b/chrome/browser/ui/webui/settings/sora_mozlz4.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/webui/settings/sora_mozlz4.h
+@@ -0,0 +1,22 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_MOZLZ4_H_
++#define CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_MOZLZ4_H_
++
++#include <stddef.h>
++#include <stdint.h>
++
++#include <optional>
++#include <span>
++#include <string>
++
++namespace sora {
++
++std::optional<std::string> DecompressMozLz4(std::span<const uint8_t> file,
++                                            size_t max_size);
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_MOZLZ4_H_
+diff --git a/chrome/browser/ui/webui/settings/sora_mozlz4.cc b/chrome/browser/ui/webui/settings/sora_mozlz4.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/webui/settings/sora_mozlz4.cc
+@@ -0,0 +1,86 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/webui/settings/sora_mozlz4.h"
++
++#include <algorithm>
++#include <string_view>
++
++namespace sora {
++
++namespace {
++
++constexpr std::string_view kMagic("mozLz40\0", 8);
++
++bool ReadLength(std::span<const uint8_t> in, size_t& pos, size_t& length) {
++  uint8_t byte;
++  do {
++    if (pos >= in.size()) {
++      return false;
++    }
++    byte = in[pos++];
++    length += byte;
++  } while (byte == 255);
++  return true;
++}
++
++}  // namespace
++
++std::optional<std::string> DecompressMozLz4(std::span<const uint8_t> file,
++                                            size_t max_size) {
++  if (file.size() < kMagic.size() + 4 ||
++      !std::equal(kMagic.begin(), kMagic.end(), file.begin())) {
++    return std::nullopt;
++  }
++  const size_t size = size_t{file[8]} | size_t{file[9]} << 8 |
++                      size_t{file[10]} << 16 | size_t{file[11]} << 24;
++  if (size > max_size) {
++    return std::nullopt;
++  }
++  const std::span<const uint8_t> in = file.subspan(12);
++
++  std::string out;
++  out.reserve(size);
++  size_t pos = 0;
++  while (pos < in.size()) {
++    const uint8_t token = in[pos++];
++    size_t literals = token >> 4;
++    if (literals == 15 && !ReadLength(in, pos, literals)) {
++      return std::nullopt;
++    }
++    if (literals > in.size() - pos || literals > size - out.size()) {
++      return std::nullopt;
++    }
++    const std::span<const uint8_t> literal_bytes = in.subspan(pos, literals);
++    out.append(literal_bytes.begin(), literal_bytes.end());
++    pos += literals;
++    if (pos == in.size()) {
++      break;
++    }
++
++    if (in.size() - pos < 2) {
++      return std::nullopt;
++    }
++    const size_t offset = size_t{in[pos]} | size_t{in[pos + 1]} << 8;
++    pos += 2;
++    size_t match = token & 15;
++    if (match == 15 && !ReadLength(in, pos, match)) {
++      return std::nullopt;
++    }
++    match += 4;
++    if (offset == 0 || offset > out.size() || match > size - out.size()) {
++      return std::nullopt;
++    }
++    for (size_t from = out.size() - offset; match > 0; --match) {
++      const char byte = out[from++];
++      out.push_back(byte);
++    }
++  }
++  if (out.size() != size) {
++    return std::nullopt;
++  }
++  return out;
++}
++
++}  // namespace sora
+diff --git a/chrome/browser/ui/webui/settings/sora_zen_spaces_importer.h b/chrome/browser/ui/webui/settings/sora_zen_spaces_importer.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/webui/settings/sora_zen_spaces_importer.h
+@@ -0,0 +1,21 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_ZEN_SPACES_IMPORTER_H_
++#define CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_ZEN_SPACES_IMPORTER_H_
++
++namespace base {
++class FilePath;
++}
++
++class BrowserWindowInterface;
++
++namespace sora {
++
++void ImportZenSpaces(BrowserWindowInterface* browser,
++                     const base::FilePath& zen_profile_dir);
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_ZEN_SPACES_IMPORTER_H_
+diff --git a/chrome/browser/ui/webui/settings/sora_zen_spaces_importer.cc b/chrome/browser/ui/webui/settings/sora_zen_spaces_importer.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/webui/settings/sora_zen_spaces_importer.cc
+@@ -0,0 +1,243 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/webui/settings/sora_zen_spaces_importer.h"
++
++#include <algorithm>
++#include <limits>
++#include <map>
++#include <optional>
++#include <string>
++#include <utility>
++#include <vector>
++
++#include "base/containers/span.h"
++#include "base/files/file_path.h"
++#include "base/files/file_util.h"
++#include "base/functional/bind.h"
++#include "base/json/json_reader.h"
++#include "base/memory/weak_ptr.h"
++#include "base/strings/string_util.h"
++#include "base/strings/utf_string_conversions.h"
++#include "base/task/thread_pool.h"
++#include "base/time/time.h"
++#include "base/values.h"
++#include "chrome/browser/sessions/sora_pinned_url.h"
++#include "chrome/browser/ui/browser_tabrestore.h"
++#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/tabs/tab_strip_model.h"
++#include "chrome/browser/ui/webui/settings/sora_mozlz4.h"
++#include "components/sessions/core/serialized_navigation_entry.h"
++#include "components/sessions/core/serialized_user_agent_override.h"
++#include "components/tab_groups/tab_group_color.h"
++#include "components/tab_groups/tab_group_id.h"
++#include "components/tab_groups/tab_group_visual_data.h"
++#include "ui/base/page_transition_types.h"
++#include "url/gurl.h"
++
++namespace sora {
++
++namespace {
++
++constexpr size_t kMaxSessionSize = 256 * 1024 * 1024;
++
++struct ZenTab {
++  GURL url;
++  std::u16string title;
++  bool pinned = false;
++  GURL pinned_url;
++};
++
++struct ZenSpace {
++  std::u16string title;
++  double position = 0;
++  std::vector<ZenTab> tabs;
++};
++
++struct ZenSession {
++  std::vector<ZenTab> essentials;
++  std::vector<ZenSpace> spaces;
++};
++
++bool IsImportable(const GURL& url) {
++  return url.is_valid() && (url.SchemeIsHTTPOrHTTPS() || url.SchemeIsFile());
++}
++
++std::optional<ZenTab> ParseTab(const base::DictValue& tab) {
++  if (tab.FindBool("zenIsGlance").value_or(false) ||
++      tab.FindBool("zenIsEmpty").value_or(false)) {
++    return std::nullopt;
++  }
++  const base::ListValue* const entries = tab.FindList("entries");
++  if (!entries || entries->empty()) {
++    return std::nullopt;
++  }
++  size_t index = entries->size() - 1;
++  if (const std::optional<int> one_based = tab.FindInt("index");
++      one_based && *one_based >= 1 &&
++      static_cast<size_t>(*one_based) <= entries->size()) {
++    index = static_cast<size_t>(*one_based) - 1;
++  }
++  const base::DictValue* const entry = (*entries)[index].GetIfDict();
++  if (!entry) {
++    return std::nullopt;
++  }
++
++  ZenTab result;
++  if (const std::string* const url = entry->FindString("url")) {
++    result.url = GURL(*url);
++  }
++  if (!IsImportable(result.url)) {
++    return std::nullopt;
++  }
++  if (const std::string* const title = entry->FindString("title")) {
++    result.title = base::UTF8ToUTF16(*title);
++  }
++  result.pinned = tab.FindBool("pinned").value_or(false);
++  if (const std::string* const pinned_url =
++          tab.FindStringByDottedPath("_zenPinnedInitialState.entry.url")) {
++    if (GURL url(*pinned_url); IsImportable(url)) {
++      result.pinned_url = std::move(url);
++    }
++  }
++  return result;
++}
++
++std::u16string SpaceTitle(const base::DictValue& space) {
++  const std::string* const name = space.FindString("name");
++  std::u16string title = name ? base::UTF8ToUTF16(*name) : std::u16string();
++  const std::string* const icon = space.FindString("icon");
++  if (icon && !icon->empty() && icon->size() <= 16 &&
++      icon->find("://") == std::string::npos) {
++    title = base::UTF8ToUTF16(*icon) + u" " + title;
++  }
++  return title;
++}
++
++std::optional<ZenSession> ReadZenSession(const base::FilePath& profile_dir) {
++  std::string compressed;
++  if (!base::ReadFileToStringWithMaxSize(
++          profile_dir.AppendASCII("zen-sessions.jsonlz4"), &compressed,
++          kMaxSessionSize)) {
++    return std::nullopt;
++  }
++  const std::optional<std::string> json =
++      DecompressMozLz4(base::as_byte_span(compressed), kMaxSessionSize);
++  if (!json) {
++    return std::nullopt;
++  }
++  const std::optional<base::DictValue> root =
++      base::JSONReader::ReadDict(*json, base::JSON_PARSE_RFC);
++  if (!root) {
++    return std::nullopt;
++  }
++
++  ZenSession session;
++  std::map<std::string, size_t> space_by_uuid;
++  if (const base::ListValue* const spaces = root->FindList("spaces")) {
++    for (const base::Value& value : *spaces) {
++      const base::DictValue* const space = value.GetIfDict();
++      const std::string* const uuid =
++          space ? space->FindString("uuid") : nullptr;
++      if (!uuid || space_by_uuid.contains(*uuid)) {
++        continue;
++      }
++      space_by_uuid[*uuid] = session.spaces.size();
++      session.spaces.push_back(
++          {.title = SpaceTitle(*space),
++           .position = space->FindDouble("position")
++                           .value_or(std::numeric_limits<double>::max())});
++    }
++  }
++
++  if (const base::ListValue* const tabs = root->FindList("tabs")) {
++    for (const base::Value& value : *tabs) {
++      const base::DictValue* const tab = value.GetIfDict();
++      std::optional<ZenTab> zen_tab = tab ? ParseTab(*tab) : std::nullopt;
++      if (!zen_tab) {
++        continue;
++      }
++      if (tab->FindBool("zenEssential").value_or(false)) {
++        session.essentials.push_back(std::move(*zen_tab));
++        continue;
++      }
++      const std::string* const uuid = tab->FindString("zenWorkspace");
++      const auto it = uuid ? space_by_uuid.find(*uuid) : space_by_uuid.end();
++      const size_t space = it != space_by_uuid.end() ? it->second : 0;
++      if (space < session.spaces.size()) {
++        session.spaces[space].tabs.push_back(std::move(*zen_tab));
++      }
++    }
++  }
++
++  for (ZenSpace& space : session.spaces) {
++    std::stable_partition(space.tabs.begin(), space.tabs.end(),
++                          [](const ZenTab& tab) { return tab.pinned; });
++  }
++  std::stable_sort(session.spaces.begin(), session.spaces.end(),
++                   [](const ZenSpace& a, const ZenSpace& b) {
++                     return a.position < b.position;
++                   });
++  return session;
++}
++
++void AddRestoredZenTab(BrowserWindowInterface* browser,
++                       const ZenTab& tab,
++                       std::optional<tab_groups::TabGroupId> group,
++                       bool pin) {
++  sessions::SerializedNavigationEntry entry;
++  entry.set_index(0);
++  entry.set_virtual_url(tab.url);
++  entry.set_title(tab.title);
++  entry.set_transition_type(ui::PAGE_TRANSITION_AUTO_BOOKMARK);
++  entry.set_timestamp(base::Time::Now());
++
++  std::map<std::string, std::string> extra_data;
++  if (pin) {
++    extra_data[kPinnedUrlKey] =
++        (tab.pinned_url.is_valid() ? tab.pinned_url : tab.url).spec();
++  }
++  TabStripModel* const model = browser->GetTabStripModel();
++  const int index = pin ? model->IndexOfFirstNonPinnedTab() : model->count();
++  chrome::AddRestoredTab(
++      browser, base::span_from_ref(entry), index, /*selected_navigation=*/0,
++      /*extension_app_id=*/std::string(), group, /*select=*/false, pin,
++      base::TimeTicks(), base::Time(), /*storage_namespace=*/nullptr,
++      sessions::SerializedUserAgentOverride(), extra_data,
++      /*from_session_restore=*/false, /*is_active_browser=*/std::nullopt);
++}
++
++void AddZenSession(base::WeakPtr<BrowserWindowInterface> browser,
++                   std::optional<ZenSession> session) {
++  if (!browser || !session) {
++    return;
++  }
++  for (const ZenTab& tab : session->essentials) {
++    AddRestoredZenTab(browser.get(), tab, std::nullopt, /*pin=*/true);
++  }
++  for (const ZenSpace& space : session->spaces) {
++    if (space.tabs.empty()) {
++      continue;
++    }
++    const tab_groups::TabGroupId group = tab_groups::TabGroupId::GenerateNew();
++    for (const ZenTab& tab : space.tabs) {
++      AddRestoredZenTab(browser.get(), tab, group, /*pin=*/false);
++    }
++    browser->GetTabStripModel()->ChangeTabGroupVisuals(
++        group, tab_groups::TabGroupVisualData(
++                   space.title, tab_groups::TabGroupColorId::kGrey));
++  }
++}
++
++}  // namespace
++
++void ImportZenSpaces(BrowserWindowInterface* browser,
++                     const base::FilePath& zen_profile_dir) {
++  base::ThreadPool::PostTaskAndReplyWithResult(
++      FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
++      base::BindOnce(&ReadZenSession, zen_profile_dir),
++      base::BindOnce(&AddZenSession, browser->GetWeakPtr()));
++}
++
++}  // namespace sora

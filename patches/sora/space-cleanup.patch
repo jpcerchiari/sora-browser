@@ -1,0 +1,144 @@
+diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
+--- a/chrome/browser/ui/views/tabs/vertical/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
+@@ -98,6 +98,7 @@
+     "//components/tabs:impl",
+     "//components/vector_icons",
+     "//content/public/browser",
++    "//services/network/public/mojom",
+     "//skia",
+     "//third_party/abseil-cpp:absl",
+     "//third_party/icu",
+diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
+--- a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
++++ b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
+@@ -9,6 +9,7 @@
+ 
+ #include "base/feature_list.h"
+ #include "base/functional/bind.h"
++#include "base/functional/callback_helpers.h"
+ #include "base/i18n/break_iterator.h"
+ #include "base/location.h"
+ #include "base/task/single_thread_task_runner.h"
+@@ -17,6 +18,7 @@
+ #include "chrome/browser/sessions/sora_space_isolation.h"
+ #include "chrome/browser/ui/browser_tabstrip.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/browser_window/public/profile_browser_collection.h"
+ #include "chrome/browser/ui/tabs/sora_workspace_routes.h"
+ #include "chrome/browser/ui/tabs/tab_group_model.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
+@@ -27,7 +29,11 @@
+ #include "components/prefs/pref_service.h"
+ #include "components/tab_groups/tab_group_visual_data.h"
+ #include "components/tabs/public/tab_group.h"
++#include "content/public/browser/storage_partition.h"
+ #include "content/public/browser/web_contents.h"
++#include "services/network/public/mojom/clear_data_filter.mojom.h"
++#include "services/network/public/mojom/cookie_manager.mojom.h"
++#include "services/network/public/mojom/network_context.mojom.h"
+ #include "third_party/icu/source/common/unicode/uchar.h"
+ #include "third_party/icu/source/common/unicode/utf16.h"
+ #include "ui/base/l10n/l10n_util.h"
+@@ -306,6 +312,25 @@
+       }
+     }
+   }
++  if (!deleted_space_tabs_.empty() &&
++      change.type() == TabStripModelChange::kRemoved) {
++    for (const TabStripModelChange::RemovedTab& removed :
++         change.GetRemove()->contents) {
++      const auto it = removed.tab
++                          ? deleted_space_tabs_.find(removed.tab->GetHandle())
++                          : deleted_space_tabs_.end();
++      if (it == deleted_space_tabs_.end()) {
++        continue;
++      }
++      if (removed.remove_reason == TabRemovedReason::kDeleted) {
++        base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
++            FROM_HERE,
++            base::BindOnce(&SoraWorkspacesController::ClearSpaceDataIfUnused,
++                           weak_ptr_factory_.GetWeakPtr(), it->second));
++      }
++      deleted_space_tabs_.erase(it);
++    }
++  }
+   if (change.type() == TabStripModelChange::kInserted) {
+     for (const TabStripModelChange::ContentsWithIndex& inserted :
+          change.GetInsert()->contents) {
+@@ -328,6 +353,13 @@
+     return;
+   }
+   const std::optional<tab_groups::TabGroupId> group = tab->GetGroup();
++  if (group && model_->group_model()->ContainsTabGroup(*group) &&
++      model_->group_model()->GetTabGroup(*group)->IsGroupClosing()) {
++    if (std::string isolation = sora::GetSpaceIsolation(tab->GetContents());
++        !isolation.empty()) {
++      deleted_space_tabs_[tab->GetHandle()] = std::move(isolation);
++    }
++  }
+   if (!group || group != GetActiveWorkspace() ||
+       !model_->group_model()->ContainsTabGroup(*group)) {
+     return;
+@@ -341,6 +373,41 @@
+                        .visual_data = *tab_group->visual_data(),
+                        .isolation = sora::GetSpaceIsolation(tab->GetContents()),
+                        .index = index};
++}
++
++void SoraWorkspacesController::ClearSpaceDataIfUnused(
++    const std::string& isolation) {
++  Profile* const profile = browser_->GetProfile();
++  bool used = false;
++  ProfileBrowserCollection::GetForProfile(profile)->ForEach(
++      [&](BrowserWindowInterface* browser) {
++        TabStripModel* const model = browser->GetTabStripModel();
++        for (int i = 0; model && i < model->count() && !used; ++i) {
++          used = sora::GetSpaceIsolation(model->GetWebContentsAt(i)) ==
++                 isolation;
++        }
++        return !used;
++      });
++  if (used) {
++    return;
++  }
++  content::StoragePartition* const partition = profile->GetStoragePartition(
++      content::StoragePartitionConfig::Create(
++          profile, sora::kSpacePartitionDomain, isolation, /*in_memory=*/false),
++      /*can_create=*/true);
++  if (!partition) {
++    return;
++  }
++  partition->ClearData(content::StoragePartition::REMOVE_DATA_MASK_ALL,
++                       /*filter_builder=*/nullptr,
++                       /*storage_key_policy_matcher=*/{},
++                       network::mojom::CookieDeletionFilter::New(),
++                       /*perform_storage_cleanup=*/true, base::Time(),
++                       base::Time::Max(), base::DoNothing());
++  partition->ClearCodeCaches(base::Time(), base::Time::Max(), {},
++                             base::DoNothing());
++  partition->GetNetworkContext()->ClearHttpCache(
++      base::Time(), base::Time::Max(), /*filter=*/nullptr, base::DoNothing());
+ }
+ 
+ void SoraWorkspacesController::OnTabPinnedStateChanged(tabs::TabInterface* tab,
+diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
+--- a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
++++ b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
+@@ -113,6 +113,7 @@
+       std::optional<tab_groups::TabGroupColorId> color,
+       const std::string& isolation);
+   std::string GetIsolation(const tab_groups::TabGroupId& workspace) const;
++  void ClearSpaceDataIfUnused(const std::string& isolation);
+   void ExpandIfCollapsed(const tab_groups::TabGroupId& workspace);
+   void SetTitle(const tab_groups::TabGroupId& workspace,
+                 const std::u16string& title);
+@@ -139,6 +140,8 @@
+   };
+   std::optional<ClosingWorkspace> closing_workspace_;
+ 
++  std::map<tabs::TabHandle, std::string> deleted_space_tabs_;
++
+   bool update_pending_ = false;
+   std::vector<tabs::TabHandle> tabs_to_route_;
+   base::RepeatingClosureList on_changed_callbacks_;

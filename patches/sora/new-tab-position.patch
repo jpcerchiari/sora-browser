@@ -1,0 +1,112 @@
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -10927,4 +10927,5 @@
+ <translation id="3922489995909523813">Redefinir guia fixada</translation>
+ <translation id="5367160832250654235">Substituir URL fixada pela atual</translation>
+ <translation id="4921925357620545256">Colar à força</translation>
++<translation id="7569086281598831900">Abrir novas guias ao lado da guia atual</translation>
+ </translationbundle>
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -30,4 +30,7 @@
+   <message name="IDS_SORA_CONTENT_CONTEXT_FORCE_PASTE" desc="The name of the content area context menu command that pastes the clipboard text even when the page blocks pasting.">
+     Force paste
+   </message>
++  <message name="IDS_SORA_SETTINGS_NEW_TAB_NEXT_TO_ACTIVE" desc="Label of the appearance setting that opens new tabs right after the active tab instead of at the end.">
++    Open new tabs next to the current tab
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+--- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
++++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+@@ -296,6 +296,8 @@
+       settings_api::PrefType::kBoolean;
+   (*s_allowlist)[tab_groups::prefs::kAutoPinNewTabGroups] =
+       settings_api::PrefType::kBoolean;
++  (*s_allowlist)[tabs::kSoraNewTabNextToActive] =
++      settings_api::PrefType::kBoolean;
+ 
+ #if BUILDFLAG(IS_LINUX)
+   (*s_allowlist)[::prefs::kUseCustomChromeFrame] =
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+@@ -223,6 +223,11 @@
+         ?hidden="${this.showOrganizerPanelEnabled_}">
+     </settings-toggle-button>
+ 
++    <settings-toggle-button class="hr" id="soraNewTabNextToActive"
++        pref-key="sora.tabs.new_tab_next_to_active"
++        label="$i18n{soraNewTabNextToActive}">
++    </settings-toggle-button>
++
+     ${this.showCtrlTabMru_ ? html`
+       <settings-toggle-button class="hr" id="ctrlTabMru"
+           pref-key="browser.ctrl_tab_mru" label="$i18n{ctrlTabMru}">
+diff --git a/chrome/browser/ui/tabs/tab_strip_model.cc b/chrome/browser/ui/tabs/tab_strip_model.cc
+--- a/chrome/browser/ui/tabs/tab_strip_model.cc
++++ b/chrome/browser/ui/tabs/tab_strip_model.cc
+@@ -70,6 +70,7 @@
+ #include "chrome/browser/ui/tabs/tab_muted_utils.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model_delegate.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model_observer.h"
++#include "chrome/browser/ui/tabs/tab_strip_prefs.h"
+ #include "chrome/browser/ui/tabs/tab_strip_user_gesture_details.h"
+ #include "chrome/browser/ui/tabs/tab_utils.h"
+ #include "chrome/browser/ui/tabs/vertical_tab_strip_metrics.h"
+@@ -90,6 +91,7 @@
+ #include "components/content_settings/core/common/content_settings.h"
+ #include "components/content_settings/core/common/content_settings_types.h"
+ #include "components/feature_engagement/public/feature_constants.h"
++#include "components/prefs/pref_service.h"
+ #include "components/reading_list/core/reading_list_model.h"
+ #include "components/sessions/core/session_id.h"
+ #include "components/split_tabs/split_tab_id.h"
+@@ -5918,6 +5920,10 @@
+     // with the opener.
+     return index + 1;
+   }
++  if (foreground && active_index() != -1 && profile_ &&
++      profile_->GetPrefs()->GetBoolean(tabs::kSoraNewTabNextToActive)) {
++    return active_index() + 1;
++  }
+   // In other cases, such as Ctrl+T, open at the end of the strip.
+   return count();
+ }
+diff --git a/chrome/browser/ui/tabs/tab_strip_prefs.cc b/chrome/browser/ui/tabs/tab_strip_prefs.cc
+--- a/chrome/browser/ui/tabs/tab_strip_prefs.cc
++++ b/chrome/browser/ui/tabs/tab_strip_prefs.cc
+@@ -34,6 +34,7 @@
+   registry->RegisterTimePref(prefs::kVerticalTabsEverythingMenuLastPressed,
+                              base::Time());
+   registry->RegisterBooleanPref(prefs::kSoraCompactModeEnabled, false);
++  registry->RegisterBooleanPref(kSoraNewTabNextToActive, false);
+ }
+ 
+ void MigrateHoverCardMemoryPref(PrefService* local_prefs) {
+diff --git a/chrome/browser/ui/tabs/tab_strip_prefs.h b/chrome/browser/ui/tabs/tab_strip_prefs.h
+--- a/chrome/browser/ui/tabs/tab_strip_prefs.h
++++ b/chrome/browser/ui/tabs/tab_strip_prefs.h
+@@ -13,6 +13,9 @@
+ class BrowserWindowInterface;
+ 
+ namespace tabs {
++
++inline constexpr char kSoraNewTabNextToActive[] =
++    "sora.tabs.new_tab_next_to_active";
+ 
+ enum class TabSearchPosition {
+   kLeadingHorizontalTabstrip,
+diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -619,6 +619,7 @@
+       {"showTabGroupsInBookmarksBar",
+        IDS_SETTINGS_SHOW_TAB_GROUPS_IN_BOOKMARKS_BAR},
+       {"autoPinNewTabGroups", IDS_SETTINGS_AUTO_PIN_NEW_TAB_GROUPS},
++      {"soraNewTabNextToActive", IDS_SORA_SETTINGS_NEW_TAB_NEXT_TO_ACTIVE},
+       {"hoverCardTitle", IDS_SETTINGS_HOVER_CARD_TITLE},
+       {"showHoverCardImages", IDS_SETTINGS_SHOW_HOVER_CARD_IMAGES},
+       {"showHoverCardMemoryUsage", IDS_SETTINGS_SHOW_HOVER_CARD_MEMORY_USAGE},

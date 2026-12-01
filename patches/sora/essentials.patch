@@ -1,5 +1,4 @@
 diff --git a/chrome/browser/ui/color/chrome_color_id.h b/chrome/browser/ui/color/chrome_color_id.h
-index c79d949..aec4669 100644
 --- a/chrome/browser/ui/color/chrome_color_id.h
 +++ b/chrome/browser/ui/color/chrome_color_id.h
 @@ -1158,6 +1158,10 @@
@@ -14,17 +13,12 @@ index c79d949..aec4669 100644
    E_CPONLY(kColorWebAuthnHoverButtonForeground) \
    E_CPONLY(kColorWebAuthnHoverButtonForegroundDisabled) \
 diff --git a/chrome/browser/ui/color/sora_color_mixer.cc b/chrome/browser/ui/color/sora_color_mixer.cc
-index 9e80aa4..f2e8562 100644
 --- a/chrome/browser/ui/color/sora_color_mixer.cc
 +++ b/chrome/browser/ui/color/sora_color_mixer.cc
-@@ -59,10 +59,46 @@ constexpr SkAlpha kHoverAlpha = 0x12;       // 7% hover veil
- constexpr SkAlpha kPressedAlpha = 0x1A;     // 10% pressed or open veil
- constexpr SkAlpha kIconAlpha = 0xB3;        // toolbar icons at 70%
+@@ -57,10 +57,39 @@
+ constexpr SkAlpha kPressedAlpha = 0x1A;
+ constexpr SkAlpha kIconAlpha = 0xB3;
  
-+// Sora: Zen Essentials tiles (sora/zen-spec.md, section 3). Hover is black at
-+// 10% (light) or the essentials selected white at 20% (dark) over the frame;
-+// the selected tile's card is translucent so its blurred favicon shows
-+// through, and lighter on hover.
 +struct SoraEssentialsPalette {
 +  SkColor hover_veil;
 +  SkAlpha hover_alpha;
@@ -34,25 +28,22 @@ index 9e80aa4..f2e8562 100644
 +
 +constexpr SoraEssentialsPalette kEssentialsLight{
 +    .hover_veil = SK_ColorBLACK,
-+    .hover_alpha = 0x1A,                                         // 10%
-+    .selected_card = SkColorSetARGB(0xD9, 0xFF, 0xFF, 0xFF),        // 85%
-+    .selected_card_hovered = SkColorSetARGB(0xCC, 0xFF, 0xFF, 0xFF),  // 80%
++    .hover_alpha = 0x1A,
++    .selected_card = SkColorSetARGB(0xD9, 0xFF, 0xFF, 0xFF),
++    .selected_card_hovered = SkColorSetARGB(0xCC, 0xFF, 0xFF, 0xFF),
 +};
 +
 +constexpr SoraEssentialsPalette kEssentialsDark{
 +    .hover_veil = SK_ColorWHITE,
-+    .hover_alpha = 0x33,                                         // 20%
-+    .selected_card = SkColorSetARGB(0xD9, 0x44, 0x40, 0x40),        // 85%
-+    .selected_card_hovered = SkColorSetARGB(0xBF, 0x44, 0x40, 0x40),  // 75%
++    .hover_alpha = 0x33,
++    .selected_card = SkColorSetARGB(0xD9, 0x44, 0x40, 0x40),
++    .selected_card_hovered = SkColorSetARGB(0xBF, 0x44, 0x40, 0x40),
 +};
 +
  }  // namespace
  
  void AddSoraColorMixer(ui::ColorProvider* provider,
                         const ui::ColorProviderKey& key) {
-+  // Sora: the Essentials tile colors need a recipe in every mode. High
-+  // contrast, forced colors and the cases below that don't override them use
-+  // the tab colors.
 +  ui::ColorMixer& essentials_defaults = provider->AddMixer();
 +  essentials_defaults[kColorSoraEssentialTileHover] = {
 +      kColorTabBackgroundInactiveHoverFrameActive};
@@ -61,16 +52,14 @@ index 9e80aa4..f2e8562 100644
 +  essentials_defaults[kColorSoraEssentialTileSelectedCardHovered] = {
 +      kColorTabBackgroundActiveFrameActive};
 +
-   // High contrast and forced colors keep the system palette.
    if (key.contrast_mode == ui::ColorProviderKey::ContrastMode::kHigh ||
        key.forced_colors != ui::ColorProviderKey::ForcedColors::kNone) {
-@@ -135,4 +171,16 @@ void AddSoraColorMixer(ui::ColorProvider* provider,
+     return;
+@@ -124,4 +153,14 @@
        ui::AlphaBlend(text, background, p.element_alpha);
    mixer[kColorToolbarBackgroundSubtleEmphasisHovered] =
        ui::AlphaBlend({p.element_hover}, background, p.element_hover_alpha);
 +
-+  // Sora: Essentials tiles rest on kColorToolbarBackgroundSubtleEmphasis (Zen's
-+  // --zen-toolbar-element-bg) and use these for hover and selection.
 +  const SoraEssentialsPalette& essentials =
 +      key.color_mode == ui::ColorProviderKey::ColorMode::kDark
 +          ? kEssentialsDark
@@ -82,7 +71,6 @@ index 9e80aa4..f2e8562 100644
 +      essentials.selected_card_hovered};
  }
 diff --git a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc
-index 37023b7..133870a 100644
 --- a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc
 +++ b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc
 @@ -4,7 +4,10 @@
@@ -96,31 +84,22 @@ index 37023b7..133870a 100644
  #include "chrome/browser/ui/layout_constants.h"
  #include "chrome/browser/ui/tabs/tab_style.h"
  #include "chrome/browser/ui/views/tabs/common/dragged_tabs_container.h"
-@@ -27,8 +30,67 @@
+@@ -27,7 +30,52 @@
  
  namespace {
  constexpr int kTabPadding = 4;
 +
-+// Sora: Zen's Essentials grid (sora/zen-spec.md, section 3). Expanded, pinned
-+// tabs are 46px tiles, at least 50px wide (the tile height plus 4px), placed
-+// 5px from the strip edges with the 4px gap above.
 +constexpr int kEssentialsTileHeight = 46;
 +constexpr int kEssentialsMinTileWidth = 50;
 +constexpr int kEssentialsHorizontalInset = 5;
-+// Zen uses `minmax(48px, ...)` for the five-tile variant below.
 +constexpr int kEssentialsFiveTilesMinTileWidth = 48;
 +
-+// One column of Zen's `repeat(auto-fit, minmax(max(<share>, <min>), 1fr))`.
-+// `column_multiple` is 2 when Zen repeats the track in pairs.
 +struct EssentialsColumnTrack {
 +  float share;
 +  int min_width;
 +  int column_multiple;
 +};
 +
-+// Zen swaps the column track by tile count so rows stay balanced
-+// (ZenSpaceManager's "data-hack-type"): 6 or 9 tiles go in threes, 2 or 4 in
-+// pairs, 5 in threes with a 25% share, anything else at 23.7%.
 +EssentialsColumnTrack GetEssentialsColumnTrack(int count) {
 +  if (count == 6 || count == 9) {
 +    return {0.30f, kEssentialsMinTileWidth, 1};
@@ -134,8 +113,6 @@ index 37023b7..133870a 100644
 +  return {0.237f, kEssentialsMinTileWidth, 1};
 +}
 +
-+// Number of columns the auto-fit grid shows for `count` tiles in `width`.
-+// Empty auto-fit tracks collapse, so a short row stretches over the width.
 +int GetEssentialsColumnCount(int width, int count) {
 +  const EssentialsColumnTrack track = GetEssentialsColumnTrack(count);
 +  const int min_width =
@@ -145,30 +122,24 @@ index 37023b7..133870a 100644
 +  return std::clamp(columns, 1, std::max(count, 1));
 +}
 +
-+// Expanded, pinned tabs are Essentials tiles; collapsed, they keep the height
-+// of the other tabs.
 +int GetPinnedTileHeight(tabs::VerticalTabStripCollapseState state) {
 +  return state == tabs::VerticalTabStripCollapseState::kExpanded
 +             ? kEssentialsTileHeight
 +             : GetLayoutConstant(LayoutConstant::kVerticalTabPinnedHeight);
 +}
  }  // namespace
- 
-+// static
++
 +int PinnedTabContainerView::GetVerticalStripHorizontalInset(bool expanded) {
 +  return expanded ? kEssentialsHorizontalInset
 +                  : GetLayoutConstant(
 +                        LayoutConstant::kVerticalTabStripHorizontalPadding);
 +}
-+
+ 
  PinnedTabContainerView::PinnedTabContainerView(
      TabCollectionNode* collection_node)
-     : DraggedTabsContainer(
-@@ -121,9 +183,9 @@ gfx::Size PinnedTabContainerView::GetMinimumSize() const {
-       (collapse_state != tabs::VerticalTabStripCollapseState::kExpanded ? 1.5f
+@@ -122,8 +170,7 @@
                                                                          : 1.0f),
        static_cast<float>(num_children));
-+  // Sora: rows are as tall as the pinned tiles.
    const int min_height =
 -      base::ClampCeil(GetLayoutConstant(LayoutConstant::kVerticalTabHeight) *
 -                      min_rows) +
@@ -176,7 +147,7 @@ index 37023b7..133870a 100644
        (num_children > 1 ? kTabPadding : 0);
    return gfx::Size(GetLayoutConstant(LayoutConstant::kVerticalTabMinWidth),
                     min_height);
-@@ -399,25 +461,32 @@ views::ProposedLayout PinnedTabContainerView::CalculateVerticalLayout(
+@@ -399,25 +446,29 @@
    // If the width is bounded, calculate how many children can fit on a row.
    // Since all children are allocated the same width this will be the same for
    // every row.
@@ -186,8 +157,6 @@ index 37023b7..133870a 100644
 -
      // Apply horizontal padding immediately at start of collapse animation by
      // including collapsing state.
-+    // Sora: the left inset comes from TabStripViewLayout; this is the right
-+    // one, which matches it.
      int available_width =
          size_bounds.width().value() -
 -        GetLayoutConstant(LayoutConstant::kVerticalTabStripHorizontalPadding);
@@ -204,7 +173,6 @@ index 37023b7..133870a 100644
 -                  static_cast<int>(std::floor((available_width - child_width) /
 -                                              (child_width + kTabPadding)) +
 -                                   1));
-+    // Sora: without split tabs, the columns follow Zen's Essentials grid.
 +    if (collapse_state == tabs::VerticalTabStripCollapseState::kCollapsed) {
 +      children_on_row = 1;
 +    } else if (contains_split) {
@@ -220,12 +188,10 @@ index 37023b7..133870a 100644
  
      // Allocate extra space to the tabs.
      available_width -=
-@@ -430,6 +499,11 @@ views::ProposedLayout PinnedTabContainerView::CalculateVerticalLayout(
+@@ -430,6 +481,9 @@
      gfx::Rect bounds =
          gfx::Rect(child->GetPreferredSize(views::SizeBounds(child_width, {})));
      bounds.set_width(child_width);
-+    // Sora: single pinned tabs are tiles of a fixed height; the tab lays its
-+    // favicon out in the height it gets.
 +    if (views::IsViewClass<TabView>(child)) {
 +      bounds.set_height(GetPinnedTileHeight(collapse_state));
 +    }
@@ -233,31 +199,24 @@ index 37023b7..133870a 100644
      auto drag_data = GetVisualDataForDraggedView(*child);
      const bool should_show_child = !(drag_data && drag_data->should_hide);
 diff --git a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h
-index 60e3195..1de5fc2 100644
 --- a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h
 +++ b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h
-@@ -50,6 +50,11 @@ class PinnedTabContainerView
+@@ -50,6 +50,8 @@
    std::optional<BrowserRootView::DropIndex> GetLinkDropIndex(
        const gfx::Point& loc_in_container);
  
-+  // Sora: horizontal inset of the pinned grid from each edge of the vertical
-+  // tab strip. Expanded, it is the 5px of Zen's Essentials grid; otherwise the
-+  // tiles line up with the regular tabs.
 +  static int GetVerticalStripHorizontalInset(bool expanded);
 +
   private:
    // DraggedTabsContainer:
    views::ScrollView* GetScrollViewForContainer() const override;
 diff --git a/chrome/browser/ui/views/tabs/common/tab_strip_view_layout.cc b/chrome/browser/ui/views/tabs/common/tab_strip_view_layout.cc
-index d588f43..cb81747 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_strip_view_layout.cc
 +++ b/chrome/browser/ui/views/tabs/common/tab_strip_view_layout.cc
-@@ -245,9 +245,14 @@ views::ProposedLayout TabStripViewLayout::CalculateVerticalLayout(
+@@ -245,9 +245,12 @@
  
    int y = 0;
  
-+  // Sora: expanded, the pinned grid (Zen's Essentials) sits closer to the
-+  // strip edges than the tabs.
 +  const int pinned_horizontal_inset =
 +      PinnedTabContainerView::GetVerticalStripHorizontalInset(!is_collapsed);
 +
@@ -268,7 +227,7 @@ index d588f43..cb81747 100644
    const int pinned_preferred_height =
        pinned_tabs_scroll_view
            ->GetPreferredSize(pinned_tab_container_size_bounds)
-@@ -289,7 +294,7 @@ views::ProposedLayout TabStripViewLayout::CalculateVerticalLayout(
+@@ -289,7 +292,7 @@
      remaining_height -= pinned_container_height;
    }
    gfx::Rect pinned_container_bounds(
@@ -278,7 +237,6 @@ index d588f43..cb81747 100644
        pinned_container_height);
    layouts.child_layouts.emplace_back(pinned_tabs_scroll_view,
 diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui/views/tabs/common/tab_view.cc
-index ff19096..bd585d4 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_view.cc
 +++ b/chrome/browser/ui/views/tabs/common/tab_view.cc
 @@ -4,6 +4,7 @@
@@ -336,23 +294,19 @@ index ff19096..bd585d4 100644
  #include "ui/views/accessibility/view_accessibility.h"
  #include "ui/views/background.h"
  #include "ui/views/border.h"
-@@ -102,6 +114,15 @@
+@@ -101,6 +113,11 @@
+ 
  namespace {
  constexpr int kFocusRingInset = 0.0f;
- 
-+// Sora: the selected Essentials tile (sora/zen-spec.md, section 3). Its
-+// favicon fills a box twice the tile's size (`inset: -50%`, scaled to fit),
-+// blurred by 20px, under a translucent card inset by 2px. The card's 12px
-+// squircle is about 5px round.
++
 +constexpr int kEssentialsFaviconBackdropScale = 2;
 +constexpr float kEssentialsFaviconBlurSigma = 20.0f;
 +constexpr float kEssentialsSelectedCardInset = 2.0f;
 +constexpr float kEssentialsSelectedCardRadius = 5.0f;
-+
+ 
  class TabHighlightPathGenerator : public views::HighlightPathGenerator {
   public:
-   explicit TabHighlightPathGenerator(TabView* tab_view) : tab_view_(tab_view) {}
-@@ -844,6 +865,12 @@ void TabView::OnPaint(gfx::Canvas* canvas) {
+@@ -843,6 +860,12 @@
      return;
    }
  
@@ -365,19 +319,18 @@ index ff19096..bd585d4 100644
    tab_styling()->PaintTab(canvas);
  
    views::View::OnPaint(canvas);
-@@ -1203,6 +1230,11 @@ void TabView::UpdateTabData(const tabs::TabData& data) {
+@@ -1202,6 +1225,10 @@
    UpdateTitle(tab_data_.title, tab_data_.should_render_loading_title);
    alert_indicator_->TransitionToAlertState(tab_data_.alert_state);
    SetHoverCardDataFrom(tab_data_);
 +
-+  // Sora: the selected Essentials tile paints its favicon in the background.
 +  if (IsEssentialsTile()) {
 +    SchedulePaint();
 +  }
  }
  
  void TabView::SetDataForTesting(const tabs::TabData& data) {
-@@ -1227,23 +1259,84 @@ void TabView::UpdateBorder() {
+@@ -1226,21 +1253,75 @@
      return;
    }
  
@@ -393,17 +346,14 @@ index ff19096..bd585d4 100644
 -          IsFrameActive() ? kColorVerticalTabPinnedOutline
 -                          : kColorTabDividerFrameInactive));
 -    }
-+  // Sora: Zen's Essentials tiles have no outline, so single pinned tabs drop
-+  // the pinned border.
 +  if (pinned_ && split_) {
-+    // Insets for border handled by the `SplitTabView`.
 +    SetBorder(views::CreateEmptyBorder(gfx::Insets(GetLayoutConstant(
 +        LayoutConstant::kVerticalTabPinnedBorderThickness))));
    } else if (GetBorder()) {
      SetBorder(nullptr);
    }
- }
- 
++}
++
 +bool TabView::IsEssentialsTile() const {
 +  return orientation_ == TabStripOrientation::kVertical && pinned_ && !split_;
 +}
@@ -426,14 +376,12 @@ index ff19096..bd585d4 100644
 +  flags.setAntiAlias(true);
 +
 +  if (!active_) {
-+    // Unselected: the toolbar element background, moving to the hover color.
 +    flags.setColor(color_utils::AlphaBlend(
 +        color_provider->GetColor(kColorSoraEssentialTileHover),
 +        color_provider->GetColor(kColorToolbarBackgroundSubtleEmphasis),
 +        hover_value));
 +    canvas->DrawRect(tile_bounds, flags);
 +    if (selected_) {
-+      // Multi-selected tiles take the selected card over the whole tile.
 +      flags.setColor(
 +          color_provider->GetColor(kColorSoraEssentialTileSelectedCard));
 +      canvas->DrawRect(tile_bounds, flags);
@@ -441,7 +389,6 @@ index ff19096..bd585d4 100644
 +    return;
 +  }
 +
-+  // Selected: the favicon, blurred, as the tile background.
 +  if (tab_data_.should_display_favicon && !tab_data_.favicon.IsEmpty()) {
 +    const gfx::ImageSkia favicon =
 +        tab_data_.favicon.Rasterize(color_provider);
@@ -461,7 +408,6 @@ index ff19096..bd585d4 100644
 +    }
 +  }
 +
-+  // The translucent card over it, lighter on hover.
 +  gfx::RectF card_bounds(tile_bounds);
 +  card_bounds.Inset(kEssentialsSelectedCardInset);
 +  flags.setColor(color_utils::AlphaBlend(
@@ -469,39 +415,32 @@ index ff19096..bd585d4 100644
 +      color_provider->GetColor(kColorSoraEssentialTileSelectedCard),
 +      hover_value));
 +  canvas->DrawRoundRect(card_bounds, kEssentialsSelectedCardRadius, flags);
-+}
-+
+ }
+ 
  void TabView::UpdateColors() {
-   UpdateContrastRatioValues();
-   if (auto* theme_provider = GetThemeProvider()) {
 diff --git a/chrome/browser/ui/views/tabs/common/tab_view.h b/chrome/browser/ui/views/tabs/common/tab_view.h
-index 7044303..9090ebf 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_view.h
 +++ b/chrome/browser/ui/views/tabs/common/tab_view.h
-@@ -183,6 +183,10 @@ class TabView : public views::View,
+@@ -183,6 +183,9 @@
  
    void UpdateTitle(std::u16string title, bool should_render_loading_title);
    void UpdateBorder();
 +
-+  // Sora: pinned vertical tabs are painted as Zen's Essentials tiles.
 +  bool IsEssentialsTile() const;
 +  void PaintEssentialsTile(gfx::Canvas* canvas);
    void UpdateColors();
    void UpdateContrastRatioValues();
  
 diff --git a/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc b/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc
-index 9747f25..11b97f1 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc
 +++ b/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc
-@@ -50,9 +50,17 @@ views::ProposedLayout TabViewVerticalLayout::CalculateProposedLayout(
+@@ -50,9 +50,15 @@
      const views::SizeBounds& size_bounds) const {
    const int width =
        size_bounds.width().value_or(tabs::kVerticalTabStripUncollapsedMaxWidth);
 -  const int height = GetLayoutConstant(
 -      TabView().pinned_ ? LayoutConstant::kVerticalTabPinnedHeight
 -                        : LayoutConstant::kVerticalTabHeight);
-+  // Sora: pinned tabs are laid out in the height their container gives them
-+  // (Zen's 46px Essentials tiles when expanded), so the favicon stays centred.
 +  const bool has_container_height =
 +      TabView().pinned_ && size_bounds.height().is_bounded() &&
 +      size_bounds.height().value() > 0;

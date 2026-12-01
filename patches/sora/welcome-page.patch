@@ -1,0 +1,1893 @@
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -10946,4 +10946,28 @@
+ <translation id="3254409185687681395">Adicionar página aos favoritos</translation>
+ <translation id="4471385409549756595">Nova janela privada</translation>
+ <translation id="8151185429379586178">Ferramentas do desenvolvedor</translation>
++<translation id="2117613810570794637">Boas-vindas ao Sora</translation>
++<translation id="1377600615067678409">Pular por enquanto</translation>
++<translation id="630807426698085203">Traga suas coisas junto.</translation>
++<translation id="1758693590100818923">Escolha um navegador para importar favoritos, histórico e senhas. Do Zen, vêm também seus espaços e essentials.</translation>
++<translation id="2087441988356066504">Não, começar do zero</translation>
++<translation id="5930749448918189991">Importando…</translation>
++<translation id="4446219747646873320">Não foi possível importar. Feche o outro navegador e tente de novo.</translation>
++<translation id="4303341404047911726">Nenhum outro navegador foi encontrado neste computador.</translation>
++<translation id="6191284642843508588">Tornar o Sora seu navegador padrão?</translation>
++<translation id="7839071821231659322">Links de outros apps vão abrir no Sora. Dá para mudar isso depois.</translation>
++<translation id="7840859686734495740">Sim, tornar o Sora padrão</translation>
++<translation id="8191711266229480197">Escolha seu buscador.</translation>
++<translation id="5620797595606063846">É com ele que a barra de endereço pesquisa. Dá para mudar depois.</translation>
++<translation id="4155188360029372490">Bloquear anúncios e rastreadores?</translation>
++<translation id="7505234459971917591">O Sora vem com o uBlock Origin, para as páginas carregarem mais limpas e rápidas. Dá para desligar nas Configurações.</translation>
++<translation id="4966391809912437121">Sim, bloquear anúncios</translation>
++<translation id="3881761757960466783">Não, mostrar tudo</translation>
++<translation id="777278263558549965">Escolha os sites que você mais usa.</translation>
++<translation id="2842270028525870897">Eles ficam no topo da barra lateral como essentials, em todos os espaços.</translation>
++<translation id="5137740336779770133">Tudo pronto.</translation>
++<translation id="874136493945830500">Aperte Ctrl+T para pesquisar ou abrir um site, ou Ctrl+Alt+Espaço de qualquer app.</translation>
++<translation id="6563782719181757479">Bloquear anúncios e rastreadores</translation>
++<translation id="8339935242443990190">Com o uBlock Origin embutido</translation>
++<translation id="6236408631118340886">um jeito mais calmo de navegar.</translation>
+ </translationbundle>
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -108,4 +108,94 @@
+   <message name="IDS_SORA_SHORTCUT_DEV_TOOLS" desc="Keyboard shortcut list: open the developer tools.">
+     Developer tools
+   </message>
++  <message name="IDS_SORA_WELCOME_PAGE_TITLE" desc="Title of Sora's welcome page tab.">
++    Welcome to Sora
++  </message>
++  <message name="IDS_SORA_WELCOME_TITLE" desc="First line of the welcome page's big title.">
++    Welcome to Sora
++  </message>
++  <message name="IDS_SORA_WELCOME_SUBTITLE" desc="Second line of the welcome page's big title, under 'Welcome to Sora'.">
++    a calmer way to browse.
++  </message>
++  <message name="IDS_SORA_WELCOME_START" desc="Button that starts the welcome steps.">
++    Get started
++  </message>
++  <message name="IDS_SORA_WELCOME_BACK" desc="Button that goes back to the previous welcome step.">
++    Back
++  </message>
++  <message name="IDS_SORA_WELCOME_SKIP" desc="Button that skips the current welcome step.">
++    Skip for now
++  </message>
++  <message name="IDS_SORA_WELCOME_IMPORT_TITLE" desc="Title of the welcome step that imports data from another browser.">
++    Bring your stuff along.
++  </message>
++  <message name="IDS_SORA_WELCOME_IMPORT_DESCRIPTION" desc="Description of the import step.">
++    Pick a browser to import your bookmarks, history and passwords from. From Zen, your spaces and essentials come too.
++  </message>
++  <message name="IDS_SORA_WELCOME_IMPORT_FRESH" desc="Button that skips importing.">
++    No, start fresh
++  </message>
++  <message name="IDS_SORA_WELCOME_IMPORT_RUNNING" desc="Shown while importing from another browser.">
++    Importing…
++  </message>
++  <message name="IDS_SORA_WELCOME_IMPORT_FAILED" desc="Shown when importing from another browser failed.">
++    Couldn't import. Close the other browser and try again.
++  </message>
++  <message name="IDS_SORA_WELCOME_IMPORT_NONE" desc="Shown when no other browser was found to import from.">
++    No other browser was found on this computer.
++  </message>
++  <message name="IDS_SORA_WELCOME_DEFAULT_TITLE" desc="Title of the welcome step that offers to make Sora the default browser.">
++    Make Sora your default browser?
++  </message>
++  <message name="IDS_SORA_WELCOME_DEFAULT_DESCRIPTION" desc="Description of the default browser step.">
++    Links from other apps will open in Sora. You can change this later.
++  </message>
++  <message name="IDS_SORA_WELCOME_DEFAULT_YES" desc="Button that makes Sora the default browser.">
++    Yes, make Sora my default
++  </message>
++  <message name="IDS_SORA_WELCOME_DEFAULT_NO" desc="Button that keeps the current default browser.">
++    Not now
++  </message>
++  <message name="IDS_SORA_WELCOME_SEARCH_TITLE" desc="Title of the welcome step that picks the default search engine.">
++    Pick your search engine.
++  </message>
++  <message name="IDS_SORA_WELCOME_SEARCH_DESCRIPTION" desc="Description of the search engine step.">
++    It's what the address bar searches with. You can change it later.
++  </message>
++  <message name="IDS_SORA_WELCOME_ADS_TITLE" desc="Title of the welcome step about blocking ads.">
++    Block ads and trackers?
++  </message>
++  <message name="IDS_SORA_WELCOME_ADS_DESCRIPTION" desc="Description of the ad blocking step.">
++    Sora comes with uBlock Origin, so pages load cleaner and faster. You can turn it off in Settings.
++  </message>
++  <message name="IDS_SORA_WELCOME_ADS_YES" desc="Button that keeps ad blocking on.">
++    Yes, block ads
++  </message>
++  <message name="IDS_SORA_WELCOME_ADS_NO" desc="Button that turns ad blocking off.">
++    No, show everything
++  </message>
++  <message name="IDS_SORA_WELCOME_ESSENTIALS_TITLE" desc="Title of the welcome step that picks sites to pin as essentials.">
++    Choose the sites you use most.
++  </message>
++  <message name="IDS_SORA_WELCOME_ESSENTIALS_DESCRIPTION" desc="Description of the essentials step.">
++    They stay at the top of the sidebar as essentials, in every space.
++  </message>
++  <message name="IDS_SORA_WELCOME_ESSENTIALS_ADD" desc="Button that adds the chosen essentials and continues.">
++    Continue
++  </message>
++  <message name="IDS_SORA_WELCOME_DONE_TITLE" desc="Title of the last welcome step.">
++    All set.
++  </message>
++  <message name="IDS_SORA_WELCOME_DONE_DESCRIPTION" desc="Description of the last welcome step.">
++    Press Ctrl+T to search or open a site, or Ctrl+Alt+Space from any app.
++  </message>
++  <message name="IDS_SORA_WELCOME_DONE_START" desc="Button that closes the welcome page and starts browsing.">
++    Start browsing
++  </message>
++  <message name="IDS_SORA_SETTINGS_UBLOCK_ENABLED" desc="Label of the setting that turns the built-in ad blocker on or off.">
++    Block ads and trackers
++  </message>
++  <message name="IDS_SORA_SETTINGS_UBLOCK_ENABLED_DESCRIPTION" desc="Sublabel of the ad blocking setting.">
++    With the built-in uBlock Origin
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+--- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
++++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+@@ -33,6 +33,7 @@
+ #include "chrome/browser/ssl/generated_https_first_mode_pref.h"
+ #include "chrome/browser/ui/omnibox/omnibox_everywhere/omnibox_everywhere_prefs.h"
+ #include "chrome/browser/ui/safety_hub/safety_hub_prefs.h"
++#include "chrome/browser/extensions/sora_ublock.h"
+ #include "chrome/browser/ui/tabs/tab_strip_prefs.h"
+ #include "chrome/browser/ui/toolbar/toolbar_pref_names.h"
+ #include "chrome/common/extensions/api/settings_private.h"
+@@ -298,6 +299,7 @@
+       settings_api::PrefType::kBoolean;
+   (*s_allowlist)[tabs::kSoraNewTabNextToActive] =
+       settings_api::PrefType::kBoolean;
++  (*s_allowlist)[sora::kUBlockEnabled] = settings_api::PrefType::kBoolean;
+ 
+ #if BUILDFLAG(IS_LINUX)
+   (*s_allowlist)[::prefs::kUseCustomChromeFrame] =
+diff --git a/chrome/browser/extensions/component_loader.cc b/chrome/browser/extensions/component_loader.cc
+--- a/chrome/browser/extensions/component_loader.cc
++++ b/chrome/browser/extensions/component_loader.cc
+@@ -32,6 +32,7 @@
+ #include "chrome/browser/extensions/data_deleter.h"
+ #include "chrome/browser/extensions/glic_util.h"
+ #include "chrome/browser/extensions/profile_util.h"
++#include "chrome/browser/extensions/sora_ublock.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/common/channel_info.h"
+ #include "chrome/common/chrome_features.h"
+@@ -62,7 +63,6 @@
+ #include "extensions/common/extension_features.h"
+ #include "extensions/common/extension_id.h"
+ #include "extensions/common/extension_l10n_util.h"
+-#include "extensions/browser/extension_file_task_runner.h"
+ #include "extensions/common/file_util.h"
+ #include "extensions/common/manifest_constants.h"
+ #include "pdf/buildflags.h"
+@@ -298,6 +298,7 @@
+ ComponentLoader::~ComponentLoader() = default;
+ 
+ void ComponentLoader::Shutdown() {
++  sora_ublock_pref_.RemoveAll();
+   profile_ = nullptr;
+   extension_system_ = nullptr;
+ }
+@@ -782,29 +783,15 @@
+ #endif  // BUILDFLAG(IS_CHROMEOS)
+   }
+ 
+-  base::FilePath ublock_dir;
+-  if (!skip_session_components &&
+-      base::PathService::Get(base::DIR_MODULE, &ublock_dir)) {
+-    ublock_dir =
+-        ublock_dir.AppendASCII("resources").AppendASCII("ublock_origin");
+-    GetExtensionFileTaskRunner()->PostTaskAndReplyWithResult(
+-        FROM_HERE,
+-        base::BindOnce(
+-            [](const base::FilePath& dir) {
+-              std::string error;
+-              return file_util::LoadManifest(dir, &error);
+-            },
+-            ublock_dir),
+-        base::BindOnce(
+-            [](base::WeakPtr<ComponentLoader> loader,
+-               const base::FilePath& dir,
+-               std::optional<base::DictValue> manifest) {
+-              if (loader && manifest) {
+-                loader->Add(std::move(*manifest), dir,
+-                            /*skip_allowlist=*/true);
+-              }
+-            },
+-            weak_factory_.GetWeakPtr(), ublock_dir));
++  if (!skip_session_components) {
++    if (!sora_ublock_pref_.prefs()) {
++      sora_ublock_pref_.Init(profile_->GetPrefs());
++      sora_ublock_pref_.Add(
++          sora::kUBlockEnabled,
++          base::BindRepeating(&ComponentLoader::SoraUpdateUBlock,
++                              base::Unretained(this)));
++    }
++    SoraUpdateUBlock();
+   }
+ 
+   AddAimEligibilityExtension();
+@@ -815,6 +802,48 @@
+ #if BUILDFLAG(GOOGLE_CHROME_BRANDING) && !BUILDFLAG(IS_CHROMEOS)
+   AddNetworkSpeechSynthesisExtension();
+ #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING) && !BUILDFLAG(IS_CHROMEOS)
++}
++
++void ComponentLoader::SoraUpdateUBlock() {
++  if (!profile_) {
++    return;
++  }
++  if (!profile_->GetPrefs()->GetBoolean(sora::kUBlockEnabled)) {
++    if (Exists(sora::kUBlockExtensionId)) {
++      Remove(sora::kUBlockExtensionId);
++    }
++    return;
++  }
++  base::FilePath dir;
++  if (Exists(sora::kUBlockExtensionId) || sora_ublock_loading_ ||
++      !base::PathService::Get(base::DIR_MODULE, &dir)) {
++    return;
++  }
++  dir = dir.AppendASCII("resources").AppendASCII("ublock_origin");
++  sora_ublock_loading_ = true;
++  GetExtensionFileTaskRunner()->PostTaskAndReplyWithResult(
++      FROM_HERE,
++      base::BindOnce(
++          [](const base::FilePath& dir) {
++            std::string error;
++            return file_util::LoadManifest(dir, &error);
++          },
++          dir),
++      base::BindOnce(
++          [](base::WeakPtr<ComponentLoader> loader, const base::FilePath& dir,
++             std::optional<base::DictValue> manifest) {
++            if (!loader) {
++              return;
++            }
++            loader->sora_ublock_loading_ = false;
++            if (manifest && loader->profile_ &&
++                loader->profile_->GetPrefs()->GetBoolean(
++                    sora::kUBlockEnabled) &&
++                !loader->Exists(sora::kUBlockExtensionId)) {
++              loader->Add(std::move(*manifest), dir, /*skip_allowlist=*/true);
++            }
++          },
++          weak_factory_.GetWeakPtr(), dir));
+ }
+ 
+ void ComponentLoader::
+diff --git a/chrome/browser/extensions/component_loader.h b/chrome/browser/extensions/component_loader.h
+--- a/chrome/browser/extensions/component_loader.h
++++ b/chrome/browser/extensions/component_loader.h
+@@ -25,6 +25,7 @@
+ #include "build/chromeos_buildflags.h"
+ #include "chrome/common/buildflags.h"
+ #include "components/keyed_service/core/keyed_service.h"
++#include "components/prefs/pref_change_registrar.h"
+ #include "extensions/buildflags/buildflags.h"
+ #include "extensions/common/extension_id.h"
+ 
+@@ -291,6 +292,10 @@
+   ExtensionIdSet pending_extension_ids_;
+ #endif  // BUILDFLAG(IS_CHROMEOS)
+ 
++  void SoraUpdateUBlock();
++  PrefChangeRegistrar sora_ublock_pref_;
++  bool sora_ublock_loading_ = false;
++
+   base::WeakPtrFactory<ComponentLoader> weak_factory_{this};
+ };
+ 
+diff --git a/chrome/browser/resources/BUILD.gn b/chrome/browser/resources/BUILD.gn
+--- a/chrome/browser/resources/BUILD.gn
++++ b/chrome/browser/resources/BUILD.gn
+@@ -87,6 +87,7 @@
+       "password_manager:resources",
+       "profile_internals:resources",
+       "search_engine_choice:resources",
++      "sora_onboarding:resources",
+       "settings:resources",
+       "settings_shared:resources",
+       "side_panel/bookmarks:resources",
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+@@ -228,6 +228,12 @@
+         label="$i18n{soraNewTabNextToActive}">
+     </settings-toggle-button>
+ 
++    <settings-toggle-button class="hr" id="soraUBlockEnabled"
++        pref-key="sora.ublock.enabled"
++        label="$i18n{soraUBlockEnabled}"
++        sub-label="$i18n{soraUBlockEnabledDescription}">
++    </settings-toggle-button>
++
+     <settings-sora-shortcuts class="hr"></settings-sora-shortcuts>
+ 
+     ${this.showCtrlTabMru_ ? html`
+diff --git a/chrome/browser/ui/browser_ui_prefs.cc b/chrome/browser/ui/browser_ui_prefs.cc
+--- a/chrome/browser/ui/browser_ui_prefs.cc
++++ b/chrome/browser/ui/browser_ui_prefs.cc
+@@ -10,9 +10,11 @@
+ #include "base/numerics/safe_conversions.h"
+ #include "build/branding_buildflags.h"
+ #include "build/build_config.h"
++#include "chrome/browser/extensions/sora_ublock.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/ui/sora_keyboard_shortcuts.h"
+ #include "chrome/browser/ui/ui_features.h"
++#include "chrome/browser/ui/webui/sora_onboarding/sora_onboarding_prefs.h"
+ #include "chrome/browser/upgrade_detector/upgrade_detector.h"
+ #include "chrome/common/buildflags.h"
+ #include "chrome/common/pref_names.h"
+@@ -124,6 +126,8 @@
+ #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+ 
+   sora::RegisterKeyboardShortcutsPref(registry);
++  registry->RegisterBooleanPref(sora::kUBlockEnabled, true);
++  registry->RegisterBooleanPref(sora::kOnboardingCompleted, false);
+ 
+   registry->RegisterBooleanPref(prefs::kHomePageIsNewTabPage, true,
+                                 pref_registration_flags);
+diff --git a/chrome/browser/ui/startup/startup_browser_creator_impl.cc b/chrome/browser/ui/startup/startup_browser_creator_impl.cc
+--- a/chrome/browser/ui/startup/startup_browser_creator_impl.cc
++++ b/chrome/browser/ui/startup/startup_browser_creator_impl.cc
+@@ -56,6 +56,7 @@
+ #include "chrome/browser/ui/toasts/toast_controller.h"
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/browser/ui/waap/initial_webui_window_metrics_manager.h"
++#include "chrome/browser/ui/webui/sora_onboarding/sora_onboarding_prefs.h"
+ #include "chrome/browser/ui/webui/whats_new/whats_new_util.h"
+ #include "chrome/common/chrome_switches.h"
+ #include "chrome/common/chrome_version.h"
+@@ -637,6 +638,17 @@
+   LaunchResult launch_result =
+       tabs.empty() ? LaunchResult::kNormally : LaunchResult::kWithGivenUrls;
+ 
++  PrefService* const sora_prefs = profile_->GetPrefs();
++  if (!is_incognito_or_guest &&
++      !sora_prefs->GetBoolean(sora::kOnboardingCompleted)) {
++    if (!profile_->IsNewProfile()) {
++      sora_prefs->SetBoolean(sora::kOnboardingCompleted, true);
++    } else if (!command_line_->HasSwitch(switches::kNoFirstRun)) {
++      tabs.insert(tabs.begin(), StartupTab(GURL(sora::kOnboardingURL)));
++      return {std::move(tabs), LaunchResult::kWithGivenUrls};
++    }
++  }
++
+   if (whats_new_enabled && (launch_result == LaunchResult::kWithGivenUrls ||
+                             is_incognito_or_guest || is_post_crash_launch)) {
+     whats_new::LogStartupType(whats_new::StartupType::kIneligible);
+diff --git a/chrome/browser/ui/webui/BUILD.gn b/chrome/browser/ui/webui/BUILD.gn
+--- a/chrome/browser/ui/webui/BUILD.gn
++++ b/chrome/browser/ui/webui/BUILD.gn
+@@ -136,6 +136,7 @@
+       "//chrome/browser/ui/webui/password_manager:password_manager_ui",
+       "//chrome/browser/ui/webui/profile_internals",
+       "//chrome/browser/ui/webui/search_engine_choice",
++      "//chrome/browser/ui/webui/sora_onboarding",
+       "//chrome/browser/ui/webui/side_panel/bookmarks",
+       "//chrome/browser/ui/webui/side_panel/comments",
+       "//chrome/browser/ui/webui/side_panel/history",
+diff --git a/chrome/browser/ui/webui/chrome_web_ui_configs.cc b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
+--- a/chrome/browser/ui/webui/chrome_web_ui_configs.cc
++++ b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
+@@ -130,6 +130,7 @@
+ #include "chrome/browser/ui/webui/password_manager/password_manager_ui.h"
+ #include "chrome/browser/ui/webui/profile_internals/profile_internals_ui.h"
+ #include "chrome/browser/ui/webui/search_engine_choice/search_engine_choice_ui.h"
++#include "chrome/browser/ui/webui/sora_onboarding/sora_onboarding_ui.h"
+ #include "chrome/browser/ui/webui/settings/settings_ui.h"
+ #include "chrome/browser/ui/webui/side_panel/bookmarks/bookmarks_side_panel_ui.h"
+ #include "chrome/browser/ui/webui/side_panel/comments/comments_side_panel_ui.h"
+@@ -407,6 +408,7 @@
+   map.AddWebUIConfig(std::make_unique<ProfileInternalsUIConfig>());
+   map.AddWebUIConfig(std::make_unique<ReadingListUIConfig>());
+   map.AddWebUIConfig(std::make_unique<SearchEngineChoiceUIConfig>());
++  map.AddWebUIConfig(std::make_unique<SoraOnboardingUIConfig>());
+   map.AddWebUIConfig(std::make_unique<settings::SettingsUIConfig>());
+   map.AddWebUIConfig(std::make_unique<ShoppingInsightsSidePanelUIConfig>());
+   map.AddWebUIConfig(std::make_unique<SupportToolUIConfig>());
+diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -620,6 +620,9 @@
+        IDS_SETTINGS_SHOW_TAB_GROUPS_IN_BOOKMARKS_BAR},
+       {"autoPinNewTabGroups", IDS_SETTINGS_AUTO_PIN_NEW_TAB_GROUPS},
+       {"soraNewTabNextToActive", IDS_SORA_SETTINGS_NEW_TAB_NEXT_TO_ACTIVE},
++      {"soraUBlockEnabled", IDS_SORA_SETTINGS_UBLOCK_ENABLED},
++      {"soraUBlockEnabledDescription",
++       IDS_SORA_SETTINGS_UBLOCK_ENABLED_DESCRIPTION},
+       {"soraShortcutsTitle", IDS_SORA_SETTINGS_SHORTCUTS_TITLE},
+       {"soraShortcutsDescription", IDS_SORA_SETTINGS_SHORTCUTS_DESCRIPTION},
+       {"soraShortcutsReset", IDS_SORA_SETTINGS_SHORTCUTS_RESET},
+diff --git a/chrome/chrome_paks.gni b/chrome/chrome_paks.gni
+--- a/chrome/chrome_paks.gni
++++ b/chrome/chrome_paks.gni
+@@ -251,6 +251,7 @@
+         "$root_gen_dir/chrome/password_manager_resources.pak",
+         "$root_gen_dir/chrome/profile_internals_resources.pak",
+         "$root_gen_dir/chrome/search_engine_choice_resources.pak",
++        "$root_gen_dir/chrome/sora_onboarding_resources.pak",
+         "$root_gen_dir/chrome/settings_resources.pak",
+         "$root_gen_dir/chrome/side_panel_bookmarks_resources.pak",
+         "$root_gen_dir/chrome/side_panel_comments_resources.pak",
+diff --git a/third_party/lit/v3_0/BUILD.gn b/third_party/lit/v3_0/BUILD.gn
+--- a/third_party/lit/v3_0/BUILD.gn
++++ b/third_party/lit/v3_0/BUILD.gn
+@@ -92,6 +92,7 @@
+     "//chrome/browser/resources/print_preview:build_ts",
+     "//chrome/browser/resources/profile_internals:build_ts",
+     "//chrome/browser/resources/search_engine_choice:build_ts",
++    "//chrome/browser/resources/sora_onboarding:build_ts",
+     "//chrome/browser/resources/settings:build_ts",
+     "//chrome/browser/resources/settings_shared:build_ts",
+     "//chrome/browser/resources/side_panel/bookmarks:build_ts",
+diff --git a/tools/gritsettings/resource_ids.spec b/tools/gritsettings/resource_ids.spec
+--- a/tools/gritsettings/resource_ids.spec
++++ b/tools/gritsettings/resource_ids.spec
+@@ -1791,6 +1791,11 @@
+     "includes": [10140],
+   },
+ 
++  "<(SHARED_INTERMEDIATE_DIR)/chrome/browser/resources/sora_onboarding/resources.grd": {
++    "META": {"sizes": {"includes": [40]}},
++    "includes": [10240],
++  },
++
+   "<(SHARED_INTERMEDIATE_DIR)/THIS_IS_A_PLACEHOLDER.grd": {
+     "META": {"sizes": {"includes": [800]}},
+     "includes": [12000],
+diff --git a/chrome/browser/extensions/sora_ublock.h b/chrome/browser/extensions/sora_ublock.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/extensions/sora_ublock.h
+@@ -0,0 +1,16 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_EXTENSIONS_SORA_UBLOCK_H_
++#define CHROME_BROWSER_EXTENSIONS_SORA_UBLOCK_H_
++
++namespace sora {
++
++inline constexpr char kUBlockExtensionId[] = "agmadifdhhiipggkfcnahigcjpjhbfne";
++
++inline constexpr char kUBlockEnabled[] = "sora.ublock.enabled";
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_EXTENSIONS_SORA_UBLOCK_H_
+diff --git a/chrome/browser/resources/sora_onboarding/BUILD.gn b/chrome/browser/resources/sora_onboarding/BUILD.gn
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/resources/sora_onboarding/BUILD.gn
+@@ -0,0 +1,30 @@
++# Copyright 2026 The Sora Authors
++# Use of this source code is governed by a BSD-style license that can be
++# found in the LICENSE file.
++
++import("//ui/webui/resources/tools/build_webui.gni")
++
++assert(!is_android)
++
++build_webui("build") {
++  grd_prefix = "sora_onboarding"
++
++  static_files = [ "sora_onboarding.html" ]
++
++  ts_files = [
++    "app.html.ts",
++    "app.ts",
++    "browser_proxy.ts",
++  ]
++
++  css_files = [ "app.css" ]
++
++  ts_deps = [
++    "//third_party/lit/v3_0:build_ts",
++    "//ui/webui/resources/cr_elements:build_ts",
++    "//ui/webui/resources/js:build_ts",
++  ]
++
++  ts_definitions = [ "//tools/typescript/definitions/chrome_send.d.ts" ]
++  webui_context_type = "trusted"
++}
+diff --git a/chrome/browser/resources/sora_onboarding/app.css b/chrome/browser/resources/sora_onboarding/app.css
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/resources/sora_onboarding/app.css
+@@ -0,0 +1,491 @@
++/* Copyright 2026 The Sora Authors
++ * Use of this source code is governed by a BSD-style license that can be
++ * found in the LICENSE file. */
++
++/* #css_wrapper_metadata_start
++ * #type=style-lit
++ * #css_wrapper_metadata_end */
++
++
++:host {
++  --base: var(--color-frame-active, oklch(96.5% 0.003 250));
++  --surface: var(--color-toolbar, oklch(99% 0.002 250));
++  --ink: var(--color-toolbar-text, oklch(23% 0.01 250));
++  --ink-2: oklch(from var(--ink) l c h / 0.66);
++  --rule: oklch(from var(--ink) l c h / 0.12);
++  --hover: oklch(from var(--ink) l c h / 0.05);
++  --accent: var(--color-sora-accent-button-background, oklch(52% 0.11 245));
++  --on-accent: var(--base);
++  --shadow: oklch(0% 0 0 / 0.12);
++
++  --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
++  --font-body: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
++
++  --radius: 12px;
++  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
++  --width: min(560px, calc(100% - 64px));
++
++  --gutter: min(264px, 34vw);
++
++  color: var(--ink);
++  display: block;
++  font-family: var(--font-body);
++  height: 100vh;
++  overflow: hidden;
++}
++
++@media (prefers-color-scheme: dark) {
++  :host {
++    --base: var(--color-frame-active, oklch(19% 0.006 250));
++    --surface: var(--color-toolbar, oklch(24% 0.006 250));
++    --ink: var(--color-toolbar-text, oklch(94% 0.004 250));
++    --accent: var(--color-sora-accent-button-background, oklch(72% 0.1 245));
++    --shadow: oklch(0% 0 0 / 0.4);
++  }
++}
++
++#backdrop {
++  background: var(--base);
++  inset: 0;
++  position: fixed;
++}
++
++#steps {
++  height: 100%;
++  position: relative;
++}
++
++
++.step {
++  --shift: 28px;
++  box-sizing: border-box;
++  left: 50%;
++  max-height: calc(100vh - 160px);
++  opacity: 0;
++  overflow-y: auto;
++  padding: 6px 6px 24px;
++  position: absolute;
++  scrollbar-width: none;
++  top: 50%;
++  transform: translate(-50%, calc(-50% + var(--shift)));
++  transition: opacity 260ms var(--ease-out),
++      transform 520ms var(--ease-out), left 520ms var(--ease-out),
++      visibility 0s linear 520ms;
++  visibility: hidden;
++  width: var(--width);
++}
++
++.step.before {
++  --shift: -28px;
++}
++
++.step.active {
++  --shift: 0px;
++  opacity: 1;
++  transition: opacity 420ms var(--ease-out) 90ms,
++      transform 620ms var(--ease-out) 90ms, left 520ms var(--ease-out),
++      visibility 0s;
++  visibility: visible;
++}
++
++#steps.beside-sidebar .step,
++footer.beside-sidebar {
++  left: calc(50% + var(--gutter) / 2);
++}
++
++.step.active > * {
++  animation: rise 620ms var(--ease-out) both;
++}
++
++.step.active > :nth-child(2) {
++  animation-delay: 70ms;
++}
++
++.step.active > :nth-child(3) {
++  animation-delay: 140ms;
++}
++
++.step.active > :nth-child(n+4) {
++  animation-delay: 210ms;
++}
++
++@keyframes rise {
++  from {
++    opacity: 0;
++    transform: translateY(14px);
++  }
++  to {
++    opacity: 1;
++    transform: none;
++  }
++}
++
++h1 {
++  font-family: var(--font-display);
++  font-size: clamp(30px, 4.4vw, 44px);
++  font-weight: 650;
++  letter-spacing: -0.025em;
++  line-height: 1.1;
++  margin: 0 0 12px;
++  min-width: 0;
++  overflow-wrap: anywhere;
++}
++
++.hero {
++  font-size: clamp(36px, 5.6vw, 56px);
++  line-height: 1.04;
++  margin-bottom: 36px;
++}
++
++.line {
++  display: block;
++}
++
++.accent {
++  color: var(--accent);
++}
++
++.description {
++  color: var(--ink-2);
++  font-size: 16px;
++  line-height: 1.55;
++  margin: 0 0 28px;
++  max-width: 46ch;
++}
++
++.note {
++  color: var(--ink-2);
++  font-size: 14px;
++  margin: 0;
++}
++
++
++.options {
++  display: flex;
++  flex-direction: column;
++  gap: 10px;
++  max-width: 380px;
++}
++
++.option {
++  align-items: center;
++  appearance: none;
++  background: var(--surface);
++  border: 1px solid var(--rule);
++  border-radius: var(--radius);
++  box-sizing: border-box;
++  color: var(--ink);
++  cursor: pointer;
++  display: flex;
++  font: inherit;
++  font-size: 15px;
++  font-weight: 600;
++  gap: 12px;
++  min-height: 48px;
++  padding: 14px 18px;
++  text-align: start;
++  transition: background-color 150ms var(--ease-out),
++      border-color 150ms var(--ease-out), transform 150ms var(--ease-out),
++      box-shadow 150ms var(--ease-out);
++  width: 100%;
++}
++
++.option:hover {
++  border-color: oklch(from var(--ink) l c h / 0.24);
++  transform: translateY(-1px);
++}
++
++.option:active {
++  transform: translateY(0);
++}
++
++.option.primary {
++  background: var(--accent);
++  border-color: transparent;
++  box-shadow: 0 6px 18px -8px var(--shadow);
++  color: var(--on-accent);
++  justify-content: center;
++}
++
++.option.primary:hover {
++  background: color-mix(in oklch, var(--accent), var(--ink) 12%);
++}
++
++.option.quiet {
++  background: transparent;
++  border-color: transparent;
++  color: var(--ink-2);
++  font-weight: 500;
++  justify-content: center;
++}
++
++.option.quiet:hover {
++  background: var(--hover);
++  color: var(--ink);
++  transform: none;
++}
++
++.option:disabled {
++  cursor: default;
++  opacity: 0.5;
++  transform: none;
++}
++
++.grid {
++  display: grid;
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  max-width: none;
++}
++
++.letter {
++  background: var(--hover);
++  border-radius: 8px;
++  display: grid;
++  flex-shrink: 0;
++  font-family: var(--font-display);
++  font-size: 15px;
++  font-weight: 700;
++  height: 30px;
++  place-items: center;
++  width: 30px;
++}
++
++.name {
++  min-width: 0;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++}
++
++.engine[aria-pressed='true'] {
++  border-color: var(--accent);
++  box-shadow: 0 0 0 3px oklch(from var(--accent) l c h / 0.2);
++}
++
++.engine[aria-pressed='true'] .letter {
++  background: var(--accent);
++  color: var(--on-accent);
++}
++
++
++.tiles {
++  display: grid;
++  gap: 10px;
++  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
++  margin-bottom: 28px;
++}
++
++.tile {
++  align-items: center;
++  appearance: none;
++  background: var(--surface);
++  border: 1px solid var(--rule);
++  border-radius: var(--radius);
++  color: var(--ink);
++  cursor: pointer;
++  display: flex;
++  flex-direction: column;
++  font: inherit;
++  gap: 8px;
++  padding: 14px 6px 10px;
++  position: relative;
++  transition: border-color 150ms var(--ease-out),
++      transform 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
++}
++
++.tile:hover {
++  border-color: oklch(from var(--ink) l c h / 0.24);
++  transform: translateY(-1px);
++}
++
++.tile-icon {
++  background: var(--tile-color);
++  border-radius: 12px;
++  color: oklch(99% 0 0);
++  display: grid;
++  font-family: var(--font-display);
++  font-size: 18px;
++  font-weight: 700;
++  height: 40px;
++  place-items: center;
++  transition: transform 220ms var(--ease-out);
++  width: 40px;
++}
++
++.tile-name {
++  font-size: 12px;
++  font-weight: 600;
++  max-width: 100%;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++}
++
++.tile[aria-pressed='true'] {
++  border-color: var(--accent);
++  box-shadow: 0 0 0 3px oklch(from var(--accent) l c h / 0.2);
++}
++
++.tile[aria-pressed='true'] .tile-icon {
++  animation: pop 260ms var(--ease-out);
++}
++
++.tile[aria-pressed='true']::after {
++  background: var(--accent);
++  border-radius: 50%;
++  color: var(--on-accent);
++  content: '✓';
++  display: grid;
++  font-size: 11px;
++  font-weight: 700;
++  height: 18px;
++  place-items: center;
++  position: absolute;
++  right: 6px;
++  top: 6px;
++  width: 18px;
++}
++
++@keyframes pop {
++  50% {
++    transform: scale(1.08);
++  }
++}
++
++
++.status {
++  align-items: center;
++  color: var(--ink-2);
++  display: flex;
++  font-size: 14px;
++  gap: 8px;
++  margin: 16px 0 0;
++  min-height: 20px;
++}
++
++.spinner {
++  animation: spin 800ms linear infinite;
++  border: 2px solid var(--rule);
++  border-radius: 50%;
++  border-top-color: var(--accent);
++  height: 12px;
++  width: 12px;
++}
++
++@keyframes spin {
++  to {
++    transform: rotate(360deg);
++  }
++}
++
++
++footer {
++  align-items: center;
++  bottom: 28px;
++  display: flex;
++  justify-content: space-between;
++  left: 50%;
++  position: fixed;
++  transform: translateX(-50%);
++  transition: opacity 300ms var(--ease-out), left 520ms var(--ease-out),
++      visibility 0s;
++  width: var(--width);
++}
++
++footer[hidden] {
++  display: flex;
++  opacity: 0;
++  transition: opacity 200ms var(--ease-out), visibility 0s linear 200ms;
++  visibility: hidden;
++}
++
++.link {
++  appearance: none;
++  background: none;
++  border: none;
++  border-radius: 8px;
++  color: var(--ink-2);
++  cursor: pointer;
++  font: inherit;
++  font-size: 14px;
++  padding: 6px 10px;
++  transition: background-color 150ms var(--ease-out),
++      color 150ms var(--ease-out);
++}
++
++.link:hover {
++  background: var(--hover);
++  color: var(--ink);
++}
++
++.dots {
++  display: flex;
++  gap: 6px;
++}
++
++.dot {
++  background: var(--rule);
++  border-radius: 3px;
++  height: 6px;
++  transition: width 300ms var(--ease-out),
++      background-color 300ms var(--ease-out);
++  width: 6px;
++}
++
++.dot.done {
++  background: oklch(from var(--ink) l c h / 0.32);
++}
++
++.dot.current {
++  background: var(--accent);
++  width: 20px;
++}
++
++.option:focus-visible,
++.tile:focus-visible,
++.link:focus-visible {
++  outline: 2px solid var(--accent);
++  outline-offset: 2px;
++}
++
++
++@media (max-width: 760px) {
++  #steps.beside-sidebar .step,
++  footer.beside-sidebar {
++    left: 50%;
++  }
++
++  .grid {
++    grid-template-columns: minmax(0, 1fr);
++  }
++}
++
++
++@media (prefers-reduced-motion: reduce) {
++  .step,
++  .step.before,
++  .step.active {
++    --shift: 0px;
++    transition-duration: 120ms;
++    transition-delay: 0s;
++  }
++
++  .step.active > *,
++  .tile[aria-pressed='true'] .tile-icon {
++    animation: none;
++  }
++
++  .option,
++  .tile {
++    transition: none;
++  }
++
++  .option:hover,
++  .tile:hover {
++    transform: none;
++  }
++
++  .spinner {
++    animation-duration: 2s;
++  }
++}
+diff --git a/chrome/browser/resources/sora_onboarding/app.html.ts b/chrome/browser/resources/sora_onboarding/app.html.ts
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/resources/sora_onboarding/app.html.ts
+@@ -0,0 +1,152 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++import {html} from 'chrome://resources/lit/v3_0/lit.rollup.js';
++
++import type {SoraOnboardingAppElement} from './app.js';
++import {ESSENTIALS, Step} from './app.js';
++
++export function getHtml(this: SoraOnboardingAppElement) {
++  // clang-format off
++  return html`<!--_html_template_start_-->
++<div id="backdrop" aria-hidden="true"></div>
++
++<main id="steps" class="${this.isSetup_() ? 'beside-sidebar' : ''}">
++  <section class="${this.stepClass_(Step.WELCOME)}"
++      ?inert="${!this.isStep_(Step.WELCOME)}">
++    <h1 class="hero">
++      <span class="line">$i18n{welcomeTitle}</span>
++      <span class="line accent">$i18n{welcomeSubtitle}</span>
++    </h1>
++    <div class="options">
++      <button class="option primary" @click="${this.onNextClick_}">
++        $i18n{start}
++      </button>
++    </div>
++  </section>
++
++  <section class="${this.stepClass_(Step.IMPORT)}"
++      ?inert="${!this.isStep_(Step.IMPORT)}">
++    <h1>$i18n{importTitle}</h1>
++    <p class="description">$i18n{importDescription}</p>
++    <div class="options">
++      ${this.importSources_.map(source => html`
++        <button class="option" data-index="${source.index}"
++            data-name="${source.name}"
++            ?disabled="${this.importBusy_()}"
++            @click="${this.onImportClick_}">
++          ${this.importSourceLabel_(source)}
++        </button>
++      `)}
++      ${this.importSources_.length === 0 ? html`
++        <p class="note">$i18n{importNone}</p>
++      ` : ''}
++      <button class="option quiet" ?disabled="${this.importBusy_()}"
++          @click="${this.onNextClick_}">
++        $i18n{importFresh}
++      </button>
++    </div>
++    <p class="status" role="status">
++      ${this.importBusy_() ? html`
++        <span class="spinner" aria-hidden="true"></span>$i18n{importRunning}
++      ` : ''}
++      ${this.importFailed_() ? html`$i18n{importFailed}` : ''}
++    </p>
++  </section>
++
++  <section class="${this.stepClass_(Step.DEFAULT_BROWSER)}"
++      ?inert="${!this.isStep_(Step.DEFAULT_BROWSER)}">
++    <h1>$i18n{defaultTitle}</h1>
++    <p class="description">$i18n{defaultDescription}</p>
++    <div class="options">
++      <button class="option primary" @click="${this.onSetDefaultClick_}">
++        $i18n{defaultYes}
++      </button>
++      <button class="option quiet" @click="${this.onNextClick_}">
++        $i18n{defaultNo}
++      </button>
++    </div>
++  </section>
++
++  <section class="${this.stepClass_(Step.SEARCH)}"
++      ?inert="${!this.isStep_(Step.SEARCH)}">
++    <h1>$i18n{searchTitle}</h1>
++    <p class="description">$i18n{searchDescription}</p>
++    <div class="options grid">
++      ${this.engines_.map(engine => html`
++        <button class="option engine" data-id="${engine.id}"
++            aria-pressed="${engine.default}"
++            @click="${this.onEngineClick_}">
++          <span class="letter" aria-hidden="true">${engine.name.charAt(0)}</span>
++          <span class="name">${engine.name}</span>
++        </button>
++      `)}
++    </div>
++  </section>
++
++  <section class="${this.stepClass_(Step.ADS)}"
++      ?inert="${!this.isStep_(Step.ADS)}">
++    <h1>$i18n{adsTitle}</h1>
++    <p class="description">$i18n{adsDescription}</p>
++    <div class="options">
++      <button class="option primary" data-enabled="true"
++          @click="${this.onAdsClick_}">
++        $i18n{adsYes}
++      </button>
++      <button class="option quiet" data-enabled="false"
++          @click="${this.onAdsClick_}">
++        $i18n{adsNo}
++      </button>
++    </div>
++  </section>
++
++  <section class="${this.stepClass_(Step.ESSENTIALS)}"
++      ?inert="${!this.isStep_(Step.ESSENTIALS)}">
++    <h1>$i18n{essentialsTitle}</h1>
++    <p class="description">$i18n{essentialsDescription}</p>
++    <div class="tiles">
++      ${ESSENTIALS.map(essential => html`
++        <button class="tile" data-url="${essential.url}"
++            aria-pressed="${this.isEssentialSelected_(essential)}"
++            @click="${this.onEssentialClick_}">
++          <span class="tile-icon" style="--tile-color: ${essential.color}"
++              aria-hidden="true">${essential.name.charAt(0)}</span>
++          <span class="tile-name">${essential.name}</span>
++        </button>
++      `)}
++    </div>
++    <div class="options">
++      <button class="option primary"
++          @click="${this.onEssentialsContinueClick_}">
++        $i18n{essentialsAdd}
++      </button>
++    </div>
++  </section>
++
++  <section class="${this.stepClass_(Step.DONE)}"
++      ?inert="${!this.isStep_(Step.DONE)}">
++    <h1 class="hero">$i18n{doneTitle}</h1>
++    <p class="description">$i18n{doneDescription}</p>
++    <div class="options">
++      <button class="option primary" @click="${this.onFinishClick_}">
++        $i18n{doneStart}
++      </button>
++    </div>
++  </section>
++</main>
++
++<footer class="${this.isSetup_() ? 'beside-sidebar' : ''}"
++    ?hidden="${this.isStep_(Step.WELCOME) || this.isStep_(Step.DONE)}">
++  <button class="link" @click="${this.onBackClick_}">$i18n{back}</button>
++  <div class="dots" aria-hidden="true">
++    ${this.dots_().map(i => html`
++      <span class="dot ${i === this.step_ ? 'current' : ''}
++          ${i < this.step_ ? 'done' : ''}"></span>
++    `)}
++  </div>
++  <button class="link" @click="${this.onNextClick_}">$i18n{skip}</button>
++</footer>
++<!--_html_template_end_-->`;
++  // clang-format on
++}
+diff --git a/chrome/browser/resources/sora_onboarding/app.ts b/chrome/browser/resources/sora_onboarding/app.ts
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/resources/sora_onboarding/app.ts
+@@ -0,0 +1,253 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++
++import {WebUiListenerMixinLit} from 'chrome://resources/cr_elements/web_ui_listener_mixin_lit.js';
++import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
++import type {PropertyValues} from 'chrome://resources/lit/v3_0/lit.rollup.js';
++
++import {getCss} from './app.css.js';
++import {getHtml} from './app.html.js';
++import type {ImportSource, SearchEngine} from './browser_proxy.js';
++import {OnboardingBrowserProxy} from './browser_proxy.js';
++
++export enum Step {
++  WELCOME = 0,
++  IMPORT = 1,
++  DEFAULT_BROWSER = 2,
++  SEARCH = 3,
++  ADS = 4,
++  ESSENTIALS = 5,
++  DONE = 6,
++}
++
++export const STEP_COUNT = 7;
++
++export enum ImportStatus {
++  IDLE = 'idle',
++  RUNNING = 'inProgress',
++  SUCCEEDED = 'succeeded',
++  FAILED = 'failed',
++}
++
++export interface Essential {
++  name: string;
++  url: string;
++  color: string;
++}
++
++export const ESSENTIALS: Essential[] = [
++  {name: 'WhatsApp', url: 'https://web.whatsapp.com/', color: '#25d366'},
++  {name: 'YouTube', url: 'https://www.youtube.com/', color: '#ff3b30'},
++  {name: 'Gmail', url: 'https://mail.google.com/', color: '#ea4335'},
++  {name: 'Spotify', url: 'https://open.spotify.com/', color: '#1db954'},
++  {name: 'GitHub', url: 'https://github.com/', color: '#24292f'},
++  {name: 'Discord', url: 'https://discord.com/app', color: '#5865f2'},
++  {name: 'ChatGPT', url: 'https://chatgpt.com/', color: '#10a37f'},
++  {name: 'Claude', url: 'https://claude.ai/', color: '#d97757'},
++  {name: 'Notion', url: 'https://www.notion.so/', color: '#5f5e5b'},
++  {name: 'X', url: 'https://x.com/', color: '#3a3a3c'},
++  {name: 'Instagram', url: 'https://www.instagram.com/', color: '#e1306c'},
++  {name: 'Netflix', url: 'https://www.netflix.com/', color: '#e50914'},
++];
++
++const IMPORT_DONE_DELAY_MS = 700;
++
++const SoraOnboardingAppElementBase = WebUiListenerMixinLit(CrLitElement);
++
++export class SoraOnboardingAppElement extends SoraOnboardingAppElementBase {
++  static get is() {
++    return 'sora-onboarding-app';
++  }
++
++  static override get styles() {
++    return getCss();
++  }
++
++  override render() {
++    return getHtml.bind(this)();
++  }
++
++  static override get properties() {
++    return {
++      step_: {type: Number},
++      importSources_: {type: Array},
++      importStatus_: {type: String},
++      isDefaultBrowser_: {type: Boolean},
++      engines_: {type: Array},
++      selectedEssentials_: {type: Object},
++    };
++  }
++
++  protected accessor step_: Step = Step.WELCOME;
++  protected accessor importSources_: ImportSource[] = [];
++  protected accessor importStatus_: ImportStatus = ImportStatus.IDLE;
++  protected accessor isDefaultBrowser_: boolean = false;
++  protected accessor engines_: SearchEngine[] = [];
++  protected accessor selectedEssentials_: Set<string> = new Set();
++
++  private proxy_ = OnboardingBrowserProxy.getInstance();
++
++  override connectedCallback() {
++    super.connectedCallback();
++    this.addWebUiListener(
++        'import-data-status-changed',
++        (status: ImportStatus) => this.onImportStatusChanged_(status));
++    this.proxy_.getImportSources().then(sources => {
++      this.importSources_ =
++          sources.filter(source => source.history || source.passwords);
++    });
++    this.proxy_.getDefaultBrowserInfo().then(info => {
++      this.isDefaultBrowser_ = info.isDefault || !info.canBeDefault;
++    });
++    this.loadSearchEngines_();
++  }
++
++  override updated(changedProperties: PropertyValues<this>) {
++    super.updated(changedProperties);
++    const changedPrivateProperties =
++        changedProperties as Map<PropertyKey, unknown>;
++    if (changedPrivateProperties.has('step_')) {
++      this.proxy_.setAssembly(
++          this.step_ === Step.WELCOME     ? 'hidden' :
++              this.step_ === Step.DONE ? 'none' :
++                                         'shown');
++    }
++  }
++
++  protected isStep_(step: Step): boolean {
++    return this.step_ === step;
++  }
++
++  protected isSetup_(): boolean {
++    return this.step_ !== Step.WELCOME && this.step_ !== Step.DONE;
++  }
++
++  protected stepClass_(step: Step): string {
++    if (step === this.step_) {
++      return 'step active';
++    }
++    return step < this.step_ ? 'step before' : 'step after';
++  }
++
++  private isSkipped_(step: Step): boolean {
++    return step === Step.DEFAULT_BROWSER && this.isDefaultBrowser_;
++  }
++
++  private next_() {
++    let step = this.step_ + 1;
++    while (step < Step.DONE && this.isSkipped_(step)) {
++      step++;
++    }
++    this.step_ = Math.min(step, Step.DONE);
++  }
++
++  private back_() {
++    let step = this.step_ - 1;
++    while (step > Step.WELCOME && this.isSkipped_(step)) {
++      step--;
++    }
++    this.step_ = Math.max(step, Step.WELCOME);
++    this.importStatus_ = ImportStatus.IDLE;
++  }
++
++  protected onNextClick_() {
++    this.next_();
++  }
++
++  protected onBackClick_() {
++    this.back_();
++  }
++
++  protected onImportClick_(e: Event) {
++    if (this.importStatus_ === ImportStatus.RUNNING) {
++      return;
++    }
++    const index = Number((e.currentTarget as HTMLElement).dataset['index']);
++    this.importStatus_ = ImportStatus.RUNNING;
++    this.proxy_.importFrom(index);
++  }
++
++  private onImportStatusChanged_(status: ImportStatus) {
++    this.importStatus_ = status;
++    if (status === ImportStatus.SUCCEEDED) {
++      setTimeout(() => {
++        if (this.step_ === Step.IMPORT) {
++          this.next_();
++        }
++      }, IMPORT_DONE_DELAY_MS);
++    }
++  }
++
++  protected importBusy_(): boolean {
++    return this.importStatus_ === ImportStatus.RUNNING;
++  }
++
++  protected importFailed_(): boolean {
++    return this.importStatus_ === ImportStatus.FAILED;
++  }
++
++  protected importSourceLabel_(source: ImportSource): string {
++    return source.profileName ? `${source.name} · ${source.profileName}` :
++                                source.name;
++  }
++
++  protected onSetDefaultClick_() {
++    this.proxy_.setAsDefaultBrowser();
++    this.next_();
++  }
++
++  private async loadSearchEngines_() {
++    const info = await this.proxy_.getSearchEngines();
++    this.engines_ = info.defaults.filter(engine => engine.canBeDefault);
++  }
++
++  protected onEngineClick_(e: Event) {
++    const id = (e.currentTarget as HTMLElement).dataset['id']!;
++    this.proxy_.setDefaultSearchEngine(id);
++    this.engines_ =
++        this.engines_.map(engine => ({...engine, default: engine.id === id}));
++    setTimeout(() => this.next_(), 250);
++  }
++
++  protected onAdsClick_(e: Event) {
++    this.proxy_.setAdBlocking(
++        (e.currentTarget as HTMLElement).dataset['enabled'] === 'true');
++    this.next_();
++  }
++
++  protected isEssentialSelected_(essential: Essential): boolean {
++    return this.selectedEssentials_.has(essential.url);
++  }
++
++  protected onEssentialClick_(e: Event) {
++    const url = (e.currentTarget as HTMLElement).dataset['url']!;
++    const selected = new Set(this.selectedEssentials_);
++    if (!selected.delete(url)) {
++      selected.add(url);
++    }
++    this.selectedEssentials_ = selected;
++    this.proxy_.setEssential(url, selected.has(url));
++  }
++
++  protected onEssentialsContinueClick_() {
++    this.next_();
++  }
++
++  protected onFinishClick_() {
++    this.proxy_.finish();
++  }
++
++  protected dots_(): number[] {
++    return Array.from({length: STEP_COUNT}, (_, i) => i);
++  }
++}
++
++declare global {
++  interface HTMLElementTagNameMap {
++    'sora-onboarding-app': SoraOnboardingAppElement;
++  }
++}
++
++customElements.define(SoraOnboardingAppElement.is, SoraOnboardingAppElement);
+diff --git a/chrome/browser/resources/sora_onboarding/browser_proxy.ts b/chrome/browser/resources/sora_onboarding/browser_proxy.ts
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/resources/sora_onboarding/browser_proxy.ts
+@@ -0,0 +1,95 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++
++/* eslint-disable no-restricted-imports, no-restricted-properties */
++import {sendWithPromise} from 'chrome://resources/js/cr.js';
++
++export interface ImportSource {
++  name: string;
++  index: number;
++  profileName: string;
++  history: boolean;
++  favorites: boolean;
++  passwords: boolean;
++}
++
++export interface DefaultBrowserInfo {
++  isDefault: boolean;
++  canBeDefault: boolean;
++}
++
++export interface SearchEngine {
++  id: string;
++  name: string;
++  default: boolean;
++  canBeDefault: boolean;
++}
++
++export interface SearchEnginesInfo {
++  defaults: SearchEngine[];
++}
++
++const CHOICE_MADE_IN_SETTINGS = 1;
++
++export class OnboardingBrowserProxy {
++  getImportSources(): Promise<ImportSource[]> {
++    return sendWithPromise('initializeImportDialog');
++  }
++
++  importFrom(index: number) {
++    chrome.send('importData', [
++      index,
++      {
++        'import_dialog_autofill_form_data': true,
++        'import_dialog_bookmarks': true,
++        'import_dialog_history': true,
++        'import_dialog_saved_passwords': true,
++        'import_dialog_search_engine': true,
++      },
++    ]);
++  }
++
++  getDefaultBrowserInfo(): Promise<DefaultBrowserInfo> {
++    return sendWithPromise('requestDefaultBrowserState');
++  }
++
++  setAsDefaultBrowser() {
++    chrome.send('setAsDefaultBrowser', [false]);
++  }
++
++  getSearchEngines(): Promise<SearchEnginesInfo> {
++    return sendWithPromise('getSearchEnginesList');
++  }
++
++  setDefaultSearchEngine(id: string) {
++    chrome.send('setDefaultSearchEngine', [id, CHOICE_MADE_IN_SETTINGS, null]);
++  }
++
++  getAdBlocking(): Promise<boolean> {
++    return sendWithPromise('soraGetAdBlocking');
++  }
++
++  setAdBlocking(enabled: boolean) {
++    chrome.send('soraSetAdBlocking', [enabled]);
++  }
++
++  setAssembly(stage: 'hidden'|'shown'|'none') {
++    chrome.send('soraSetAssembly', [stage]);
++  }
++
++  setEssential(url: string, add: boolean) {
++    chrome.send('soraSetEssential', [url, add]);
++  }
++
++  finish() {
++    chrome.send('soraFinishOnboarding');
++  }
++
++  static getInstance(): OnboardingBrowserProxy {
++    return instance || (instance = new OnboardingBrowserProxy());
++  }
++}
++
++let instance: OnboardingBrowserProxy|null = null;
+diff --git a/chrome/browser/resources/sora_onboarding/sora_onboarding.html b/chrome/browser/resources/sora_onboarding/sora_onboarding.html
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/resources/sora_onboarding/sora_onboarding.html
+@@ -0,0 +1,24 @@
++<!doctype html>
++<!-- Copyright 2026 The Sora Authors
++     Use of this source code is governed by a BSD-style license that can be
++     found in the LICENSE file. -->
++<html>
++<head>
++  <meta charset="utf-8">
++  <title>$i18n{pageTitle}</title>
++  <link rel="stylesheet" href="chrome://resources/css/text_defaults_md.css">
++  <link rel="stylesheet" href="chrome://theme/colors.css?sets=ui,chrome">
++  <style>
++    html,
++    body {
++      height: 100%;
++      margin: 0;
++      overflow: hidden;
++    }
++  </style>
++</head>
++<body>
++  <sora-onboarding-app></sora-onboarding-app>
++  <script type="module" src="app.js"></script>
++</body>
++</html>
+diff --git a/chrome/browser/ui/webui/sora_onboarding/BUILD.gn b/chrome/browser/ui/webui/sora_onboarding/BUILD.gn
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/webui/sora_onboarding/BUILD.gn
+@@ -0,0 +1,32 @@
++# Copyright 2026 The Sora Authors
++# Use of this source code is governed by a BSD-style license that can be
++# found in the LICENSE file.
++
++assert(!is_android)
++
++source_set("sora_onboarding") {
++  sources = [
++    "sora_onboarding_handler.cc",
++    "sora_onboarding_handler.h",
++    "sora_onboarding_prefs.h",
++    "sora_onboarding_ui.cc",
++    "sora_onboarding_ui.h",
++  ]
++  deps = [
++    "//base",
++    "//chrome/app:generated_resources",
++    "//chrome/browser/profiles:profile",
++    "//chrome/browser/resources/sora_onboarding:resources",
++    "//chrome/browser/ui:sora_onboarding_assembly",
++    "//chrome/browser/ui/browser_window",
++    "//chrome/browser/ui/tabs:tab_strip",
++    "//components/tabs:public",
++    "//chrome/browser/ui/webui/settings",
++    "//chrome/common",
++    "//components/prefs",
++    "//content/public/browser",
++    "//ui/base",
++    "//ui/webui",
++    "//url",
++  ]
++}
+diff --git a/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_handler.cc b/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_handler.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_handler.cc
+@@ -0,0 +1,131 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/webui/sora_onboarding/sora_onboarding_handler.h"
++
++#include <optional>
++#include <string>
++
++#include "base/functional/bind.h"
++#include "chrome/browser/extensions/sora_ublock.h"
++#include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/ui/browser_tabstrip.h"
++#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
++#include "chrome/browser/ui/sora_onboarding_assembly.h"
++#include "chrome/browser/ui/tabs/tab_strip_model.h"
++#include "chrome/common/webui_url_constants.h"
++#include "components/prefs/pref_service.h"
++#include "content/public/browser/navigation_controller.h"
++#include "content/public/browser/web_contents.h"
++#include "content/public/browser/web_ui.h"
++#include "content/public/common/referrer.h"
++#include "ui/base/page_transition_types.h"
++#include "url/gurl.h"
++
++SoraOnboardingHandler::SoraOnboardingHandler() = default;
++
++SoraOnboardingHandler::~SoraOnboardingHandler() {
++  if (web_ui()) {
++    sora::SetAssemblyStage(web_ui()->GetWebContents(),
++                           sora::AssemblyStage::kNone);
++  }
++}
++
++void SoraOnboardingHandler::RegisterMessages() {
++  web_ui()->RegisterMessageCallback(
++      "soraSetAssembly",
++      base::BindRepeating(&SoraOnboardingHandler::HandleSetAssembly,
++                          base::Unretained(this)));
++  web_ui()->RegisterMessageCallback(
++      "soraGetAdBlocking",
++      base::BindRepeating(&SoraOnboardingHandler::HandleGetAdBlocking,
++                          base::Unretained(this)));
++  web_ui()->RegisterMessageCallback(
++      "soraSetAdBlocking",
++      base::BindRepeating(&SoraOnboardingHandler::HandleSetAdBlocking,
++                          base::Unretained(this)));
++  web_ui()->RegisterMessageCallback(
++      "soraSetEssential",
++      base::BindRepeating(&SoraOnboardingHandler::HandleSetEssential,
++                          base::Unretained(this)));
++  web_ui()->RegisterMessageCallback(
++      "soraFinishOnboarding",
++      base::BindRepeating(&SoraOnboardingHandler::HandleFinish,
++                          base::Unretained(this)));
++}
++
++void SoraOnboardingHandler::HandleSetAssembly(const base::ListValue& args) {
++  CHECK_EQ(1U, args.size());
++  const std::string* const stage = args[0].GetIfString();
++  if (!stage) {
++    return;
++  }
++  sora::SetAssemblyStage(
++      web_ui()->GetWebContents(),
++      *stage == "hidden"  ? sora::AssemblyStage::kSidebarHidden
++      : *stage == "shown" ? sora::AssemblyStage::kSidebarShown
++                          : sora::AssemblyStage::kNone);
++}
++
++void SoraOnboardingHandler::HandleGetAdBlocking(const base::ListValue& args) {
++  CHECK_EQ(1U, args.size());
++  AllowJavascript();
++  ResolveJavascriptCallback(
++      args[0], base::Value(Profile::FromWebUI(web_ui())->GetPrefs()->GetBoolean(
++                   sora::kUBlockEnabled)));
++}
++
++void SoraOnboardingHandler::HandleSetAdBlocking(const base::ListValue& args) {
++  CHECK_EQ(1U, args.size());
++  if (const std::optional<bool> enabled = args[0].GetIfBool()) {
++    Profile::FromWebUI(web_ui())->GetPrefs()->SetBoolean(sora::kUBlockEnabled,
++                                                         *enabled);
++  }
++}
++
++void SoraOnboardingHandler::HandleSetEssential(const base::ListValue& args) {
++  CHECK_EQ(2U, args.size());
++  const std::string* const spec = args[0].GetIfString();
++  const std::optional<bool> add = args[1].GetIfBool();
++  BrowserWindowInterface* const browser =
++      GlobalBrowserCollection::GetInstance()->FindBrowserWithTab(
++          web_ui()->GetWebContents());
++  if (!spec || !add || !browser) {
++    return;
++  }
++  const GURL url(*spec);
++  if (!url.is_valid() || !url.SchemeIs(url::kHttpsScheme)) {
++    return;
++  }
++
++  const auto it = essentials_.find(*spec);
++  if (*add && it == essentials_.end()) {
++    content::WebContents* const contents = chrome::AddAndReturnTabAt(
++        browser, url, /*index=*/-1, /*foreground=*/false,
++        /*group=*/std::nullopt, /*pinned=*/true);
++    if (tabs::TabInterface* const tab =
++            contents ? tabs::TabInterface::MaybeGetFromContents(contents)
++                     : nullptr) {
++      essentials_.emplace(*spec, tab->GetHandle());
++    }
++  } else if (!*add && it != essentials_.end()) {
++    if (tabs::TabInterface* const tab = it->second.Get()) {
++      TabStripModel* const model = browser->GetTabStripModel();
++      const int index = model->GetIndexOfTab(tab);
++      if (index != TabStripModel::kNoTab) {
++        model->CloseWebContentsAt(index, TabCloseTypes::CLOSE_NONE);
++      }
++    }
++    essentials_.erase(it);
++  }
++}
++
++void SoraOnboardingHandler::HandleFinish(const base::ListValue& args) {
++  sora::SetAssemblyStage(web_ui()->GetWebContents(),
++                         sora::AssemblyStage::kNone);
++  web_ui()->GetWebContents()->GetController().LoadURL(
++      GURL(chrome::kChromeUINewTabURL), content::Referrer(),
++      ui::PAGE_TRANSITION_AUTO_TOPLEVEL, std::string());
++}
+diff --git a/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_handler.h b/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_handler.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_handler.h
+@@ -0,0 +1,34 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_WEBUI_SORA_ONBOARDING_SORA_ONBOARDING_HANDLER_H_
++#define CHROME_BROWSER_UI_WEBUI_SORA_ONBOARDING_SORA_ONBOARDING_HANDLER_H_
++
++#include <map>
++#include <string>
++
++#include "base/values.h"
++#include "components/tabs/public/tab_interface.h"
++#include "content/public/browser/web_ui_message_handler.h"
++
++class SoraOnboardingHandler : public content::WebUIMessageHandler {
++ public:
++  SoraOnboardingHandler();
++  SoraOnboardingHandler(const SoraOnboardingHandler&) = delete;
++  SoraOnboardingHandler& operator=(const SoraOnboardingHandler&) = delete;
++  ~SoraOnboardingHandler() override;
++
++  void RegisterMessages() override;
++
++ private:
++  void HandleSetAssembly(const base::ListValue& args);
++  void HandleGetAdBlocking(const base::ListValue& args);
++  void HandleSetAdBlocking(const base::ListValue& args);
++  void HandleSetEssential(const base::ListValue& args);
++  void HandleFinish(const base::ListValue& args);
++
++  std::map<std::string, tabs::TabHandle> essentials_;
++};
++
++#endif  // CHROME_BROWSER_UI_WEBUI_SORA_ONBOARDING_SORA_ONBOARDING_HANDLER_H_
+diff --git a/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_prefs.h b/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_prefs.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_prefs.h
+@@ -0,0 +1,17 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_WEBUI_SORA_ONBOARDING_SORA_ONBOARDING_PREFS_H_
++#define CHROME_BROWSER_UI_WEBUI_SORA_ONBOARDING_SORA_ONBOARDING_PREFS_H_
++
++namespace sora {
++
++inline constexpr char kOnboardingHost[] = "welcome";
++inline constexpr char kOnboardingURL[] = "chrome://welcome/";
++
++inline constexpr char kOnboardingCompleted[] = "sora.onboarding.completed";
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_UI_WEBUI_SORA_ONBOARDING_SORA_ONBOARDING_PREFS_H_
+diff --git a/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_ui.cc b/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_ui.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_ui.cc
+@@ -0,0 +1,74 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/webui/sora_onboarding/sora_onboarding_ui.h"
++
++#include <memory>
++
++#include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/ui/webui/settings/import_data_handler.h"
++#include "chrome/browser/ui/webui/settings/search_engines_handler.h"
++#include "chrome/browser/ui/webui/settings/settings_default_browser_handler.h"
++#include "chrome/browser/ui/webui/sora_onboarding/sora_onboarding_handler.h"
++#include "chrome/grit/generated_resources.h"
++#include "chrome/grit/sora_onboarding_resources.h"
++#include "chrome/grit/sora_onboarding_resources_map.h"
++#include "components/prefs/pref_service.h"
++#include "content/public/browser/web_ui.h"
++#include "content/public/browser/web_ui_data_source.h"
++#include "ui/base/webui/web_ui_util.h"
++#include "ui/webui/webui_util.h"
++
++SoraOnboardingUI::SoraOnboardingUI(content::WebUI* web_ui)
++    : content::WebUIController(web_ui) {
++  Profile* const profile = Profile::FromWebUI(web_ui);
++  profile->GetPrefs()->SetBoolean(sora::kOnboardingCompleted, true);
++
++  content::WebUIDataSource* const source =
++      content::WebUIDataSource::CreateAndAdd(profile, sora::kOnboardingHost);
++  static constexpr webui::LocalizedString kStrings[] = {
++      {"pageTitle", IDS_SORA_WELCOME_PAGE_TITLE},
++      {"welcomeTitle", IDS_SORA_WELCOME_TITLE},
++      {"welcomeSubtitle", IDS_SORA_WELCOME_SUBTITLE},
++      {"start", IDS_SORA_WELCOME_START},
++      {"back", IDS_SORA_WELCOME_BACK},
++      {"skip", IDS_SORA_WELCOME_SKIP},
++      {"importTitle", IDS_SORA_WELCOME_IMPORT_TITLE},
++      {"importDescription", IDS_SORA_WELCOME_IMPORT_DESCRIPTION},
++      {"importFresh", IDS_SORA_WELCOME_IMPORT_FRESH},
++      {"importRunning", IDS_SORA_WELCOME_IMPORT_RUNNING},
++      {"importFailed", IDS_SORA_WELCOME_IMPORT_FAILED},
++      {"importNone", IDS_SORA_WELCOME_IMPORT_NONE},
++      {"defaultTitle", IDS_SORA_WELCOME_DEFAULT_TITLE},
++      {"defaultDescription", IDS_SORA_WELCOME_DEFAULT_DESCRIPTION},
++      {"defaultYes", IDS_SORA_WELCOME_DEFAULT_YES},
++      {"defaultNo", IDS_SORA_WELCOME_DEFAULT_NO},
++      {"searchTitle", IDS_SORA_WELCOME_SEARCH_TITLE},
++      {"searchDescription", IDS_SORA_WELCOME_SEARCH_DESCRIPTION},
++      {"adsTitle", IDS_SORA_WELCOME_ADS_TITLE},
++      {"adsDescription", IDS_SORA_WELCOME_ADS_DESCRIPTION},
++      {"adsYes", IDS_SORA_WELCOME_ADS_YES},
++      {"adsNo", IDS_SORA_WELCOME_ADS_NO},
++      {"essentialsTitle", IDS_SORA_WELCOME_ESSENTIALS_TITLE},
++      {"essentialsDescription", IDS_SORA_WELCOME_ESSENTIALS_DESCRIPTION},
++      {"essentialsAdd", IDS_SORA_WELCOME_ESSENTIALS_ADD},
++      {"doneTitle", IDS_SORA_WELCOME_DONE_TITLE},
++      {"doneDescription", IDS_SORA_WELCOME_DONE_DESCRIPTION},
++      {"doneStart", IDS_SORA_WELCOME_DONE_START},
++  };
++  source->AddLocalizedStrings(kStrings);
++  webui::SetupWebUIDataSource(source, kSoraOnboardingResources,
++                              IDR_SORA_ONBOARDING_SORA_ONBOARDING_HTML);
++
++  web_ui->AddMessageHandler(std::make_unique<settings::ImportDataHandler>());
++  web_ui->AddMessageHandler(
++      std::make_unique<settings::DefaultBrowserHandler>());
++  web_ui->AddMessageHandler(
++      std::make_unique<settings::SearchEnginesHandler>(profile));
++  web_ui->AddMessageHandler(std::make_unique<SoraOnboardingHandler>());
++}
++
++SoraOnboardingUI::~SoraOnboardingUI() = default;
++
++WEB_UI_CONTROLLER_TYPE_IMPL(SoraOnboardingUI)
+diff --git a/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_ui.h b/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_ui.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_ui.h
+@@ -0,0 +1,33 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_WEBUI_SORA_ONBOARDING_SORA_ONBOARDING_UI_H_
++#define CHROME_BROWSER_UI_WEBUI_SORA_ONBOARDING_SORA_ONBOARDING_UI_H_
++
++#include "chrome/browser/ui/webui/sora_onboarding/sora_onboarding_prefs.h"
++#include "content/public/browser/web_ui_controller.h"
++#include "content/public/browser/webui_config.h"
++#include "content/public/common/url_constants.h"
++
++class SoraOnboardingUI;
++
++class SoraOnboardingUIConfig
++    : public content::DefaultWebUIConfig<SoraOnboardingUI> {
++ public:
++  SoraOnboardingUIConfig()
++      : DefaultWebUIConfig(content::kChromeUIScheme, sora::kOnboardingHost) {}
++};
++
++class SoraOnboardingUI : public content::WebUIController {
++ public:
++  explicit SoraOnboardingUI(content::WebUI* web_ui);
++  SoraOnboardingUI(const SoraOnboardingUI&) = delete;
++  SoraOnboardingUI& operator=(const SoraOnboardingUI&) = delete;
++  ~SoraOnboardingUI() override;
++
++ private:
++  WEB_UI_CONTROLLER_TYPE_DECL();
++};
++
++#endif  // CHROME_BROWSER_UI_WEBUI_SORA_ONBOARDING_SORA_ONBOARDING_UI_H_

@@ -1,5 +1,4 @@
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-index f3ab4f1..dcd218a 100644
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 @@ -52,6 +52,7 @@
@@ -43,24 +42,19 @@ index f3ab4f1..dcd218a 100644
  
  namespace {
  constexpr int kResizeAreaWidth = 5;
-@@ -115,6 +125,87 @@ constexpr double kVerticalTabsExpandOnHoverVelocityHeuristicThreshold = 0.25;
+@@ -115,6 +125,75 @@
  constexpr base::TimeDelta kVerticalTabsExpandOnHoverVelocityHeuristicEdgeDelay =
      base::Milliseconds(200);
  
-+// Sora: Zen's "+ New tab" row (sora/zen-spec.md, section 3). It takes the tab
-+// box (height and radius come from the tab layout constants); the rest is here.
-+constexpr int kSoraNewTabRowMargin = 2;         // Zen tab margin-block.
-+constexpr int kSoraNewTabRowPadding = 8;        // Zen tab padding-inline.
++constexpr int kSoraNewTabRowMargin = 2;
++constexpr int kSoraNewTabRowPadding = 8;
 +constexpr int kSoraNewTabRowIconSize = 16;
-+constexpr int kSoraNewTabRowIconLabelSpacing = 10;  // Zen favicon end margin.
-+constexpr int kSoraNewTabRowTitleSizeDelta = 2;     // 14px, like tab titles.
-+constexpr float kSoraNewTabRowLabelOpacity = 0.7f;  // currentColor 70%.
++constexpr int kSoraNewTabRowIconLabelSpacing = 10;
++constexpr int kSoraNewTabRowTitleSizeDelta = 2;
++constexpr float kSoraNewTabRowLabelOpacity = 0.7f;
 +constexpr float kSoraNewTabRowPressedScale = 0.985f;
 +constexpr base::TimeDelta kSoraNewTabRowPressDuration = base::Milliseconds(100);
 +
-+// Sora: the shared NewTabButton (same action, metrics and context menu) drawn
-+// as a tab-like row: transparent until hovered, icon and label at the leading
-+// edge, label at 70% of the tab text color, and a slight shrink while pressed.
 +class SoraNewTabRow : public shared::NewTabButton {
 +  METADATA_HEADER(SoraNewTabRow, shared::NewTabButton)
 +
@@ -78,15 +72,10 @@ index f3ab4f1..dcd218a 100644
 +    SetImageLabelSpacing(kSoraNewTabRowIconLabelSpacing);
 +    label()->SetFontList(
 +        gfx::FontList().DeriveWithSizeDelta(kSoraNewTabRowTitleSizeDelta));
-+    // The row is see-through, so the label gets grayscale text on its own
-+    // layer, as TabStripFlatEdgeButton::SetShouldShowLabel() does.
 +    label()->SetPaintToLayer();
 +    label()->layer()->SetFillsBoundsOpaquely(false);
 +    label()->SetSkipSubpixelRenderingOpacityCheck(true);
 +    label()->SetSubpixelRenderingEnabled(false);
-+    // TabStripFlatEdgeButton only manages its label when SetShouldShowLabel()
-+    // is on, so this text stays put. IDS_NEW_TAB is "New &tab": drop the
-+    // mnemonic the same way the action's tooltip does.
 +    SetText(BrowserActions::GetCleanTitleAndTooltipText(
 +        l10n_util::GetStringUTF16(IDS_NEW_TAB)));
 +  }
@@ -94,7 +83,6 @@ index f3ab4f1..dcd218a 100644
 +  SoraNewTabRow& operator=(const SoraNewTabRow&) = delete;
 +  ~SoraNewTabRow() override = default;
 +
-+  // views::View:
 +  void OnThemeChanged() override {
 +    shared::NewTabButton::OnThemeChanged();
 +    const bool frame_active =
@@ -108,7 +96,6 @@ index f3ab4f1..dcd218a 100644
 +  }
 +
 + protected:
-+  // views::Button:
 +  void StateChanged(ButtonState old_state) override {
 +    shared::NewTabButton::StateChanged(old_state);
 +    const bool pressed = GetState() == STATE_PRESSED;
@@ -131,14 +118,10 @@ index f3ab4f1..dcd218a 100644
  }  // namespace
  
  DEFINE_CLASS_CUSTOM_ELEMENT_EVENT_TYPE(VerticalTabStripRegionView,
-@@ -162,6 +253,26 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+@@ -162,6 +241,22 @@
    const int region_horizontal_padding =
        GetLayoutConstant(LayoutConstant::kVerticalTabStripHorizontalPadding);
  
-+  // Sora: "+ New tab" heads the tab list, as in Zen. It shows while the strip
-+  // is expanded; collapsed, the bottom container's new tab button is used.
-+  // The row is shown and hidden through a holder because action updates reset
-+  // the button's own visibility.
 +  auto sora_new_tab_row =
 +      std::make_unique<SoraNewTabRow>(browser_view->browser());
 +  sora_new_tab_row_pressed_subscription_ =
@@ -158,21 +141,18 @@ index f3ab4f1..dcd218a 100644
    auto* const top_button_separator =
        content_area_view_->AddChildView(std::make_unique<FrameSeparator>());
    // The TopContainer handles the padding distance to the separator so that we
-@@ -170,6 +281,9 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+@@ -170,6 +265,7 @@
        views::kMarginsKey, gfx::Insets::VH(0, region_horizontal_padding));
    top_button_separator->SetColorId(kColorTabDividerFrameActive);
    top_button_separator->SetInactiveColorId(kColorTabDividerFrameInactive);
-+  // Sora: Zen has no line under the strip's top buttons. The separator stays
-+  // in the tree because AddTabStripView() inserts the tab strip after it.
 +  top_button_separator->SetVisible(false);
    top_button_separator_ = top_button_separator;
  
    bottom_button_container_ = content_area_view_->AddChildView(
-@@ -427,8 +541,12 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -427,8 +523,11 @@
      button_available_size.set_width(button_available_size.width() -
                                      2 * horizontal_padding);
    }
-+  // Sora: no top button row while the toolbar is in the sidebar.
 +  const bool sora_hide_top_buttons = IsSoraToolbarInSidebar();
    const gfx::Size button_size =
 -      top_button_container_->GetPreferredSize(button_available_size);
@@ -182,7 +162,7 @@ index f3ab4f1..dcd218a 100644
    const gfx::Size tab_strip_size =
        tab_strip_view() ? tab_strip_view()->GetPreferredSize() : gfx::Size();
    const gfx::Size organizer_panel_size =
-@@ -453,7 +571,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -453,7 +552,7 @@
    // Lay out the top button container.
    layout.child_layouts.push_back(
        {.child_view = top_button_container_.get(),
@@ -191,12 +171,10 @@ index f3ab4f1..dcd218a 100644
         .bounds = gfx::Rect(
             horizontal_padding, 0,
             blending_with_organizer_tray
-@@ -489,6 +607,13 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -489,6 +588,11 @@
  }
  
  void VerticalTabStripRegionView::Layout(PassKey) {
-+  // Sora: entering or leaving fullscreen moves the toolbar in or out of the
-+  // sidebar without a collapse change, so drop the cached layout then.
 +  if (const bool toolbar_in_sidebar = IsSoraToolbarInSidebar();
 +      toolbar_in_sidebar != sora_toolbar_in_sidebar_) {
 +    sora_toolbar_in_sidebar_ = toolbar_in_sidebar;
@@ -205,23 +183,20 @@ index f3ab4f1..dcd218a 100644
    LayoutSuperclass<BaseTabStripRegionView>(this);
  
    // Manually position the resize area as it overlaps views handled by the flex
-@@ -916,6 +1041,11 @@ void VerticalTabStripRegionView::OnCollapseStateChanged(
+@@ -916,6 +1020,9 @@
      tab_strip_view()->SetCollapsedState(collapsed);
    }
  
-+  // Sora: swap the "+ New tab" row with the bottom new tab button, and show or
-+  // hide the top button row along with the sidebar toolbar.
 +  sora_new_tab_row_->SetVisible(!collapsed);
 +  InvalidateLayout();
 +
    if ((state == tabs::VerticalTabStripCollapseState::kCollapsing) ||
        (state == tabs::VerticalTabStripCollapseState::kExpanded &&
         IsAnimatingSize())) {
-@@ -943,12 +1073,28 @@ void VerticalTabStripRegionView::OnCollapseStateChanged(
+@@ -943,10 +1050,23 @@
  }
  
  bool VerticalTabStripRegionView::IsCollapseButtonHovered() const {
-+  // Sora: the footer's collapse toggle counts too.
 +  if (bottom_button_container_) {
 +    if (const views::View* const footer_collapse_button =
 +            bottom_button_container_->GetSoraCollapseButton();
@@ -233,100 +208,83 @@ index f3ab4f1..dcd218a 100644
        .Then(&VerticalTabStripTopContainer::GetCollapseButton)
        .Then(&views::View::IsMouseHovered)
        .value_or(false);
- }
- 
++}
++
 +bool VerticalTabStripRegionView::IsSoraToolbarInSidebar() const {
-+  // Same test as the toolbar: an expanded strip outside fullscreen, where the
-+  // browser layout puts the top container in the sidebar column.
 +  const views::Widget* const widget = GetWidget();
 +  return !state_controller_->IsCollapsed() &&
 +         !(widget && widget->IsFullscreen());
-+}
-+
+ }
+ 
  gfx::Rect VerticalTabStripRegionView::GetTabStripDraggableBounds() const {
-   // Tabs should be draggable from the top of the tab strip to the bottom of the
-   // tab strip's max size, saving space for the bottom button container and
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
-index 85f1aaa..4550aa8 100644
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
-@@ -197,6 +197,11 @@ class VerticalTabStripRegionView final
+@@ -197,6 +197,8 @@
  
    bool IsCollapseButtonHovered() const;
  
-+  // Sora: whether the toolbar sits at the top of the sidebar, mirroring
-+  // ToolbarView::UpdateSoraSidebarMode() (sidebar-toolbar.patch). The strip's
-+  // own top button row is hidden then, as Zen has none.
 +  bool IsSoraToolbarInSidebar() const;
 +
    // Returns the bounds within which tabs can be dragged in the vertical tab
    // strip.
    gfx::Rect GetTabStripDraggableBounds() const override;
-@@ -227,6 +232,11 @@ class VerticalTabStripRegionView final
+@@ -227,6 +229,9 @@
    raw_ptr<views::View> content_area_view_ = nullptr;
    raw_ptr<VerticalTabStripTopContainer> top_button_container_ = nullptr;
    raw_ptr<views::Separator> top_button_separator_ = nullptr;
-+  // Sora: holder of Zen's "+ New tab" row at the top of the tab list.
 +  raw_ptr<views::View> sora_new_tab_row_ = nullptr;
 +  base::CallbackListSubscription sora_new_tab_row_pressed_subscription_;
-+  // Sora: last IsSoraToolbarInSidebar() seen by Layout().
 +  bool sora_toolbar_in_sidebar_ = false;
    raw_ptr<VerticalTabStripBottomContainer> bottom_button_container_ = nullptr;
    raw_ptr<views::View> gemini_button_ = nullptr;
    raw_ptr<views::ResizeArea> resize_area_ = nullptr;
 diff --git a/chrome/browser/ui/views/tabs/vertical/top_container_button.cc b/chrome/browser/ui/views/tabs/vertical/top_container_button.cc
-index 1029f4c..ec0a6b6 100644
 --- a/chrome/browser/ui/views/tabs/vertical/top_container_button.cc
 +++ b/chrome/browser/ui/views/tabs/vertical/top_container_button.cc
-@@ -59,7 +59,9 @@ void TopContainerButton::UpdateIcon(const ui::ImageModel& icon_image) {
+@@ -59,7 +59,8 @@
  
    const ui::ImageModel image_model = ui::ImageModel::FromVectorIcon(
        *icon_image.GetVectorIcon().vector_icon(), GetForegroundColor(),
 -      GetLayoutConstant(LayoutConstant::kVerticalTabStripButtonIconSize));
-+      // Sora: icon size override, see SetIconSize().
 +      icon_size_.value_or(
 +          GetLayoutConstant(LayoutConstant::kVerticalTabStripButtonIconSize)));
  
    SetImageModel(views::Button::STATE_NORMAL, image_model);
    SetImageModel(views::Button::STATE_HOVERED, image_model);
 diff --git a/chrome/browser/ui/views/tabs/vertical/top_container_button.h b/chrome/browser/ui/views/tabs/vertical/top_container_button.h
-index 87dd1fb..f4809ef 100644
 --- a/chrome/browser/ui/views/tabs/vertical/top_container_button.h
 +++ b/chrome/browser/ui/views/tabs/vertical/top_container_button.h
-@@ -5,6 +5,8 @@
+@@ -4,6 +4,8 @@
+ 
  #ifndef CHROME_BROWSER_UI_VIEWS_TABS_VERTICAL_TOP_CONTAINER_BUTTON_H_
  #define CHROME_BROWSER_UI_VIEWS_TABS_VERTICAL_TOP_CONTAINER_BUTTON_H_
- 
-+#include <optional>
 +
++#include <optional>
+ 
  #include "ui/base/metadata/metadata_impl_macros.h"
  #include "ui/views/controls/button/label_button.h"
- 
-@@ -18,6 +20,10 @@ class TopContainerButton : public views::LabelButton {
+@@ -17,6 +19,8 @@
+   ~TopContainerButton() override;
  
    void UpdateIcon(const ui::ImageModel& icon_image);
- 
-+  // Sora: overrides kVerticalTabStripButtonIconSize. Must be called before the
-+  // button is bound to its action.
-+  void SetIconSize(int icon_size) { icon_size_ = icon_size; }
 +
++  void SetIconSize(int icon_size) { icon_size_ = icon_size; }
+ 
    void SetDelayIconUpdates(bool delay);
    void ApplyPendingIcon();
- 
-@@ -34,6 +40,8 @@ class TopContainerButton : public views::LabelButton {
+@@ -34,6 +38,7 @@
    ui::ColorId GetForegroundColor() const;
  
    bool delay_icon_updates_ = false;
-+  // Sora: see SetIconSize().
 +  std::optional<int> icon_size_;
    std::optional<ui::ImageModel> pending_icon_image_;
  
    base::CallbackListSubscription paint_as_active_subscription_;
 diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
-index 64150f8..ccae811 100644
 --- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
 +++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
-@@ -5,16 +5,34 @@
+@@ -5,15 +5,30 @@
  #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h"
  
  #include "base/functional/bind.h"
@@ -348,28 +306,19 @@ index 64150f8..ccae811 100644
 +#include "ui/views/layout/flex_layout_types.h"
 +#include "ui/views/layout/layout_types.h"
  #include "ui/views/view_class_properties.h"
- 
++
 +namespace {
-+// Sora: Zen footer buttons are standard toolbar buttons (sora/zen-spec.md,
-+// section 5): 28x28, 16px icon, 8px squircle radius drawn as ~4px round, the
-+// same shape as toolbar-shapes.patch.
 +constexpr int kSoraFooterButtonSize = 28;
 +constexpr int kSoraFooterIconSize = 16;
 +constexpr int kSoraFooterButtonRadius = 4;
 +}  // namespace
-+
+ 
  VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
      tabs::VerticalTabStripStateController* state_controller,
-     actions::ActionItem* root_action_item,
-@@ -41,6 +59,38 @@ VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
+@@ -41,6 +56,33 @@
  
    new_tab_button_ = AddChildView(std::move(new_tab_button));
  
-+  // Sora: Zen's footer row (library, workspaces, "+"). Sora has no workspaces
-+  // yet, so it holds the downloads page at the leading edge and the collapse
-+  // toggle (the strip's top button row is hidden while the toolbar sits in the
-+  // sidebar) at the trailing edge. The buttons live in their own row because
-+  // action updates reset a bound button's visibility.
 +  sora_action_view_controller_ =
 +      std::make_unique<views::ActionViewController>();
 +  sora_footer_ = AddChildView(std::make_unique<views::FlexLayoutView>());
@@ -400,12 +349,12 @@ index 64150f8..ccae811 100644
    OnCollapseStateChanged(state_controller->GetCollapseState());
    collapsed_state_change_subscription_ =
        state_controller->RegisterOnCollapseChanged(base::BindRepeating(
-@@ -57,6 +107,23 @@ bool VerticalTabStripBottomContainer::IsPositionInWindowCaption(
+@@ -55,6 +97,21 @@
+     const gfx::Point& point) {
+   for (views::View* child : children()) {
      if (!child->GetVisible()) {
-       continue;
-     }
-+    // Sora: only the footer's buttons count, so its empty middle still drags
-+    // the window.
++      continue;
++    }
 +    if (child == sora_footer_) {
 +      for (views::View* footer_button :
 +           {static_cast<views::View*>(sora_downloads_button_.get()),
@@ -419,18 +368,14 @@ index 64150f8..ccae811 100644
 +          }
 +        }
 +      }
-+      continue;
-+    }
+       continue;
+     }
      gfx::Point point_in_child = point;
-     views::View::ConvertPointToTarget(this, child, &point_in_child);
-     if (child->HitTestPoint(point_in_child)) {
-@@ -105,6 +172,39 @@ void VerticalTabStripBottomContainer::UpdateButtonStyles(bool collapsed) {
+@@ -105,6 +162,37 @@
    new_tab_button_->SetInsets(GetLayoutInsets(
        collapsed ? LayoutInset::VERTICAL_TAB_STRIP_BOTTOM_BUTTON_COLLAPSED
                  : LayoutInset::VERTICAL_TAB_STRIP_BOTTOM_BUTTON_UNCOLLAPSED));
 +
-+  // Sora: expanded, the footer replaces the new tab button and sits at the
-+  // bottom of the strip, as in Zen. Collapsed, Chromium's layout is kept.
 +  sora_footer_mode_ = !collapsed;
 +  if (sora_footer_mode_) {
 +    SetCrossAxisAlignment(views::LayoutAlignment::kEnd);
@@ -465,7 +410,6 @@ index 64150f8..ccae811 100644
  
  BEGIN_METADATA(VerticalTabStripBottomContainer)
 diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
-index b3583ec..a2104b4 100644
 --- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
 +++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
 @@ -5,8 +5,11 @@
@@ -480,23 +424,22 @@ index b3583ec..a2104b4 100644
  #include "ui/base/metadata/metadata_header_macros.h"
  #include "ui/views/layout/flex_layout_view.h"
  
-@@ -18,6 +21,11 @@ namespace actions {
+@@ -17,6 +20,11 @@
+ namespace actions {
  class ActionItem;
  }  // namespace actions
- 
++
 +namespace views {
 +class ActionViewController;
 +class LabelButton;
 +}  // namespace views
-+
+ 
  namespace tabs {
  class VerticalTabStripStateController;
- enum class VerticalTabStripCollapseState;
-@@ -38,12 +46,22 @@ class VerticalTabStripBottomContainer : public views::FlexLayoutView {
+@@ -38,11 +46,16 @@
  
    void OnCollapseStateChanged(tabs::VerticalTabStripCollapseState state);
  
-+  // Sora: the footer's collapse toggle, or nullptr.
 +  views::LabelButton* GetSoraCollapseButton() { return sora_collapse_button_; }
 +
   private:
@@ -504,24 +447,17 @@ index b3583ec..a2104b4 100644
    void OnNewTabButtonContextMenuClosed();
  
    void UpdateButtonStyles(bool collapsed);
- 
-+  // Sora: adds a footer button bound to `action_id`, or returns nullptr if the
-+  // browser has no such action.
-+  views::LabelButton* AddSoraFooterButton(actions::ActionId action_id);
-+  // Sora: shows either the footer or the new tab button. Also re-run after
-+  // the new tab action changes, since that resets the button's visibility.
-+  void UpdateSoraFooterVisibility();
 +
++  views::LabelButton* AddSoraFooterButton(actions::ActionId action_id);
++  void UpdateSoraFooterVisibility();
+ 
    raw_ptr<BrowserWindowInterface> browser_ = nullptr;
    raw_ptr<actions::ActionItem> root_action_item_ = nullptr;
-   raw_ptr<TabStripFlatEdgeButton> new_tab_button_ = nullptr;
-@@ -51,6 +69,16 @@ class VerticalTabStripBottomContainer : public views::FlexLayoutView {
+@@ -51,6 +64,14 @@
    base::CallbackListSubscription new_tab_button_pressed_subscription_;
  
    std::unique_ptr<ExpandOnHoverLock> expand_on_hover_lock_;
 +
-+  // Sora: Zen's sidebar footer, shown instead of the new tab button while the
-+  // strip is expanded (the new tab button moves to the top of the tab list).
 +  bool sora_footer_mode_ = false;
 +  std::unique_ptr<views::ActionViewController> sora_action_view_controller_;
 +  raw_ptr<views::FlexLayoutView> sora_footer_ = nullptr;

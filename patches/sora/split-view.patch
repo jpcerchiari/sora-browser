@@ -1,8 +1,7 @@
 diff --git a/chrome/browser/ui/views/frame/multi_contents_background_view.cc b/chrome/browser/ui/views/frame/multi_contents_background_view.cc
-index 56e57fa..e2b736c 100644
 --- a/chrome/browser/ui/views/frame/multi_contents_background_view.cc
 +++ b/chrome/browser/ui/views/frame/multi_contents_background_view.cc
-@@ -4,10 +4,32 @@
+@@ -4,10 +4,29 @@
  
  #include "chrome/browser/ui/views/frame/multi_contents_background_view.h"
  
@@ -23,19 +22,16 @@ index 56e57fa..e2b736c 100644
 +
 +namespace {
 +
-+// Sora: Zen's card shadow, `rgba(0, 0, 0, .24) 0 3px 8px`, the same values as
-+// the single card's (ShadowOverlayView, frame-polish.patch): a CSS blur of 8px
-+// is a gfx::ShadowValue blur of 24 (sigma 3.96).
 +constexpr int kSoraCardShadowOffsetY = 3;
 +constexpr double kSoraCardShadowBlur = 24;
 +constexpr SkColor kSoraCardShadowColor =
-+    SkColorSetARGB(0x3D, 0x00, 0x00, 0x00);  // 24%
++    SkColorSetARGB(0x3D, 0x00, 0x00, 0x00);
 +
 +}  // namespace
  
  MultiContentsBackgroundView::MultiContentsBackgroundView(
      BrowserView* browser_view)
-@@ -28,10 +50,30 @@ const gfx::RoundedCornersF& MultiContentsBackgroundView::GetRoundedCorners()
+@@ -28,10 +47,28 @@
    return layer()->rounded_corner_radii();
  }
  
@@ -53,26 +49,22 @@ index 56e57fa..e2b736c 100644
 +
  void MultiContentsBackgroundView::OnThemeChanged() {
    views::View::OnThemeChanged();
-+  // Sora: shared with SetSoraCards().
 +  UpdateLayerType();
 +}
 +
 +void MultiContentsBackgroundView::UpdateLayerType() {
    if (auto new_type = CalculateLayerType(); new_type != layer()->type()) {
-+    // Sora: the new layer would lose the rounded corners.
 +    const gfx::RoundedCornersF radii = layer()->rounded_corner_radii();
      SetPaintToLayer(new_type);
 +    SetRoundedCorners(radii);
    }
  
    if (layer()->AsSolidColor()) {
-@@ -44,12 +86,29 @@ void MultiContentsBackgroundView::OnThemeChanged() {
+@@ -44,12 +81,26 @@
  void MultiContentsBackgroundView::OnPaint(gfx::Canvas* canvas) {
    CHECK(layer()->AsTextured());
    ThemedBackground::PaintBackground(canvas, this, browser_view_);
 +
-+  // Sora: each split pane is a card with its own shadow. The panes cover the
-+  // cards themselves, so only the shadows show.
 +  if (sora_cards_.empty()) {
 +    return;
 +  }
@@ -91,14 +83,12 @@ index 56e57fa..e2b736c 100644
    const bool has_custom_image =
        !ThemedBackground::GetBackgroundColor(this, browser_view_).has_value();
 -  return has_custom_image ? ui::LAYER_TEXTURED : ui::LAYER_SOLID_COLOR;
-+  // Sora: the card shadows are painted.
 +  return has_custom_image || !sora_cards_.empty() ? ui::LAYER_TEXTURED
 +                                                  : ui::LAYER_SOLID_COLOR;
  }
  
  void MultiContentsBackgroundView::UpdateSolidLayerColor() {
 diff --git a/chrome/browser/ui/views/frame/multi_contents_background_view.h b/chrome/browser/ui/views/frame/multi_contents_background_view.h
-index 1328eaf..1440eb2 100644
 --- a/chrome/browser/ui/views/frame/multi_contents_background_view.h
 +++ b/chrome/browser/ui/views/frame/multi_contents_background_view.h
 @@ -5,6 +5,9 @@
@@ -111,14 +101,10 @@ index 1328eaf..1440eb2 100644
  #include "ui/views/view.h"
  class BrowserView;
  
-@@ -29,16 +32,28 @@ class MultiContentsBackgroundView : public views::View {
+@@ -29,16 +32,22 @@
    void SetRoundedCorners(const gfx::RoundedCornersF& radii);
    const gfx::RoundedCornersF& GetRoundedCorners() const;
  
-+  // Sora: Zen's split view cards (sora/zen-spec.md, section 12). Paints the
-+  // card shadow under each rect in `cards` (local coordinates), so the shadow
-+  // shows in the gap between split panes as well as around them. Empty when
-+  // not split.
 +  void SetSoraCards(std::vector<gfx::Rect> cards, float corner_radius);
 +
    // views::View:
@@ -127,21 +113,18 @@ index 1328eaf..1440eb2 100644
  
   private:
    ui::LayerType CalculateLayerType() const;
-+  // Sora: switches between a solid color and a textured layer as needed.
 +  void UpdateLayerType();
  
    void UpdateSolidLayerColor();
  
    const raw_ptr<BrowserView> browser_view_;
 +
-+  // Sora: see SetSoraCards().
 +  std::vector<gfx::Rect> sora_cards_;
 +  float sora_card_radius_ = 0;
  };
  
  #endif  // CHROME_BROWSER_UI_VIEWS_FRAME_MULTI_CONTENTS_BACKGROUND_VIEW_H_
 diff --git a/chrome/browser/ui/views/frame/multi_contents_resize_area.cc b/chrome/browser/ui/views/frame/multi_contents_resize_area.cc
-index 37a68df..b56a84f 100644
 --- a/chrome/browser/ui/views/frame/multi_contents_resize_area.cc
 +++ b/chrome/browser/ui/views/frame/multi_contents_resize_area.cc
 @@ -21,6 +21,7 @@
@@ -152,12 +135,10 @@ index 37a68df..b56a84f 100644
  
  namespace {
  constexpr int kHandleCornerRadius = 2;
-@@ -54,8 +55,17 @@ MultiContentsResizeHandle::MultiContentsResizeHandle() {
+@@ -54,8 +55,15 @@
  }
  
  void MultiContentsResizeHandle::UpdateVisibility() {
-+  // Sora: Zen's splitter is invisible, only the resize cursor shows on hover
-+  // (sora/zen-spec.md, section 12). The grip stays for keyboard focus.
 +  const auto* multi_contents_view =
 +      parent()->parent()
 +          ? views::AsViewClass<MultiContentsView>(parent()->parent())
@@ -172,7 +153,6 @@ index 37a68df..b56a84f 100644
  
  void MultiContentsResizeHandle::AddedToWidget() {
 diff --git a/chrome/browser/ui/views/frame/multi_contents_view.cc b/chrome/browser/ui/views/frame/multi_contents_view.cc
-index a756f07..da0b79d 100644
 --- a/chrome/browser/ui/views/frame/multi_contents_view.cc
 +++ b/chrome/browser/ui/views/frame/multi_contents_view.cc
 @@ -17,8 +17,10 @@
@@ -194,22 +174,16 @@ index a756f07..da0b79d 100644
  #include "ui/views/layout/flex_layout_types.h"
  #include "ui/views/layout/layout_types.h"
  #include "ui/views/layout/proposed_layout.h"
-@@ -54,7 +57,21 @@
+@@ -54,7 +57,15 @@
  
  namespace {
  constexpr int kSnapDistance = 15;
 -}
 +
-+// Sora: Chromium's padding between a split pane's outline and its contents,
-+// `kSplitViewContentPadding` in contents_container_view.cc. Restored when a
-+// split leaves Zen's card layout (e.g. on entering fullscreen).
 +constexpr int kChromiumSplitViewContentPadding = 4;
 +
-+// Sora: the pane border with Zen's cards: room for the outline only, which
-+// then hugs the card from outside, like Zen's active pane outline.
 +constexpr int kSoraSplitPaneBorder = ContentsContainerOutline::kThickness;
 +
-+// Sora: the resize area fills the gap between the two panes' borders.
 +constexpr int kSoraSplitResizeAreaSize =
 +    MultiContentsView::kSoraSplitGap - 2 * kSoraSplitPaneBorder;
 +static_assert(kSoraSplitResizeAreaSize > 0);
@@ -217,13 +191,15 @@ index a756f07..da0b79d 100644
  
  void MultiContentsView::ContentsSeparators::Reset() {
    top_separator = nullptr;
-@@ -259,6 +276,63 @@ bool MultiContentsView::IsInSplitView() const {
-   return resize_area_->GetVisible();
- }
+@@ -257,6 +268,60 @@
  
-+// static
+ bool MultiContentsView::IsInSplitView() const {
+   return resize_area_->GetVisible();
++}
++
 +bool MultiContentsView::IsSoraCardLayout(const BrowserView* browser_view) {
-+  if (!browser_view || browser_view->IsFullscreen()) {
++  if (!browser_view || !browser_view->GetWidget() ||
++      browser_view->IsFullscreen()) {
 +    return false;
 +  }
 +  const auto* vertical_tabs =
@@ -236,8 +212,6 @@ index a756f07..da0b79d 100644
 +}
 +
 +gfx::Insets MultiContentsView::GetSplitViewInsets() const {
-+  // Sora: the pane borders stick out of the card area by their own width, so
-+  // the contents themselves land on the card edges.
 +  if (IsSoraCardLayout()) {
 +    return gfx::Insets(-kSoraSplitPaneBorder);
 +  }
@@ -246,7 +220,6 @@ index a756f07..da0b79d 100644
 +
 +void MultiContentsView::UpdateSoraContainerBorders() {
 +  if (!IsInSplitView()) {
-+    // ContentsContainerView drops its border itself when leaving the split.
 +    return;
 +  }
 +  const gfx::Insets border(IsSoraCardLayout()
@@ -276,96 +249,75 @@ index a756f07..da0b79d 100644
 +  }
 +  background_view_->SetSoraCards(std::move(cards),
 +                                 kSplitViewContentCornerRadius);
-+}
-+
+ }
+ 
  void MultiContentsView::SetWebContentsAtIndex(
-     content::WebContents* web_contents,
-     int index) {
-@@ -521,7 +595,8 @@ views::ProposedLayout MultiContentsView::CalculateProposedLayout(
+@@ -521,7 +586,7 @@
        CalculateSeparatorLayouts(available_space, layouts.child_layouts);
  
    if (IsInSplitView()) {
 -    available_space.Inset(split_view_insets_);
-+    // Sora: see GetSplitViewInsets().
 +    available_space.Inset(GetSplitViewInsets());
    }
    ViewSizes sizes = GetViewSizes(available_space);
  
-@@ -559,6 +634,11 @@ views::ProposedLayout MultiContentsView::CalculateProposedLayout(
+@@ -559,6 +624,9 @@
  }
  
  void MultiContentsView::BeforeApplyLayout(const views::ProposedLayout& layout) {
-+  // Sora: Zen's split cards, see UpdateSoraContainerBorders() and
-+  // UpdateSoraCardShadows().
 +  UpdateSoraContainerBorders();
 +  UpdateSoraCardShadows(layout);
 +
    if (!target_content_bounds_) {
      for (auto& contents : contents_container_views_) {
        contents->SetTargetContentBounds(std::nullopt);
-@@ -744,6 +824,10 @@ MultiContentsView::ViewSizes MultiContentsView::GetViewSizes(
+@@ -744,6 +812,9 @@
      sizes.resize = GetSplitLayout() == split_tabs::SplitTabLayout::kSideBySide
                         ? resize_area_->GetPreferredSize().width()
                         : resize_area_->GetPreferredSize().height();
-+    // Sora: Zen's 8px gap between the cards (sora/zen-spec.md, section 12).
 +    if (IsSoraCardLayout()) {
 +      sizes.resize = kSoraSplitResizeAreaSize;
 +    }
      sizes.start = std::round(visual_data_.split_ratio() *
                               (available_size - sizes.resize));
      sizes.end = available_size - sizes.start - sizes.resize;
-@@ -806,6 +890,8 @@ void MultiContentsView::UpdateContentsBorderAndOverlay() {
+@@ -806,6 +877,7 @@
      contents_container_view->UpdateBorderAndOverlay(
          is_in_split, is_active, is_active && active_contents_view_highlighted_);
    }
-+  // Sora: entering a split resets the pane borders to Chromium's.
 +  UpdateSoraContainerBorders();
  }
  
  MultiContentsViewDropTargetController&
 diff --git a/chrome/browser/ui/views/frame/multi_contents_view.h b/chrome/browser/ui/views/frame/multi_contents_view.h
-index 1ed2038..ec1dfd7 100644
 --- a/chrome/browser/ui/views/frame/multi_contents_view.h
 +++ b/chrome/browser/ui/views/frame/multi_contents_view.h
-@@ -70,6 +70,17 @@ class MultiContentsView
+@@ -69,6 +69,11 @@
    static constexpr gfx::RoundedCornersF kSplitViewContentRoundedCorners{
        kSplitViewContentCornerRadius};
  
-+  // Sora: Zen's split view (sora/zen-spec.md, section 12). Each pane is its
-+  // own floating card, 8px from the next one, and the panes fill the card area
-+  // the single page uses, so their outer edges line up with it.
 +  static constexpr int kSoraSplitGap = 8;
 +
-+  // Sora: true when the contents float as Zen's card (vertical tabs and not
-+  // fullscreen, as in BrowserViewTabbedLayoutImpl's
-+  // `sora_floating_contents`), so a split view shows Zen's cards.
 +  static bool IsSoraCardLayout(const BrowserView* browser_view);
 +  bool IsSoraCardLayout() const;
 +
    MultiContentsView(BrowserView* browser_view,
                      std::unique_ptr<MultiContentsViewDelegate> delegate);
    MultiContentsView(const MultiContentsView&) = delete;
-@@ -282,6 +293,18 @@ class MultiContentsView
+@@ -281,6 +286,12 @@
  
    void UpdateContentsBorderAndOverlay();
  
-+  // Sora: the insets of the split panes. With Zen's cards the panes reach the
-+  // card edges and only their outlines sit outside (see
-+  // UpdateSoraContainerBorders()).
 +  gfx::Insets GetSplitViewInsets() const;
 +
-+  // Sora: Chromium pads each split pane by 4px inside its 1px outline. Zen's
-+  // cards have no padding, so with them the pane's border is only the outline.
 +  void UpdateSoraContainerBorders();
 +
-+  // Sora: tells the background which rects to draw card shadows under.
 +  void UpdateSoraCardShadows(const views::ProposedLayout& layout);
 +
    double CalculateRatioWithSnapPoints(double start_size,
                                        double total_size) const;
  
 diff --git a/chrome/browser/ui/views/frame/multi_contents_view_mini_toolbar.cc b/chrome/browser/ui/views/frame/multi_contents_view_mini_toolbar.cc
-index 3d3d583..f133cc7 100644
 --- a/chrome/browser/ui/views/frame/multi_contents_view_mini_toolbar.cc
 +++ b/chrome/browser/ui/views/frame/multi_contents_view_mini_toolbar.cc
 @@ -22,6 +22,7 @@
@@ -384,15 +336,10 @@ index 3d3d583..f133cc7 100644
  #include "ui/gfx/image/image_skia_operations.h"
  #include "ui/views/background.h"
  #include "ui/views/controls/button/image_button.h"
-@@ -161,6 +163,24 @@ void MultiContentsViewMiniToolbar::UpdateState(bool is_active,
+@@ -161,6 +163,19 @@
        ->SetInteriorMargin(is_active ? kActiveInteriorMargins
                                      : kInactiveInteriorMargins);
  
-+  // Sora: Zen's split panes have no toolbar of their own; the tab list shows
-+  // which tabs are split, and the tab context menu arranges, swaps and
-+  // unsplits them (sora/zen-spec.md, section 12). With nothing inside and no
-+  // margins its preferred size is empty, so the pane outline has no notch
-+  // for it (ContentsContainerOutline::GetPath()).
 +  const bool sora_hidden = MultiContentsView::IsSoraCardLayout(browser_view_);
 +  close_button_->SetVisible(!sora_hidden);
 +  if (sora_hidden) {
@@ -410,7 +357,6 @@ index 3d3d583..f133cc7 100644
  
    favicon_->SetVisible(!is_active);
 diff --git a/chrome/browser/ui/views/tabs/common/split_tab_view.cc b/chrome/browser/ui/views/tabs/common/split_tab_view.cc
-index cd06136..fef73aa 100644
 --- a/chrome/browser/ui/views/tabs/common/split_tab_view.cc
 +++ b/chrome/browser/ui/views/tabs/common/split_tab_view.cc
 @@ -4,6 +4,7 @@
@@ -436,42 +382,35 @@ index cd06136..fef73aa 100644
  #include "ui/gfx/geometry/rect.h"
  #include "ui/views/border.h"
  #include "ui/views/layout/delegating_layout_manager.h"
-@@ -30,6 +34,17 @@
+@@ -29,6 +33,15 @@
+ #include "ui/views/view_class_properties.h"
  #include "ui/views/view_utils.h"
  #include "ui/views/widget/widget.h"
- 
++
 +namespace {
 +
-+// Sora: the separator between the tabs of an inactive split row, 1px wide and
-+// 16px (--size-item-small) tall (zen-split-group.inc.css).
 +constexpr int kSoraSeparatorThickness = 1;
 +constexpr int kSoraSeparatorHeight = 16;
-+constexpr SkAlpha kSoraSeparatorAlphaLight = 0x1A;  // 10%
-+constexpr SkAlpha kSoraSeparatorAlphaDark = 0x33;   // 20%
++constexpr SkAlpha kSoraSeparatorAlphaLight = 0x1A;
++constexpr SkAlpha kSoraSeparatorAlphaDark = 0x33;
 +
 +}  // namespace
-+
+ 
  SplitTabView::SplitTabView(TabCollectionNode* collection_node)
      : orientation_(collection_node->orientation()),
-       collection_node_(collection_node),
-@@ -95,7 +110,10 @@ void SplitTabView::OnMouseMoved(const ui::MouseEvent& event) {
+@@ -95,7 +108,7 @@
  }
  
  void SplitTabView::OnPaint(gfx::Canvas* canvas) {
 -  if (pinned_) {
-+  // Sora: Zen's split row shares the pinned split's merged background: the
-+  // active tab's when the split is active (both tabs are then in the
-+  // foreground), the hover color while hovered, nothing otherwise.
 +  if (pinned_ || IsSoraSplitRow()) {
      const auto children = collection_node_
                                ? collection_node_->GetDirectChildren()
                                : TabCollectionNode::ChildViews();
-@@ -112,6 +130,12 @@ void SplitTabView::OnPaint(gfx::Canvas* canvas) {
+@@ -112,6 +125,10 @@
            GetInsets().top() / 2.0;
        canvas->DrawRoundRect(GetContentsBounds(), corner_radius, flags);
      }
-+    // Sora: an inactive split row has a thin separator between its tabs, also
-+    // while hovered.
 +    if (IsSoraSplitRow() && children.size() == 2 &&
 +        !views::AsViewClass<TabView>(children[0])->IsActive()) {
 +      PaintSoraSeparator(canvas, children[0], children[1]);
@@ -479,10 +418,12 @@ index cd06136..fef73aa 100644
    }
  
    views::View::OnPaint(canvas);
-@@ -207,6 +231,35 @@ void SplitTabView::OnDataChanged() {
-   UpdateBorder();
- }
+@@ -205,6 +222,32 @@
+   pinned_ = tabs[0]->IsPinned();
  
+   UpdateBorder();
++}
++
 +bool SplitTabView::IsSoraSplitRow() const {
 +  return orientation_ == TabStripOrientation::kVertical && !pinned_ &&
 +         !collapsed_;
@@ -491,7 +432,6 @@ index cd06136..fef73aa 100644
 +void SplitTabView::PaintSoraSeparator(gfx::Canvas* canvas,
 +                                      views::View* start,
 +                                      views::View* end) {
-+  // Only between tabs that share a row.
 +  if (start->bounds().y() != end->bounds().y()) {
 +    return;
 +  }
@@ -499,8 +439,6 @@ index cd06136..fef73aa 100644
 +                                 ->tab_styling()
 +                                 ->CalculateTargetColors()
 +                                 .foreground_color;
-+  // Zen's --zen-split-view-tab-separator-background: black at 10% in the
-+  // light theme, white at 20% in the dark one.
 +  const SkColor color = color_utils::IsDark(foreground)
 +                            ? SkColorSetA(SK_ColorBLACK, kSoraSeparatorAlphaLight)
 +                            : SkColorSetA(SK_ColorWHITE, kSoraSeparatorAlphaDark);
@@ -510,22 +448,16 @@ index cd06136..fef73aa 100644
 +  const int height = std::min(kSoraSeparatorHeight, start->height());
 +  const int y = start->bounds().y() + (start->height() - height) / 2;
 +  canvas->FillRect(gfx::Rect(x, y, kSoraSeparatorThickness, height), color);
-+}
-+
+ }
+ 
  void SplitTabView::UpdateBorder() {
-   if (pinned_) {
-     const bool is_frame_active =
 diff --git a/chrome/browser/ui/views/tabs/common/split_tab_view.h b/chrome/browser/ui/views/tabs/common/split_tab_view.h
-index 0d572de..b6fd3fd 100644
 --- a/chrome/browser/ui/views/tabs/common/split_tab_view.h
 +++ b/chrome/browser/ui/views/tabs/common/split_tab_view.h
-@@ -69,6 +69,14 @@ class SplitTabView : public TabCollectionZOrderManager,
+@@ -69,6 +69,11 @@
    void UpdateBorder();
    void UpdateHovered(bool hovered);
  
-+  // Sora: true for an unpinned split in the expanded vertical tab strip, which
-+  // is drawn as Zen's split row: one tab-shaped background for both tabs
-+  // (sora/zen-spec.md, section 12).
 +  bool IsSoraSplitRow() const;
 +  void PaintSoraSeparator(gfx::Canvas* canvas,
 +                          views::View* start,
@@ -535,29 +467,23 @@ index 0d572de..b6fd3fd 100644
        const views::SizeBounds& size_bounds) const;
    views::ProposedLayout CalculateVerticalLayout(
 diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui/views/tabs/common/tab_view.cc
-index e73d38e..f376d32 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_view.cc
 +++ b/chrome/browser/ui/views/tabs/common/tab_view.cc
-@@ -140,6 +140,14 @@ constexpr gfx::Tween::Type kSoraTabPressTween = gfx::Tween::FAST_OUT_SLOW_IN;
- // Sora: unloaded (discarded) tabs draw their title at 50%, like the favicon
- // (TabIcon::SetSoraZenStyle()).
+@@ -132,6 +132,10 @@
+ constexpr base::TimeDelta kSoraTabPressDuration = base::Milliseconds(100);
+ constexpr gfx::Tween::Type kSoraTabPressTween = gfx::Tween::FAST_OUT_SLOW_IN;
  constexpr float kSoraDiscardedTitleOpacity = 0.5f;
-+// Sora: Zen's split row (sora/zen-spec.md, section 12;
-+// zen-split-group.inc.css). The focused pane's tab is a 28px pill, 2px in from
-+// the row's sides, in --zen-split-view-active-tab-bg: --zen-toolbar-element-bg
-+// (text color at 8% light, 15% dark) at 60%.
 +constexpr int kSoraSplitTabHighlightHeight = 28;
 +constexpr int kSoraSplitTabHighlightHorizontalInset = 2;
-+constexpr SkAlpha kSoraSplitTabHighlightAlphaLight = 0x0C;  // 8% * 60%
-+constexpr SkAlpha kSoraSplitTabHighlightAlphaDark = 0x17;   // 15% * 60%
++constexpr SkAlpha kSoraSplitTabHighlightAlphaLight = 0x0C;
++constexpr SkAlpha kSoraSplitTabHighlightAlphaDark = 0x17;
  
  class TabHighlightPathGenerator : public views::HighlightPathGenerator {
   public:
-@@ -914,6 +922,13 @@ void TabView::OnPaint(gfx::Canvas* canvas) {
+@@ -899,6 +903,12 @@
      return;
    }
  
-+  // Sora: see IsSoraSplitRowTab().
 +  if (IsSoraSplitRowTab()) {
 +    PaintSoraSplitRowTab(canvas);
 +    views::View::OnPaint(canvas);
@@ -567,30 +493,29 @@ index e73d38e..f376d32 100644
    tab_styling()->PaintTab(canvas);
  
    views::View::OnPaint(canvas);
-@@ -1202,6 +1217,11 @@ void TabView::OnTabStateChanged() {
+@@ -1187,6 +1197,10 @@
    UpdateColors();
    UpdateZOrder();
    InvalidateLayout();
 +
-+  // Sora: a split row's background and separator depend on its tabs' state.
 +  if (split_ && parent()) {
 +    parent()->SchedulePaint();
 +  }
  }
  
  void TabView::UpdateZOrder() {
-@@ -1319,6 +1339,36 @@ void TabView::UpdateBorder() {
+@@ -1296,6 +1310,34 @@
+   } else if (GetBorder()) {
+     SetBorder(nullptr);
    }
- }
- 
++}
++
 +bool TabView::IsSoraSplitRowTab() const {
 +  return orientation_ == TabStripOrientation::kVertical && split_ &&
 +         !pinned_ && !collapsed_ && views::IsViewClass<SplitTabView>(parent());
 +}
 +
 +void TabView::PaintSoraSplitRowTab(gfx::Canvas* canvas) {
-+  // Both tabs of the active split are in the foreground (`active_`); only the
-+  // one whose pane has focus is marked.
 +  const tabs::TabInterface* tab = GetTabInterface();
 +  if (!active_ || !tab || !tab->IsActivated()) {
 +    return;
@@ -611,21 +536,16 @@ index e73d38e..f376d32 100644
 +  canvas->DrawRoundRect(
 +      gfx::RectF(highlight),
 +      GetLayoutConstant(LayoutConstant::kVerticalTabCornerRadius), flags);
-+}
-+
- bool TabView::IsEssentialsTile() const {
-   return orientation_ == TabStripOrientation::kVertical && pinned_ && !split_;
  }
+ 
+ bool TabView::IsEssentialsTile() const {
 diff --git a/chrome/browser/ui/views/tabs/common/tab_view.h b/chrome/browser/ui/views/tabs/common/tab_view.h
-index 81214e9..f32954c 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_view.h
 +++ b/chrome/browser/ui/views/tabs/common/tab_view.h
-@@ -188,6 +188,10 @@ class TabView : public views::View,
-   // Sora: pinned vertical tabs are painted as Zen's Essentials tiles.
+@@ -187,6 +187,8 @@
+ 
    bool IsEssentialsTile() const;
    void PaintEssentialsTile(gfx::Canvas* canvas);
-+  // Sora: a tab of Zen's split row (SplitTabView::IsSoraSplitRow()): the row
-+  // paints the shared background and the tab only marks the focused pane.
 +  bool IsSoraSplitRowTab() const;
 +  void PaintSoraSplitRowTab(gfx::Canvas* canvas);
    void UpdateColors();

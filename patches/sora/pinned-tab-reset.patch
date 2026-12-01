@@ -1,0 +1,242 @@
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -10924,4 +10924,6 @@
+ <translation id="416684462083548905">Abrir link no &amp;Glance</translation>
+ <translation id="2682115098929990759">Fechar guias acima</translation>
+ <translation id="5687548043782338120">{COUNT, plural, =1 {Descarregar guia} other {Descarregar guias}}</translation>
++<translation id="3922489995909523813">Redefinir guia fixada</translation>
++<translation id="5367160832250654235">Substituir URL fixada pela atual</translation>
+ </translationbundle>
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -21,4 +21,10 @@
+   <message name="IDS_SORA_TAB_CXMENU_UNLOAD_TABS" desc="Label of the tab context menu item that unloads the selected background tabs to free memory; they reload when opened.">
+     {COUNT, plural, =1 {Unload tab} other {Unload tabs}}
+   </message>
++  <message name="IDS_SORA_TAB_CXMENU_RESET_PINNED_TAB" desc="Label of the tab context menu item that takes a pinned tab back to the page it was pinned on.">
++    Reset pinned tab
++  </message>
++  <message name="IDS_SORA_TAB_CXMENU_REPLACE_PINNED_URL" desc="Label of the tab context menu item that makes the current page the one a pinned tab goes back to when reset.">
++    Replace pinned URL with current
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/sessions/session_service_base.cc b/chrome/browser/sessions/session_service_base.cc
+--- a/chrome/browser/sessions/session_service_base.cc
++++ b/chrome/browser/sessions/session_service_base.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/sessions/session_service_base.h"
++
++#include "chrome/browser/sessions/sora_pinned_url.h"
+ 
+ #include <stddef.h>
+ 
+@@ -673,6 +675,12 @@
+   if (is_pinned) {
+     command_storage_manager()->AppendRebuildCommand(
+         sessions::CreatePinnedStateCommand(session_id, true));
++    const GURL pinned_url = sora::GetPinnedUrl(tab);
++    if (pinned_url.is_valid()) {
++      command_storage_manager()->AppendRebuildCommand(
++          sessions::CreateAddTabExtraDataCommand(
++              session_id, sora::kPinnedUrlKey, pinned_url.spec()));
++    }
+   }
+ 
+   // Record the association between the sessionStorage namespace and the tab.
+diff --git a/chrome/browser/ui/browser_tabrestore.cc b/chrome/browser/ui/browser_tabrestore.cc
+--- a/chrome/browser/ui/browser_tabrestore.cc
++++ b/chrome/browser/ui/browser_tabrestore.cc
+@@ -16,6 +16,7 @@
+ #include "chrome/browser/sessions/session_restore.h"
+ #include "chrome/browser/sessions/session_service_base.h"
+ #include "chrome/browser/sessions/session_service_lookup.h"
++#include "chrome/browser/sessions/sora_pinned_url.h"
+ #include "chrome/browser/ui/browser_window.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/send_tab_to_self/send_tab_to_self_activation_tracker.h"
+@@ -85,6 +86,9 @@
+   glic::RestoreGlicStateFromExtraData(web_contents.get(), extra_data);
+   send_tab_to_self::SendTabToSelfActivationTracker::RestoreFromExtraData(
+       web_contents.get(), extra_data);
++  if (auto it = extra_data.find(sora::kPinnedUrlKey); it != extra_data.end()) {
++    sora::SetPinnedUrl(web_contents.get(), GURL(it->second));
++  }
+ 
+   std::vector<std::unique_ptr<NavigationEntry>> entries =
+       ContentSerializedNavigationBuilder::ToNavigationEntries(
+diff --git a/chrome/browser/ui/sessions/session_service_browser_helper.cc b/chrome/browser/ui/sessions/session_service_browser_helper.cc
+--- a/chrome/browser/ui/sessions/session_service_browser_helper.cc
++++ b/chrome/browser/ui/sessions/session_service_browser_helper.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ui/sessions/session_service_browser_helper.h"
++
++#include "chrome/browser/sessions/sora_pinned_url.h"
+ 
+ #include "base/check_deref.h"
+ #include "base/time/time.h"
+@@ -228,6 +230,18 @@
+         session_id_, sessions::SessionTabHelper::IdForTab(tab->GetContents()),
+         tab->IsPinned());
+   }
++
++  content::WebContents* const contents = tab->GetContents();
++  if (!tab->IsPinned()) {
++    sora::SetPinnedUrl(contents, GURL());
++  } else if (!sora::GetPinnedUrl(contents).is_valid()) {
++    sora::SetPinnedUrl(contents, contents->GetLastCommittedURL());
++  }
++  if (session_service) {
++    session_service->AddTabExtraData(
++        session_id_, sessions::SessionTabHelper::IdForTab(contents),
++        sora::kPinnedUrlKey, sora::GetPinnedUrl(contents).spec());
++  }
+ }
+ 
+ void SessionServiceBrowserHelper::TabGroupedStateChanged(
+diff --git a/chrome/browser/ui/tabs/tab_menu_model.cc b/chrome/browser/ui/tabs/tab_menu_model.cc
+--- a/chrome/browser/ui/tabs/tab_menu_model.cc
++++ b/chrome/browser/ui/tabs/tab_menu_model.cc
+@@ -530,6 +530,18 @@
+       TabStripModel::CommandTogglePinned,
+       will_pin ? IDS_TAB_CXMENU_PIN_TAB : IDS_TAB_CXMENU_UNPIN_TAB);
+ 
++  if (num_tabs == 1 && !will_pin) {
++    for (const auto [command, string_id] :
++         {std::pair(TabStripModel::CommandSoraResetPinnedTab,
++                    IDS_SORA_TAB_CXMENU_RESET_PINNED_TAB),
++          std::pair(TabStripModel::CommandSoraReplacePinnedUrl,
++                    IDS_SORA_TAB_CXMENU_REPLACE_PINNED_URL)}) {
++      AddItemWithStringId(command, string_id);
++      SetEnabledAt(GetItemCount() - 1,
++                   tab_strip_->IsContextMenuCommandEnabled(index, command));
++    }
++  }
++
+   if (features::IsMenuSimplificationEnabled()) {
+     SetIconForCommandId(
+         TabStripModel::CommandTogglePinned,
+diff --git a/chrome/browser/ui/tabs/tab_strip_model.cc b/chrome/browser/ui/tabs/tab_strip_model.cc
+--- a/chrome/browser/ui/tabs/tab_strip_model.cc
++++ b/chrome/browser/ui/tabs/tab_strip_model.cc
+@@ -49,6 +49,7 @@
+ #include "chrome/browser/reading_list/reading_list_model_factory.h"
+ #include "chrome/browser/resource_coordinator/tab_helper.h"
+ #include "chrome/browser/resource_coordinator/tab_lifecycle_unit_external.h"
++#include "chrome/browser/sessions/sora_pinned_url.h"
+ #include "chrome/browser/send_tab_to_self/send_tab_to_self_util.h"
+ #include "chrome/browser/ui/bookmarks/bookmark_utils.h"
+ #include "chrome/browser/ui/browser_command_controller.h"
+@@ -112,6 +113,7 @@
+ #include "content/public/browser/render_widget_host.h"
+ #include "content/public/browser/render_widget_host_view.h"
+ #include "content/public/browser/web_contents.h"
++#include "content/public/common/referrer.h"
+ #include "content/public/common/url_constants.h"
+ #include "media/base/media_switches.h"
+ #include "third_party/abseil-cpp/absl/container/flat_hash_set.h"
+@@ -2701,6 +2703,19 @@
+       return !GetTabsClosedByCommand(context_index, command_id).empty();
+     case CommandSoraUnloadTabs:
+       return !SoraGetTabsToUnload(context_index).empty();
++    case CommandSoraResetPinnedTab:
++    case CommandSoraReplacePinnedUrl: {
++      tabs::TabInterface* const tab = GetTabAtIndex(context_index);
++      content::WebContents* const contents = tab->GetContents();
++      if (!tab->IsPinned() || !contents) {
++        return false;
++      }
++      const GURL pinned_url = sora::GetPinnedUrl(contents);
++      if (command_id == CommandSoraResetPinnedTab && !pinned_url.is_valid()) {
++        return false;
++      }
++      return pinned_url != contents->GetLastCommittedURL();
++    }
+     case CommandDuplicate: {
+       std::vector<int> indices = GetIndicesForCommand(context_index);
+       for (int index : indices) {
+@@ -3246,6 +3261,23 @@
+                               base::Unretained(this), context_index,
+                               command_id),
+           /*delete_groups=*/false);
++      break;
++    }
++    case CommandSoraResetPinnedTab: {
++      content::WebContents* const contents =
++          GetTabAtIndex(context_index)->GetContents();
++      contents->GetController().LoadURL(
++          sora::GetPinnedUrl(contents), content::Referrer(),
++          ui::PAGE_TRANSITION_AUTO_BOOKMARK, std::string());
++      break;
++    }
++    case CommandSoraReplacePinnedUrl: {
++      tabs::TabInterface* const tab = GetTabAtIndex(context_index);
++      sora::SetPinnedUrl(tab->GetContents(),
++                         tab->GetContents()->GetLastCommittedURL());
++      for (auto& observer : observers_) {
++        observer.OnTabPinnedStateChanged(tab, context_index);
++      }
+       break;
+     }
+     case CommandSoraUnloadTabs: {
+diff --git a/components/tabs/public/tab_context_menu_command.h b/components/tabs/public/tab_context_menu_command.h
+--- a/components/tabs/public/tab_context_menu_command.h
++++ b/components/tabs/public/tab_context_menu_command.h
+@@ -41,6 +41,8 @@
+   CommandToggleFocusGroup,
+   CommandSoraCloseTabsAbove,
+   CommandSoraUnloadTabs,
++  CommandSoraResetPinnedTab,
++  CommandSoraReplacePinnedUrl,
+ };
+ // LINT.ThenChange(//tools/metrics/histograms/metadata/tab/histograms.xml:TabContextMenuCommand)
+ 
+diff --git a/chrome/browser/sessions/sora_pinned_url.h b/chrome/browser/sessions/sora_pinned_url.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sessions/sora_pinned_url.h
+@@ -0,0 +1,39 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_SESSIONS_SORA_PINNED_URL_H_
++#define CHROME_BROWSER_SESSIONS_SORA_PINNED_URL_H_
++
++#include <memory>
++
++#include "base/supports_user_data.h"
++#include "content/public/browser/web_contents.h"
++#include "url/gurl.h"
++
++namespace sora {
++
++inline constexpr char kPinnedUrlKey[] = "sora_pinned_url";
++
++struct PinnedUrlData : public base::SupportsUserData::Data {
++  explicit PinnedUrlData(const GURL& url) : url(url) {}
++  GURL url;
++};
++
++inline GURL GetPinnedUrl(content::WebContents* contents) {
++  auto* const data =
++      static_cast<PinnedUrlData*>(contents->GetUserData(kPinnedUrlKey));
++  return data ? data->url : GURL();
++}
++
++inline void SetPinnedUrl(content::WebContents* contents, const GURL& url) {
++  if (url.is_valid()) {
++    contents->SetUserData(kPinnedUrlKey, std::make_unique<PinnedUrlData>(url));
++  } else {
++    contents->RemoveUserData(kPinnedUrlKey);
++  }
++}
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_SESSIONS_SORA_PINNED_URL_H_

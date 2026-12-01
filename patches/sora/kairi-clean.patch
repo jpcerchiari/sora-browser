@@ -1,0 +1,369 @@
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -11055,4 +11055,5 @@
+ <translation id="4820820517230383374">CSS próprio</translation>
+ <translation id="5129657386196913603">Elementos apagados</translation>
+ <translation id="533263726386489310">Desfazer tudo</translation>
++<translation id="2922560965807694149">esconder</translation>
+ </translationbundle>
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -540,4 +540,7 @@
+   <message name="IDS_SORA_SETTINGS_SITES_RESET" desc="Button that removes every deletion and adjustment the user made on a site.">
+     Undo everything
+   </message>
++  <message name="IDS_SORA_KAIRI_APPROVAL_HIDE" desc="Action kAIri asks about: hiding blocks of the page on the whole site, like cookie banners. Follows "kAIri wants to".">
++    hide
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resources/sora_kairi/app.ts
+--- a/chrome/browser/resources/sora_kairi/app.ts
++++ b/chrome/browser/resources/sora_kairi/app.ts
+@@ -642,8 +642,14 @@
+ 
+ 
+   protected approvalAction_(): string {
+-    return this.approval_?.action === 'submit' ? '$i18n{approvalSubmit}' :
+-                                                 '$i18n{approvalClick}';
++    switch (this.approval_?.action) {
++      case 'submit':
++        return '$i18n{approvalSubmit}';
++      case 'hide':
++        return '$i18n{approvalHide}';
++      default:
++        return '$i18n{approvalClick}';
++    }
+   }
+ 
+   protected onAllowClick_() {
+diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/browser/resources/sora_kairi/browser_proxy.ts
+--- a/chrome/browser/resources/sora_kairi/browser_proxy.ts
++++ b/chrome/browser/resources/sora_kairi/browser_proxy.ts
+@@ -70,7 +70,7 @@
+ 
+ export interface Approval {
+   id: number;
+-  action: 'click'|'submit';
++  action: 'click'|'submit'|'hide';
+   label: string;
+   site: string;
+ }
+diff --git a/chrome/browser/sora/kairi/kairi_mcp.cc b/chrome/browser/sora/kairi/kairi_mcp.cc
+--- a/chrome/browser/sora/kairi/kairi_mcp.cc
++++ b/chrome/browser/sora/kairi/kairi_mcp.cc
+@@ -311,6 +311,30 @@
+   }
+   {
+     base::DictValue properties;
++    properties.Set("tab", TabProperty());
++    base::DictValue selectors = Property(
++        "array",
++        "CSS selectors of the blocks to hide. Omit to list candidates.");
++    base::DictValue item;
++    item.Set("type", "string");
++    selectors.Set("items", std::move(item));
++    properties.Set("selectors", std::move(selectors));
++    properties.Set("what",
++                   Property("string",
++                            "What goes away, in a few words in the user's "
++                            "language (\"cookie banner and sidebar\")."));
++    tools.Append(Tool(
++        "hide",
++        "Hides blocks of the page on every page of the site, for good, like "
++        "the user's own \"Delete element\": cookie banners, popups, "
++        "sidebars, ads, autoplay videos. Call it without selectors first: it "
++        "lists the blocks that stand out, with selectors. The user sees them "
++        "outlined and approves; they come back with the eye button in the "
++        "address bar.",
++        std::move(properties), base::ListValue()));
++  }
++  {
++    base::DictValue properties;
+     properties.Set("seconds",
+                    Property("number", "How long to wait, up to 10."));
+     tools.Append(Tool("wait", "Waits for the page to settle.",
+diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/kairi/kairi_service.cc
+--- a/chrome/browser/sora/kairi/kairi_service.cc
++++ b/chrome/browser/sora/kairi/kairi_service.cc
+@@ -509,6 +509,7 @@
+       }
+       if (conversation->read_only &&
+           (tool == "click" || tool == "type" || tool == "select" ||
++           tool == "hide" ||
+            (tool == "navigate" &&
+             !arguments.FindBool("new_tab").value_or(false)))) {
+         std::move(done).Run({.text = "This routine may only read. Open "
+diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/kairi/kairi_tab_tools.cc
+--- a/chrome/browser/sora/kairi/kairi_tab_tools.cc
++++ b/chrome/browser/sora/kairi/kairi_tab_tools.cc
+@@ -26,9 +26,11 @@
+ #include "chrome/browser/ui/browser_window/public/profile_browser_collection.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
+ #include "chrome/common/chrome_isolated_world_ids.h"
++#include "chrome/common/pref_names.h"
+ #include "components/content_extraction/content/browser/inner_text.h"
+ #include "components/input/native_web_keyboard_event.h"
+ #include "components/prefs/pref_service.h"
++#include "components/prefs/scoped_user_pref_update.h"
+ #include "components/tabs/public/tab_interface.h"
+ #include "components/viz/common/frame_sinks/copy_output_result.h"
+ #include "content/public/browser/navigation_controller.h"
+@@ -244,6 +246,105 @@
+       'px.';
+ })($1))JS";
+ 
++constexpr char kHideCandidatesScript[] = R"JS((() => {
++  const unique = (s) => {
++    try {
++      return document.querySelectorAll(s).length === 1;
++    } catch (e) {
++      return false;
++    }
++  };
++  const part = (el) => {
++    if (el.id && !/\d{3,}/.test(el.id) && unique('#' + CSS.escape(el.id))) {
++      return '#' + CSS.escape(el.id);
++    }
++    let s = el.localName + [...el.classList]
++        .filter((c) => !/\d{3,}/.test(c)).slice(0, 3)
++        .map((c) => '.' + CSS.escape(c)).join('');
++    const same = el.parentElement ? [...el.parentElement.children].filter(
++        (c) => c.localName === el.localName) : [];
++    if (same.length > 1) {
++      s += ':nth-of-type(' + (same.indexOf(el) + 1) + ')';
++    }
++    return s;
++  };
++  const selectorFor = (el) => {
++    const parts = [];
++    for (let e = el; e && e !== document.body && e !== document.documentElement;
++         e = e.parentElement) {
++      parts.unshift(part(e));
++      if (unique(parts.join(' > '))) {
++        break;
++      }
++    }
++    return parts.join(' > ');
++  };
++  const words = new RegExp('cookie|consent|gdpr|banner|popup|pop-up|modal|' +
++      'overlay|newsletter|subscribe|signup|sponsor|promo|advert|(^|[-_ ])ads?' +
++      '($|[-_ ])|sidebar|related|recommend|share|social|chat|notification',
++      'i');
++  const listed = [];
++  const out = [];
++  for (const el of document.body.querySelectorAll('*')) {
++    if (out.length >= 40) {
++      break;
++    }
++    if (listed.some((l) => l.contains(el))) {
++      continue;
++    }
++    const style = getComputedStyle(el);
++    if (style.display === 'none' || style.visibility === 'hidden') {
++      continue;
++    }
++    const r = el.getBoundingClientRect();
++    if (r.width < 40 || r.height < 20) {
++      continue;
++    }
++    const names = (el.id || '') + ' ' +
++        (typeof el.className === 'string' ? el.className : '');
++    const floating = style.position === 'fixed' || style.position === 'sticky';
++    if (!words.test(names) && !floating &&
++        !['aside', 'iframe', 'dialog'].includes(el.localName)) {
++      continue;
++    }
++    listed.push(el);
++    out.push(selectorFor(el) + ' (' + el.localName + ', ' + style.position +
++        ', ' + Math.round(r.width) + 'x' + Math.round(r.height) + '): ' +
++        (el.innerText || el.title || el.src || '').replace(/\s+/g, ' ')
++            .trim().slice(0, 80));
++  }
++  return out;
++})())JS";
++
++constexpr char kHidePreviewScript[] = R"JS(((selectors) => {
++  const found = selectors.filter((s) => {
++    try {
++      return document.querySelectorAll(s).length > 0;
++    } catch (e) {
++      return false;
++    }
++  });
++  if (found.length) {
++    const sheet = new CSSStyleSheet();
++    sheet.replaceSync(found.join(',') + '{outline:3px solid #e5484d!important;' +
++        'outline-offset:-3px!important;' +
++        'background-color:rgba(229,72,77,.12)!important}');
++    window.__kairiHidePreview = sheet;
++    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
++  }
++  return found;
++})($1))JS";
++
++constexpr char kHideClearScript[] = R"JS((() => {
++  const sheet = window.__kairiHidePreview;
++  if (sheet) {
++    document.adoptedStyleSheets =
++        document.adoptedStyleSheets.filter((s) => s !== sheet);
++    window.__kairiHidePreview = null;
++  }
++  return true;
++})())JS";
++
+ constexpr int kScreenshotMaxWidth = 1280;
+ constexpr base::TimeDelta kScreenshotTimeout = base::Seconds(5);
+ constexpr base::TimeDelta kMaxWait = base::Seconds(10);
+@@ -425,14 +526,19 @@
+     Screenshot(std::move(context));
+   } else if (tool == "scroll") {
+     Scroll(std::move(context));
+-  } else if (tool == "click" || tool == "type" || tool == "select") {
++  } else if (tool == "click" || tool == "type" || tool == "select" ||
++             tool == "hide") {
+     if (GetSiteMode(SiteOf(contents->GetLastCommittedURL())) ==
+         SiteMode::kBlock) {
+       std::move(context.done)
+           .Run(Failure("The user doesn't let kAIri act on this site."));
+       return;
+     }
+-    Act(std::move(context));
++    if (tool == "hide") {
++      Hide(std::move(context));
++    } else {
++      Act(std::move(context));
++    }
+   } else {
+     std::move(context.done).Run(Failure("Unknown tool: " + tool));
+   }
+@@ -709,4 +815,103 @@
+           context.tab, submit, std::move(context.done)));
+ }
+ 
++void TabTools::Hide(Context context) {
++  base::ListValue wanted;
++  if (const base::ListValue* selectors =
++          context.arguments.FindList("selectors")) {
++    for (const base::Value& selector : *selectors) {
++      if (selector.is_string() && !selector.GetString().empty()) {
++        wanted.Append(selector.Clone());
++      }
++    }
++  }
++  content::WebContents* const contents = context.tab.get();
++  if (wanted.empty()) {
++    RunScript(contents, kHideCandidatesScript,
++              base::BindOnce(&TabTools::OnHideCandidates,
++                             weak_ptr_factory_.GetWeakPtr(),
++                             std::move(context)));
++    return;
++  }
++  RunScript(contents,
++            Script(kHidePreviewScript,
++                   {base::WriteJson(wanted).value_or("[]")}),
++            base::BindOnce(&TabTools::OnHidePreview,
++                           weak_ptr_factory_.GetWeakPtr(), std::move(context)));
++}
++
++void TabTools::OnHideCandidates(Context context, base::Value result) {
++  if (!result.is_list() || result.GetList().empty()) {
++    std::move(context.done)
++        .Run(Text("No banners, popups, sidebars or frames stand out. Use "
++                  "snapshot to look for other blocks."));
++    return;
++  }
++  std::string text =
++      "Blocks that could be hidden (selector (tag, position, size): text). "
++      "Call hide again with the selectors to hide:\n";
++  for (const base::Value& line : result.GetList()) {
++    if (line.is_string()) {
++      text += line.GetString() + "\n";
++    }
++  }
++  std::move(context.done).Run(Text(std::move(text)));
++}
++
++void TabTools::OnHidePreview(Context context, base::Value found) {
++  if (!context.tab) {
++    std::move(context.done).Run(Failure("The tab closed."));
++    return;
++  }
++  if (!found.is_list() || found.GetList().empty()) {
++    std::move(context.done)
++        .Run(Failure("None of those selectors match anything on the page. "
++                     "Call hide without selectors to list candidates."));
++    return;
++  }
++  base::ListValue selectors = std::move(found).TakeList();
++  const std::string site = SiteOf(context.tab->GetLastCommittedURL());
++  if (GetSiteMode(site) == SiteMode::kAuto) {
++    SaveHidden(std::move(context), std::move(selectors), true);
++    return;
++  }
++  const std::string* const what = context.arguments.FindString("what");
++  AskCallback ask = context.ask;
++  ask.Run("hide", what ? *what : std::string(), site,
++          base::BindOnce(&TabTools::SaveHidden, weak_ptr_factory_.GetWeakPtr(),
++                         std::move(context), std::move(selectors)));
++}
++
++void TabTools::SaveHidden(Context context,
++                          base::ListValue selectors,
++                          bool allowed) {
++  if (context.tab) {
++    RunScript(context.tab.get(), kHideClearScript, base::DoNothing());
++  }
++  if (!allowed) {
++    std::move(context.done)
++        .Run(Failure("The user said no. Don't try it another way; ask them "
++                     "what to do."));
++    return;
++  }
++  if (!context.tab) {
++    std::move(context.done).Run(Failure("The tab closed."));
++    return;
++  }
++  const std::string site = SiteOf(context.tab->GetLastCommittedURL());
++  ScopedDictPrefUpdate update(profile_->GetPrefs(),
++                              prefs::kSoraZappedElements);
++  base::ListValue* const list = update->EnsureList(site);
++  for (const base::Value& selector : selectors) {
++    if (!std::ranges::contains(*list, selector)) {
++      list->Append(selector.Clone());
++    }
++  }
++  std::move(context.done)
++      .Run(Text(base::StringPrintf(
++          "Hid %zu block(s) on %s, on every page of the site. The user can "
++          "bring them back with the eye button in the address bar.",
++          selectors.size(), site.c_str())));
++}
++
+ }  // namespace kairi
+diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.h b/chrome/browser/sora/kairi/kairi_tab_tools.h
+--- a/chrome/browser/sora/kairi/kairi_tab_tools.h
++++ b/chrome/browser/sora/kairi/kairi_tab_tools.h
+@@ -62,6 +62,10 @@
+   void Act(Context context);
+   void OnElement(Context context, base::Value result);
+   void Perform(Context context, base::DictValue element);
++  void Hide(Context context);
++  void OnHideCandidates(Context context, base::Value result);
++  void OnHidePreview(Context context, base::Value found);
++  void SaveHidden(Context context, base::ListValue selectors, bool allowed);
+ 
+   const raw_ptr<Profile> profile_;
+   const raw_ptr<AgentTabs> agent_tabs_;
+diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
+--- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
++++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
+@@ -70,6 +70,7 @@
+       {"approvalTitle", IDS_SORA_KAIRI_APPROVAL_TITLE},
+       {"approvalClick", IDS_SORA_KAIRI_APPROVAL_CLICK},
+       {"approvalSubmit", IDS_SORA_KAIRI_APPROVAL_SUBMIT},
++      {"approvalHide", IDS_SORA_KAIRI_APPROVAL_HIDE},
+       {"allow", IDS_SORA_KAIRI_ALLOW},
+       {"allowAlways", IDS_SORA_KAIRI_ALLOW_ALWAYS},
+       {"deny", IDS_SORA_KAIRI_DENY},

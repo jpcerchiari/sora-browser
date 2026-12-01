@@ -1,5 +1,4 @@
 diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
-index 97e8151..7b0e509 100644
 --- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
 +++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
 @@ -296,6 +296,7 @@
@@ -10,32 +9,28 @@ index 97e8151..7b0e509 100644
  #include "ui/gfx/image/image.h"
  #include "ui/gfx/image/image_skia.h"
  #include "ui/gfx/image/image_skia_operations.h"
-@@ -391,6 +392,9 @@
+@@ -391,6 +392,8 @@
  
  #if !BUILDFLAG(IS_ANDROID)
  #include "chrome/browser/devtools/devtools_policy_dialog.h"
 +// Sora: "Open Link in Glance". nogncheck: a GN dep on the delegate's target
-+// risks a cycle through //chrome/browser/ui; both end up in the same binary.
 +#include "chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h"  // nogncheck
  #include "chrome/browser/ui/toasts/api/toast_id.h"
  #include "chrome/browser/ui/toasts/toast_controller.h"
  #include "chrome/browser/ui/toasts/toast_features.h"
-@@ -445,6 +449,10 @@ constexpr int IDC_SPELLCHECK_LANGUAGES_LAST =
+@@ -444,6 +447,8 @@
+     IDC_SPELLCHECK_LANGUAGES_FIRST + kMaxLanguages - 1;
  
  constexpr int kTabMenuIconSize = 16;
- 
-+// Sora: "Open Link in Glance". A free id in the link items' range of
-+// chrome_command_ids.h, kept here so that file stays untouched.
-+constexpr int kSoraOpenLinkInGlanceCommandId = 50119;
 +
++constexpr int kSoraOpenLinkInGlanceCommandId = 50119;
+ 
  base::OnceCallback<void(RenderViewContextMenu*)>* GetMenuShownCallback() {
    static base::NoDestructor<base::OnceCallback<void(RenderViewContextMenu*)>>
-       callback;
-@@ -775,6 +783,11 @@ int CollapseCommandsForUMA(int id) {
+@@ -775,6 +780,10 @@
      return IDC_OPEN_LINK_IN_PROFILE_FIRST;
    }
  
-+  // Sora: counted as "Open Link in New Tab", which has a UMA value.
 +  if (id == kSoraOpenLinkInGlanceCommandId) {
 +    return IDC_CONTENT_CONTEXT_OPENLINKNEWTAB;
 +  }
@@ -43,26 +38,23 @@ index 97e8151..7b0e509 100644
    return id;
  }
  
-@@ -2058,6 +2071,14 @@ void RenderViewContextMenu::AppendLinkItems() {
+@@ -2057,6 +2066,12 @@
+         menu_model_.SetElementIdentifierAt(command_index,
                                             kOpenLinkInSplitMenuItem);
        }
-     }
++    }
 +
-+    // Sora: "Open Link in Glance" (Zen's context menu item).
 +    if (show_open_in_new_tab && IsNormalBrowser() &&
 +        params_.link_url.SchemeIsHTTPOrHTTPS()) {
-+      // TODO(sora): translated string (Zen's zen-open-link-in-glance).
 +      menu_model_.AddItem(kSoraOpenLinkInGlanceCommandId,
 +                          u"Open Link in Glance");
-+    }
+     }
  #endif
  
-     if (params_.link_url.is_valid()) {
-@@ -3561,6 +3582,11 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
+@@ -3561,6 +3576,10 @@
               params_.link_url.IsStandard() &&
               IsOpenLinkAllowedByDlp(params_.link_url);
  
-+    // Sora: "Open Link in Glance".
 +    case kSoraOpenLinkInGlanceCommandId:
 +      return navigation_allowed && params_.link_url.SchemeIsHTTPOrHTTPS() &&
 +             IsOpenLinkAllowedByDlp(params_.link_url);
@@ -70,14 +62,13 @@ index 97e8151..7b0e509 100644
      case IDC_CONTENT_CONTEXT_COPYLINKLOCATION:
        return params_.unfiltered_link_url.is_valid();
  
-@@ -3949,6 +3975,21 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
+@@ -3949,6 +3968,20 @@
      case IDC_CONTENT_CONTEXT_OPENLINKSPLITVIEW:
  #if !BUILDFLAG(IS_ANDROID)
        OpenLinkInSplitView(split_tabs::SplitTabLayout::kSideBySide);
 +#endif  // !BUILDFLAG(IS_ANDROID)
 +      break;
 +
-+    // Sora: "Open Link in Glance". The card flies from where the menu opened.
 +    case kSoraOpenLinkInGlanceCommandId:
 +#if !BUILDFLAG(IS_ANDROID)
 +      if (BrowserWindowInterface* browser = GetBrowser()) {
@@ -93,13 +84,12 @@ index 97e8151..7b0e509 100644
        break;
      case IDC_CONTENT_CONTEXT_SAVELINKAS:
 diff --git a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
-index 01efaad..3b00301 100644
 --- a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
 +++ b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
-@@ -790,11 +790,8 @@ void BrowserWebContentsDelegate::SetContentsBounds(content::WebContents* source,
+@@ -789,11 +789,8 @@
+ 
  void BrowserWebContentsDelegate::UpdateTargetURL(content::WebContents* source,
                                                   const GURL& url) {
-   // Sora: Glance opens the link under the mouse.
 -  if (!glance_controller_ && GlanceController::IsSupported(*browser_)) {
 -    glance_controller_ = std::make_unique<GlanceController>(*browser_);
 -  }
@@ -110,11 +100,12 @@ index 01efaad..3b00301 100644
    }
  
    std::vector<StatusBubble*> status_bubbles =
-@@ -811,6 +808,27 @@ void BrowserWebContentsDelegate::UpdateTargetURL(content::WebContents* source,
+@@ -808,6 +805,26 @@
+       break;
+     }
    }
- }
- 
-+// Sora: glance-polish.
++}
++
 +bool BrowserWebContentsDelegate::SupportsGlance() const {
 +  return GlanceController::IsSupported(*browser_);
 +}
@@ -133,13 +124,10 @@ index 01efaad..3b00301 100644
 +    glance_controller_ = std::make_unique<GlanceController>(*browser_);
 +  }
 +  return glance_controller_.get();
-+}
-+
- // Sora: alt + click on a link opens it in Glance.
+ }
+ 
  bool BrowserWebContentsDelegate::PreHandleMouseEvent(
-     content::WebContents* source,
 diff --git a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h
-index 83769cf..fca7200 100644
 --- a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h
 +++ b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h
 @@ -12,6 +12,7 @@
@@ -150,74 +138,64 @@ index 83769cf..fca7200 100644
  
  class BrowserUiController;
  class BrowserWindow;
-@@ -53,6 +54,14 @@ class BrowserWebContentsDelegate : public content::WebContentsDelegate {
+@@ -52,6 +53,11 @@
+   static BrowserWebContentsDelegate* From(BrowserWindowInterface* browser);
    static const BrowserWebContentsDelegate* From(
        const BrowserWindowInterface* browser);
- 
-+  // Sora: whether this window has Glance (normal tabbed windows).
++
 +  bool SupportsGlance() const;
-+  // Sora: "Open Link in Glance" from the context menu of a link in the tab
-+  // `source`; the card flies from `point_in_screen`.
 +  void OpenLinkInGlance(content::WebContents* source,
 +                        const GURL& url,
 +                        const gfx::Point& point_in_screen);
-+
+ 
    // content::WebContentsDelegate:
    content::PictureInPictureResult EnterPictureInPicture(
-       content::WebContents* web_contents) override;
-@@ -265,6 +274,10 @@ class BrowserWebContentsDelegate : public content::WebContentsDelegate {
+@@ -264,6 +270,8 @@
        content::RenderFrameHost* render_frame_host) override;
  
   private:
-+  // Sora: the window's GlanceController, created on first use; null when the
-+  // window has no Glance.
 +  GlanceController* GetGlanceController();
 +
    const base::ElapsedTimer creation_timer_;
  
    const raw_ref<ExclusiveAccessManager> exclusive_access_manager_;
 diff --git a/chrome/browser/ui/tab_helpers.h b/chrome/browser/ui/tab_helpers.h
-index c6e05eb..ebacd2b 100644
 --- a/chrome/browser/ui/tab_helpers.h
 +++ b/chrome/browser/ui/tab_helpers.h
-@@ -26,6 +26,8 @@ class BrowserTabStripModelDelegate;
+@@ -26,6 +26,7 @@
  }  // namespace chrome
  
  class PreviewTab;
-+// Sora: Glance (chrome/browser/ui/views/glance).
 +class GlanceController;
  
  #endif  // BUILDFLAG(IS_ANDROID)
  
-@@ -78,6 +80,10 @@ class TabHelpers {
+@@ -78,6 +79,9 @@
  
    // Link Preview shows a preview of a page, then promote it as a new tab.
    friend class PreviewTab;
 +#if !BUILDFLAG(IS_ANDROID)
-+  // Sora: Glance does the same as Link Preview did (PreviewTab is gone).
 +  friend class GlanceController;
 +#endif  // !BUILDFLAG(IS_ANDROID)
  
    // FYI: Do NOT add any more friends here. The functions above are the ONLY
    // ones that need to call AttachTabHelpers; if you think you do, re-read the
 diff --git a/chrome/browser/ui/views/glance/BUILD.gn b/chrome/browser/ui/views/glance/BUILD.gn
-index 250eb10..4d94a88 100644
 --- a/chrome/browser/ui/views/glance/BUILD.gn
 +++ b/chrome/browser/ui/views/glance/BUILD.gn
-@@ -2,6 +2,8 @@
+@@ -1,6 +1,8 @@
+ # Copyright 2026 The Sora Browser Authors
  # Use of this source code is governed by a BSD-style license that can be
  # found in the LICENSE file.
- 
-+import("//build/config/ui.gni")
 +
++import("//build/config/ui.gni")
+ 
  assert(!is_android)
  
- # Sora: Glance, Zen's link preview (sora/zen-spec.md, section 10).
-@@ -23,13 +25,17 @@ source_set("glance") {
+@@ -22,13 +24,16 @@
      "//chrome/app:generated_resources",
      "//chrome/app/vector_icons",
      "//chrome/browser/ui:browser_tabstrip",
-+    # Sora: glance-polish (tab helpers, kColorSoraAccent, JS dialogs).
 +    "//chrome/browser/ui:tab_helpers",
      "//chrome/browser/ui/browser_window",
 +    "//chrome/browser/ui/color:color_headers",
@@ -230,18 +208,16 @@ index 250eb10..4d94a88 100644
 +    "//components/javascript_dialogs",
      "//skia",
      "//third_party/blink/public/common:headers",
-     "//third_party/blink/public/mojom:mojom_platform",
-@@ -42,4 +48,8 @@ source_set("glance") {
+     "//content/public/common",
+@@ -41,4 +46,7 @@
      "//ui/strings",
      "//ui/views/controls/webview",
    ]
 +  if (use_aura) {
-+    # Sora: scales the tab under the Glance.
 +    deps += [ "//ui/aura" ]
 +  }
  }
 diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browser/ui/views/glance/glance_controller.cc
-index b5e1d00..4f8de35 100644
 --- a/chrome/browser/ui/views/glance/glance_controller.cc
 +++ b/chrome/browser/ui/views/glance/glance_controller.cc
 @@ -6,10 +6,12 @@
@@ -276,7 +252,7 @@ index b5e1d00..4f8de35 100644
  #include "content/public/browser/navigation_controller.h"
  #include "content/public/browser/navigation_handle.h"
  #include "content/public/browser/page_navigator.h"
-@@ -45,27 +52,42 @@
+@@ -45,26 +52,41 @@
  #include "ui/base/window_open_disposition.h"
  #include "ui/color/color_id.h"
  #include "ui/color/color_provider.h"
@@ -310,86 +286,61 @@ index b5e1d00..4f8de35 100644
  #include "ui/views/controls/highlight_path_generator.h"
  #include "ui/views/controls/native/native_view_host.h"
  #include "ui/views/controls/webview/webview.h"
- 
++
 +#if defined(USE_AURA)
 +#include "ui/aura/window.h"
 +#include "ui/aura/window_observer.h"
 +#endif
-+
+ 
  namespace {
  
- // Values from sora/zen-spec.md, section 10.
-@@ -91,6 +113,46 @@ constexpr float kDragThreshold = 4.0f;
- // zen.glance.animation-duration.
+@@ -81,12 +103,80 @@
+ constexpr float kDragThreshold = 4.0f;
  constexpr base::TimeDelta kOpenDuration = base::Milliseconds(350);
  
-+// Sora: glance-polish, sora/zen-spec.md section 10, animation table.
-+// The open arc and the tab behind follow a spring with bounce 0.2 that is
-+// still (within 1%) after kOpenDuration, as ZenUIManager.springProgress().
 +constexpr double kOpenSpringBounce = 0.2;
 +constexpr double kSpringSettleDistance = 0.01;
-+// Arc height: 40% of the distance flown, at most 30px and at most 60% of the
-+// room on the side it bends to.
 +constexpr float kArcHeightRatio = 0.4f;
 +constexpr float kMaxArcHeight = 30.0f;
 +constexpr float kArcRoomRatio = 0.6f;
-+// The browser does not know the link's rect, so the card flies from a square
-+// of this size around the click.
 +constexpr int kLinkRectSize = 24;
-+// The page fades in over the first quarter of the open.
 +constexpr base::TimeDelta kPageFadeInDuration = kOpenDuration / 4;
-+// The tab behind shrinks to this (GLANCE_BACKGROUND_SCALE); its fade to 0.3
-+// is the backdrop veil.
 +constexpr float kBackgroundScale = 0.97f;
-+// Buttons fade in and slide from the card, after the arc is mostly done.
 +constexpr base::TimeDelta kButtonsInDelay = base::Milliseconds(150);
 +constexpr base::TimeDelta kButtonsInDuration = base::Milliseconds(200);
 +constexpr float kButtonsInOffset = -20.0f;
-+// Close: arc back in kOpenDuration (1 - (1 - t)^6), page fade 0.15s, buttons
-+// 120ms, tab behind back in kOpenDuration / 1.5. The overlay goes when the
-+// tab behind is back; the rest of the arc is invisible by then.
 +constexpr double kCloseArcExponent = 6;
 +constexpr base::TimeDelta kClosePageFadeDuration = base::Milliseconds(150);
 +constexpr base::TimeDelta kCloseButtonsFadeDuration = base::Milliseconds(120);
 +constexpr base::TimeDelta kCloseBackgroundDuration = kOpenDuration / 1.5;
-+// Buttons: hover scale 1.02, pressed 0.98, in 0.05s.
 +constexpr float kButtonHoverScale = 1.02f;
 +constexpr float kButtonPressedScale = 0.98f;
 +constexpr base::TimeDelta kButtonScaleDuration = base::Milliseconds(50);
-+// Esc with a focused element: the X turns red and reads "Confirm" for 3s.
 +constexpr base::TimeDelta kConfirmCloseTimeout = base::Seconds(3);
 +constexpr SkColor kConfirmCloseColor = SkColorSetRGB(220, 53, 69);
-+// The label is at most 4rem wide, 8px after the icon.
 +constexpr int kConfirmLabelMaxWidth = 64;
 +constexpr int kConfirmLabelSpacing = 8;
 +
  constexpr int kModifierMask =
      blink::WebInputEvent::kShiftKey | blink::WebInputEvent::kControlKey |
      blink::WebInputEvent::kAltKey | blink::WebInputEvent::kMetaKey;
-@@ -99,8 +161,65 @@ bool IsDarkFrame(const ui::ColorProvider* color_provider) {
-   return color_utils::IsDark(color_provider->GetColor(ui::kColorFrameActive));
- }
  
-+// Sora: position at `t` (0 to 1 of the duration) of an underdamped unit spring
-+// released from rest, scaled so that it is within kSpringSettleDistance of 1
-+// at t = 1. Overshoots 1 on the way.
+ bool IsDarkFrame(const ui::ColorProvider* color_provider) {
+   return color_utils::IsDark(color_provider->GetColor(ui::kColorFrameActive));
++}
++
 +double SpringProgress(double t) {
 +  if (t >= 1.0) {
 +    return 1.0;
 +  }
 +  const double damping = 1.0 - kOpenSpringBounce;
 +  const double root = std::sqrt(1.0 - damping * damping);
-+  // Envelope exponent at t = 1: e^-decay = settle distance (with the phase
-+  // term, as Zen computes the settle time).
 +  const double decay = -std::log(kSpringSettleDistance * root / damping);
 +  const double a = decay * t;
 +  const double b = a * root / damping;
 +  return 1.0 - std::exp(-a) * (std::cos(b) + damping / root * std::sin(b));
 +}
 +
-+// Sora: rect of the card at `progress` of its flight from `from` to `to`,
-+// along an arc that bends to the side with more room (Zen's
-+// #createGlanceArcSequence).
 +gfx::Rect ArcRect(const gfx::Rect& from,
 +                  const gfx::Rect& to,
 +                  double progress,
@@ -417,22 +368,14 @@ index b5e1d00..4f8de35 100644
 +                                         width, card_height));
 +}
 +
-+// Sora: 0 to 1 over `duration`, starting `delay` into the animation.
 +double Phase(base::TimeDelta elapsed,
 +             base::TimeDelta duration,
 +             base::TimeDelta delay = base::TimeDelta()) {
 +  return std::clamp((elapsed - delay) / duration, 0.0, 1.0);
-+}
-+
- // Round button of the Glance column. The icon is the accent color over a
- // near-black (light theme) or near-white (dark theme) circle.
-+// Sora: glance-polish. Zen accent (kColorSoraAccent), hover and pressed
-+// scale, a layer for the entrance animation, and the close button's
-+// "Confirm" state.
- class GlanceButton : public views::ImageButton {
-   METADATA_HEADER(GlanceButton, views::ImageButton)
+ }
  
-@@ -108,15 +227,46 @@ class GlanceButton : public views::ImageButton {
+ class GlanceButton : public views::ImageButton {
+@@ -96,27 +186,56 @@
    GlanceButton(PressedCallback callback,
                 const gfx::VectorIcon& icon,
                 const std::u16string& tooltip)
@@ -447,7 +390,6 @@ index b5e1d00..4f8de35 100644
      SetImageVerticalAlignment(ALIGN_MIDDLE);
      SetTooltipText(tooltip);
 -    views::InstallCircleHighlightPathGenerator(this);
-+    // A circle while square, a pill while it shows "Confirm".
 +    views::InstallPillHighlightPathGenerator(this);
 +    SetPaintToLayer();
 +    layer()->SetFillsBoundsOpaquely(false);
@@ -455,14 +397,12 @@ index b5e1d00..4f8de35 100644
 +
 +  float entrance_opacity() const { return layer()->opacity(); }
 +
-+  // Opacity and horizontal offset while the column fades in or out.
 +  void SetEntrance(float opacity, float offset_x) {
 +    layer()->SetOpacity(opacity);
 +    entrance_offset_ = offset_x;
 +    UpdateTransform(/*animate=*/false);
 +  }
 +
-+  // Red pill with a white icon and "Confirm", or back to the circle.
 +  void SetConfirming(bool confirming) {
 +    if (confirming_ == confirming) {
 +      return;
@@ -476,7 +416,6 @@ index b5e1d00..4f8de35 100644
 +    SchedulePaint();
 +  }
 +
-+  // Width for the current state.
 +  int GetWidth() const {
 +    if (!confirming_) {
 +      return kButtonSize;
@@ -484,8 +423,7 @@ index b5e1d00..4f8de35 100644
 +    return kButtonSize + kConfirmLabelSpacing + GetLabelWidth();
    }
  
-   // views::ImageButton:
-@@ -124,12 +274,14 @@ class GlanceButton : public views::ImageButton {
+   void OnPaintBackground(gfx::Canvas* canvas) override {
      const ui::ColorProvider* color_provider = GetColorProvider();
      const bool dark = IsDarkFrame(color_provider);
      SkColor color;
@@ -502,11 +440,12 @@ index b5e1d00..4f8de35 100644
            dark ? SkColorSetRGB(0xE2, 0xE2, 0xE2)
                 : SkColorSetRGB(0x1C, 0x1C, 0x1C),
            0.04f);
-@@ -138,8 +290,76 @@ class GlanceButton : public views::ImageButton {
+@@ -125,8 +244,74 @@
      flags.setAntiAlias(true);
      flags.setColor(color);
      const gfx::RectF bounds(GetLocalBounds());
 -    canvas->DrawCircle(bounds.CenterPoint(), bounds.width() / 2, flags);
+-  }
 +    canvas->DrawRoundRect(bounds, bounds.height() / 2, flags);
 +  }
 +
@@ -525,7 +464,6 @@ index b5e1d00..4f8de35 100644
 +
 +  void OnBoundsChanged(const gfx::Rect& previous_bounds) override {
 +    views::ImageButton::OnBoundsChanged(previous_bounds);
-+    // The scale pivots around the center.
 +    UpdateTransform(/*animate=*/false);
 +  }
 +
@@ -535,7 +473,6 @@ index b5e1d00..4f8de35 100644
 +  }
 +
 + private:
-+  // TODO(sora): translated string; Zen's is zen-glance-confirm-close.
 +  static std::u16string GetConfirmLabel() { return u"Confirm"; }
 +
 +  int GetLabelWidth() const {
@@ -571,7 +508,7 @@ index b5e1d00..4f8de35 100644
 +    } else {
 +      layer()->SetTransform(transform);
 +    }
-   }
++  }
 +
 +  const raw_ref<const gfx::VectorIcon> icon_;
 +  const gfx::FontList label_font_list_;
@@ -580,7 +517,7 @@ index b5e1d00..4f8de35 100644
  };
  
  BEGIN_METADATA(GlanceButton)
-@@ -163,10 +383,11 @@ class GlanceView : public views::View {
+@@ -148,10 +333,11 @@
      base::RemoveChars(
          l10n_util::GetStringUTF16(IDS_CONTENT_CONTEXT_OPENLINKNEWTAB), u"&",
          &open_as_tab);
@@ -594,21 +531,17 @@ index b5e1d00..4f8de35 100644
      buttons_.push_back(AddChildView(std::make_unique<GlanceButton>(
          base::BindRepeating(&GlanceController::RequestOpenAsTab,
                              base::Unretained(controller), /*split=*/false),
-@@ -180,28 +401,48 @@ class GlanceView : public views::View {
+@@ -165,26 +351,43 @@
  
    views::WebView* web_view() { return web_view_; }
  
-+  // Sora: glance-polish animation state.
-+  // Where the card rests.
 +  const gfx::Rect& card() const { return card_; }
-+  // Where the card is drawn: in flight during the animations.
 +  gfx::Rect current_card() const { return animated_card_.value_or(card_); }
 +  void SetAnimatedCard(std::optional<gfx::Rect> card) {
 +    animated_card_ = card;
 +    LayoutCard();
 +    SchedulePaint();
 +  }
-+  // 0 to 1 of the backdrop veil.
 +  void SetBackdropOpacity(float opacity) {
 +    backdrop_opacity_ = opacity;
 +    SchedulePaint();
@@ -624,7 +557,6 @@ index b5e1d00..4f8de35 100644
 +    LayoutButtons();
 +  }
 +
-   // views::View:
    void OnBoundsChanged(const gfx::Rect& previous_bounds) override {
      const gfx::Rect bounds = GetLocalBounds();
      card_ = bounds;
@@ -632,7 +564,6 @@ index b5e1d00..4f8de35 100644
      card_.set_x(bounds.x() + (bounds.width() - card_.width()) / 2);
 -    web_view_->SetBoundsRect(card_);
 -
--    // Right of the card, kept inside the tab when the tab is narrow.
 -    const int x = std::min(card_.right() + kButtonsSpacing,
 -                           bounds.right() - kButtonSize);
 -    int y = card_.y() + kButtonsTop + kButtonsSpacing;
@@ -653,9 +584,9 @@ index b5e1d00..4f8de35 100644
 +                    base::ClampRound<SkAlpha>(kBackdropAlpha *
 +                                              backdrop_opacity_)));
  
-     // The page background under the card, which also casts its shadow.
      cc::PaintFlags flags;
-@@ -211,7 +452,7 @@ class GlanceView : public views::View {
+     flags.setAntiAlias(true);
+@@ -193,7 +396,7 @@
      flags.setLooper(gfx::CreateShadowDrawLooper({gfx::ShadowValue(
          kCardShadowOffset, kCardShadowBlur,
          SkColorSetA(SK_ColorBLACK, kCardShadowAlpha))}));
@@ -663,14 +594,11 @@ index b5e1d00..4f8de35 100644
 +    canvas->DrawRoundRect(gfx::RectF(current_card()), kCardRadius, flags);
    }
  
-   // A click on the faded tab closes the Glance.
-@@ -226,19 +467,143 @@ class GlanceView : public views::View {
+   bool OnMousePressed(const ui::MouseEvent& event) override {
+@@ -207,19 +410,131 @@
    }
  
   private:
-+  // Sora: in flight, the page keeps the size of the resting card and is
-+  // scaled into the flying one (NativeViewHost::SetNativeViewSize), so it
-+  // does not relayout on every frame.
 +  void LayoutCard() {
 +    web_view_->SetBoundsRect(current_card());
 +    web_view_->holder()->SetNativeViewSize(
@@ -679,7 +607,6 @@ index b5e1d00..4f8de35 100644
 +
 +  void LayoutButtons() {
 +    const gfx::Rect bounds = GetLocalBounds();
-+    // Right of the card, kept inside the tab when the tab is narrow.
 +    int y = card_.y() + kButtonsTop + kButtonsSpacing;
 +    for (views::View* button : buttons_) {
 +      const int width = static_cast<GlanceButton*>(button)->GetWidth();
@@ -709,11 +636,6 @@ index b5e1d00..4f8de35 100644
 +
  }  // namespace
  
-+// Sora: scales the tab under the Glance, as Zen scales its browser container.
-+// The tab's page is an aura window hosted by the NativeViewHost of its
-+// ContentsWebView, so a transform on that window shrinks the page without a
-+// relayout. NativeViewHostAura::ShowWidget() sets the window's transform on
-+// every layout of the host, so the scale goes back on after each change.
 +#if defined(USE_AURA)
 +class GlanceController::BackgroundScaler : public aura::WindowObserver {
 + public:
@@ -739,7 +661,6 @@ index b5e1d00..4f8de35 100644
 +    Apply();
 +  }
 +
-+  // aura::WindowObserver:
 +  void OnWindowTransformed(aura::Window* window,
 +                           ui::PropertyChangeReason reason) override {
 +    if (applying_) {
@@ -760,7 +681,6 @@ index b5e1d00..4f8de35 100644
 +  }
 +
 + private:
-+  // Not from inside the window's own notifications.
 +  void ApplySoon() {
 +    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
 +        FROM_HERE, base::BindOnce(&BackgroundScaler::Apply,
@@ -790,7 +710,6 @@ index b5e1d00..4f8de35 100644
 +  base::WeakPtrFactory<BackgroundScaler> weak_factory_{this};
 +};
 +#else
-+// Sora: other platforms keep the tab behind at its size, under the veil.
 +class GlanceController::BackgroundScaler {
 + public:
 +  explicit BackgroundScaler(content::WebContents* contents) {}
@@ -809,7 +728,7 @@ index b5e1d00..4f8de35 100644
    browser_->GetTabStripModel()->AddObserver(this);
  }
  
-@@ -301,7 +666,8 @@ bool GlanceController::OnMouseEvent(content::WebContents* source,
+@@ -279,7 +594,8 @@
          base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
              FROM_HERE,
              base::BindOnce(&GlanceController::Open, weak_factory_.GetWeakPtr(),
@@ -819,7 +738,7 @@ index b5e1d00..4f8de35 100644
        }
        return true;
      }
-@@ -310,8 +676,47 @@ bool GlanceController::OnMouseEvent(content::WebContents* source,
+@@ -288,8 +604,46 @@
    }
  }
  
@@ -848,7 +767,6 @@ index b5e1d00..4f8de35 100644
    closing_ = true;
 +  confirm_close_timer_.Stop();
 +
-+  // Sora: arc back to the link, as in Zen. Close() runs when it ends.
 +  GlanceView* view = GetGlanceView(widget_.get());
 +  if (animate && view && widget_->IsVisible() &&
 +      gfx::Animation::ShouldRenderRichAnimation()) {
@@ -867,7 +785,7 @@ index b5e1d00..4f8de35 100644
    if (widget_) {
      widget_->Hide();
    }
-@@ -370,6 +775,24 @@ void GlanceController::CloseContents(content::WebContents* source) {
+@@ -347,12 +701,37 @@
    RequestClose();
  }
  
@@ -875,9 +793,6 @@ index b5e1d00..4f8de35 100644
 +GlanceController::PreHandleKeyboardEvent(
 +    content::WebContents* source,
 +    const input::NativeWebKeyboardEvent& event) {
-+  // Sora: Ctrl+W (and Ctrl+F4) would otherwise reach the window through
-+  // HandleKeyboardEvent() and close the tab under the Glance. Zen closes the
-+  // Glance's own tab, which is the Glance.
 +  if (event.GetType() == blink::WebInputEvent::Type::kRawKeyDown &&
 +      (event.GetModifiers() & kModifierMask) ==
 +          blink::WebInputEvent::kControlKey &&
@@ -892,12 +807,9 @@ index b5e1d00..4f8de35 100644
  bool GlanceController::HandleKeyboardEvent(
      content::WebContents* source,
      const input::NativeWebKeyboardEvent& event) {
-@@ -377,6 +800,18 @@ bool GlanceController::HandleKeyboardEvent(
+   if (event.GetType() == blink::WebInputEvent::Type::kRawKeyDown) {
      const int modifiers = event.GetModifiers() & kModifierMask;
-     // Esc the page did not use closes; Ctrl+O opens as a tab, as in Zen.
      if (event.windows_key_code == ui::VKEY_ESCAPE && !modifiers) {
-+      // Sora: with an element of the page focused (say, while typing), the
-+      // first Esc only arms the X for kConfirmCloseTimeout.
 +      if (page_has_focused_element_ && !confirm_close_timer_.IsRunning()) {
 +        if (GlanceView* view = GetGlanceView(widget_.get())) {
 +          view->SetCloseConfirming(true);
@@ -911,10 +823,12 @@ index b5e1d00..4f8de35 100644
        RequestClose();
        return true;
      }
-@@ -392,6 +827,40 @@ bool GlanceController::HandleKeyboardEvent(
+@@ -365,6 +744,38 @@
+   content::WebContents* parent = parent_.get();
+   return parent && parent->GetDelegate() &&
           parent->GetDelegate()->HandleKeyboardEvent(source, event);
- }
- 
++}
++
 +content::JavaScriptDialogManager* GlanceController::GetJavaScriptDialogManager(
 +    content::WebContents* source) {
 +  return javascript_dialogs::AppModalDialogManager::GetInstance();
@@ -922,7 +836,6 @@ index b5e1d00..4f8de35 100644
 +
 +void GlanceController::OnFocusChangedInPage(
 +    const content::FocusedNodeDetails& details) {
-+  // Blink reports an empty rect when focus goes back to the document.
 +  page_has_focused_element_ = !details.node_bounds_in_screen.IsEmpty();
 +}
 +
@@ -943,16 +856,13 @@ index b5e1d00..4f8de35 100644
 +  if (widget_) {
 +    widget_->Hide();
 +  }
-+  // Not from inside the animation's own notification.
 +  base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
 +      FROM_HERE,
 +      base::BindOnce(&GlanceController::Close, weak_factory_.GetWeakPtr()));
-+}
-+
+ }
+ 
  void GlanceController::OnTabStripModelChanged(
-     TabStripModel* tab_strip_model,
-     const TabStripModelChange& change,
-@@ -412,7 +881,7 @@ void GlanceController::OnViewBoundsChanged(views::View* observed_view) {
+@@ -386,7 +797,7 @@
  void GlanceController::OnViewIsDeleting(views::View* observed_view) {
    view_observations_.RemoveAllObservations();
    container_ = nullptr;
@@ -961,7 +871,7 @@ index b5e1d00..4f8de35 100644
  }
  
  void GlanceController::OnWidgetDestroying(views::Widget* widget) {
-@@ -421,7 +890,8 @@ void GlanceController::OnWidgetDestroying(views::Widget* widget) {
+@@ -395,7 +806,8 @@
  }
  
  void GlanceController::Open(base::WeakPtr<content::WebContents> parent,
@@ -971,20 +881,17 @@ index b5e1d00..4f8de35 100644
    if (!parent || contents_) {
      return;
    }
-@@ -438,7 +908,12 @@ void GlanceController::Open(base::WeakPtr<content::WebContents> parent,
+@@ -412,7 +824,9 @@
  
    contents_ = content::WebContents::Create(
        content::WebContents::CreateParams(parent->GetBrowserContext()));
-+  // Sora: the tab helpers that are still attached outside TabFeatures
-+  // (autofill, zoom, infobars, session id), as Link Preview's PreviewTab did.
-+  // Opening as a tab adopts it again, which is a no-op.
 +  TabHelpers::AttachTabHelpers(contents_.get());
    contents_->SetDelegate(this);
 +  Observe(contents_.get());
    content::NavigationController::LoadURLParams load_params(url);
    load_params.transition_type = ui::PAGE_TRANSITION_LINK;
    load_params.referrer = content::Referrer::SanitizeForRequest(
-@@ -468,14 +943,22 @@ void GlanceController::Open(base::WeakPtr<content::WebContents> parent,
+@@ -441,14 +855,21 @@
      return;
    }
    view->web_view()->RequestFocus();
@@ -995,13 +902,13 @@ index b5e1d00..4f8de35 100644
 -    settings.SetTransitionDuration(kOpenDuration);
 -    settings.SetTweenType(gfx::Tween::EASE_OUT);
 -    layer->SetOpacity(1.0f);
+-  }
 +  background_scaler_ = std::make_unique<BackgroundScaler>(parent.get());
 +
-+  // Sora: the card flies from the link to its place.
 +  if (!gfx::Animation::ShouldRenderRichAnimation()) {
 +    background_scaler_->SetScale(kBackgroundScale);
 +    return;
-   }
++  }
 +  gfx::Point link_center = gfx::ToRoundedPoint(point_in_screen);
 +  views::View::ConvertPointFromScreen(view, &link_center);
 +  link_rect_ = gfx::Rect(link_center.x() - kLinkRectSize / 2,
@@ -1014,7 +921,7 @@ index b5e1d00..4f8de35 100644
  }
  
  void GlanceController::OpenAsTab(bool split) {
-@@ -496,6 +979,64 @@ void GlanceController::OpenAsTab(bool split) {
+@@ -466,6 +887,64 @@
                           blink::mojom::WindowFeatures());
  }
  
@@ -1079,22 +986,20 @@ index b5e1d00..4f8de35 100644
  void GlanceController::Close() {
    base::WeakPtr<content::WebContents> parent = parent_;
    Destroy();
-@@ -543,6 +1084,13 @@ void GlanceController::Update() {
+@@ -509,6 +988,12 @@
  void GlanceController::Destroy() {
    view_observations_.RemoveAllObservations();
    container_ = nullptr;
-+  // Sora: stop the animations and put the tab behind back to its size.
 +  phase_ = AnimationPhase::kNone;
 +  animation_->Stop();
 +  confirm_close_timer_.Stop();
 +  background_scaler_.reset();
 +  page_has_focused_element_ = false;
 +  Observe(nullptr);
-   // The overlay first, since it shows `contents_`.
    widget_.reset();
    contents_.reset();
+   parent_ = nullptr;
 diff --git a/chrome/browser/ui/views/glance/glance_controller.h b/chrome/browser/ui/views/glance/glance_controller.h
-index 4ce101c..5cae742 100644
 --- a/chrome/browser/ui/views/glance/glance_controller.h
 +++ b/chrome/browser/ui/views/glance/glance_controller.h
 @@ -12,9 +12,14 @@
@@ -1112,7 +1017,7 @@ index 4ce101c..5cae742 100644
  #include "ui/views/view_observer.h"
  #include "ui/views/widget/widget.h"
  #include "ui/views/widget/widget_observer.h"
-@@ -30,6 +35,10 @@ namespace content {
+@@ -30,7 +35,13 @@
  class WebContents;
  }  // namespace content
  
@@ -1120,61 +1025,43 @@ index 4ce101c..5cae742 100644
 +class LinearAnimation;
 +}  // namespace gfx
 +
- // Sora: Glance, Zen's link preview (sora/zen-spec.md, section 10).
- //
- // Alt + click on a link opens it in a floating card over the tab it came from:
-@@ -46,7 +55,13 @@ class WebContents;
- // One per browser window, owned by BrowserWebContentsDelegate, which feeds it
- // the hovered link (UpdateTargetURL) and the mouse events (PreHandleMouseEvent)
- // of every tab.
-+//
-+// Sora: glance-polish. The card flies in an arc from the clicked link, the tab
-+// behind shrinks to 0.97, Esc asks for confirmation while a page element has
-+// focus, and Ctrl+W closes only the Glance.
  class GlanceController : public content::WebContentsDelegate,
 +                         public content::WebContentsObserver,
 +                         public gfx::AnimationDelegate,
                           public TabStripModelObserver,
                           public views::ViewObserver,
                           public views::WidgetObserver {
-@@ -65,6 +80,11 @@ class GlanceController : public content::WebContentsDelegate,
-   // reach the page.
+@@ -45,6 +56,9 @@
+   void OnTargetURLChanged(content::WebContents* source, const GURL& url);
    bool OnMouseEvent(content::WebContents* source,
                      const blink::WebMouseEvent& event);
-+  // Sora: "Open Link in Glance" from the context menu of a link in `source`.
-+  // The card flies from `point_in_screen`, where the menu was opened.
 +  void OpenLink(content::WebContents* source,
 +                const GURL& url,
 +                const gfx::Point& point_in_screen);
  
-   // Called from the overlay. They post the work, since the overlay is
-   // destroyed by it.
-@@ -86,8 +106,24 @@ class GlanceController : public content::WebContentsDelegate,
+   void RequestClose();
+   void RequestOpenAsTab(bool split);
+@@ -63,8 +77,19 @@
        bool user_gesture,
        bool* was_blocked) override;
    void CloseContents(content::WebContents* source) override;
-+  // Sora: Ctrl+W closes the Glance before the page or the window sees it.
 +  content::KeyboardEventProcessingResult PreHandleKeyboardEvent(
 +      content::WebContents* source,
 +      const input::NativeWebKeyboardEvent& event) override;
    bool HandleKeyboardEvent(content::WebContents* source,
                             const input::NativeWebKeyboardEvent& event) override;
-+  // Sora: alert(), confirm() and prompt() as window-modal dialogs, like
-+  // DevTools; the tab-modal ones need a tab.
 +  content::JavaScriptDialogManager* GetJavaScriptDialogManager(
 +      content::WebContents* source) override;
 +
-+  // content::WebContentsObserver (the previewed page):
 +  void OnFocusChangedInPage(const content::FocusedNodeDetails& details) override;
 +  void PrimaryPageChanged(content::Page& page) override;
 +
-+  // gfx::AnimationDelegate:
 +  void AnimationProgressed(const gfx::Animation* animation) override;
 +  void AnimationEnded(const gfx::Animation* animation) override;
  
-   // TabStripModelObserver:
    void OnTabStripModelChanged(
-@@ -103,9 +139,19 @@ class GlanceController : public content::WebContentsDelegate,
+       TabStripModel* tab_strip_model,
+@@ -77,9 +102,17 @@
    void OnWidgetDestroying(views::Widget* widget) override;
  
   private:
@@ -1186,33 +1073,26 @@ index 4ce101c..5cae742 100644
 +            const GURL& url,
 +            const gfx::PointF& point_in_screen);
    void OpenAsTab(bool split);
-+  // Closes with the animation when `animate` and the Glance is shown.
 +  void CloseSoon(bool animate);
    void Close();
-+  // Applies the current frame of `animation_`.
 +  void AnimateFrame();
 +  void EndCloseConfirmation();
-   // Shows, hides, places or closes the Glance after its tab changed.
    void Update();
-   // Destroys the overlay and the previewed page right away.
-@@ -131,6 +177,23 @@ class GlanceController : public content::WebContentsDelegate,
-   // Hidden and about to be destroyed.
+   void Destroy();
+   views::View* GetParentContainer();
+@@ -99,6 +132,18 @@
+   raw_ptr<views::View> container_ = nullptr;
    bool closing_ = false;
  
-+  // Sora: open and close animations.
 +  std::unique_ptr<gfx::LinearAnimation> animation_;
 +  AnimationPhase phase_ = AnimationPhase::kNone;
-+  // Where the card flies from and back to, in the overlay's coordinates.
 +  gfx::Rect link_rect_;
-+  // State when the close started, which may be in the middle of the open.
 +  gfx::Rect close_from_card_;
 +  float close_from_opacity_ = 1.0f;
 +  float close_from_buttons_opacity_ = 1.0f;
 +  float close_from_scale_ = 1.0f;
-+  // The tab under the Glance, scaled to 0.97.
 +  std::unique_ptr<BackgroundScaler> background_scaler_;
 +
-+  // Sora: Esc with a focused element in the page waits for a second Esc.
 +  bool page_has_focused_element_ = false;
 +  base::OneShotTimer confirm_close_timer_;
 +

@@ -1,0 +1,1903 @@
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -11024,4 +11024,19 @@
+ <translation id="6917509337617089287">Abas do kAIri (<ph name="COUNT"/>)</translation>
+ <translation id="4744280164734416626">Abrir como aba</translation>
+ <translation id="1187007208674706572">Fechar esta aba</translation>
++<translation id="7449480078650729461">Rotinas</translation>
++<translation id="6037280906958367236">O kAIri roda estas rotinas sozinho nos horários marcados, abrindo páginas nas abas dele, e deixa o resultado aqui.</translation>
++<translation id="176223560602486065">Nome da rotina</translation>
++<translation id="9008687418368110033">O que o kAIri deve fazer, por exemplo: veja meu e-mail e me diga o que precisa de resposta</translation>
++<translation id="163886722861373709">Só ler</translation>
++<translation id="3895562763389732534">Perguntar antes de agir</translation>
++<translation id="3074799304019008266">Rodar agora</translation>
++<translation id="151107521120448793">Adicionar rotina</translation>
++<translation id="5375285756342279434">Das suas rotinas</translation>
++<translation id="4201732596542909457">Caderno</translation>
++<translation id="6916024878022564356">O que o kAIri sabe sobre você. Ele lê e acrescenta; você pode corrigir aqui.</translation>
++<translation id="4836123169567272757">Salvar caderno</translation>
++<translation id="8057139710896501685">Caderno salvo</translation>
++<translation id="2715575186909575506">Me conheça</translation>
++<translation id="2828782748308906190">O kAIri lê, por uns dez minutos e sem agir, os sites onde você está conectado, e anota no caderno o que aprender.</translation>
+ </translationbundle>
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -432,4 +432,55 @@
+   <message name="IDS_SORA_KAIRI_SIDEBAR_TABS" desc="Sidebar row with the number of tabs kAIri opened in the background.">
+     kAIri tabs (<ph name="COUNT">$1<ex>2</ex></ph>)
+   </message>
++  <message name="IDS_SORA_KAIRI_ROUTINES_TITLE" desc="Heading of kAIri scheduled routines.">
++    Routines
++  </message>
++  <message name="IDS_SORA_KAIRI_ROUTINES_BODY" desc="Explains kAIri routines.">
++    kAIri runs these on its own at the set times, opening pages in its own tabs, and leaves the result here.
++  </message>
++  <message name="IDS_SORA_KAIRI_ROUTINE_NAME" desc="Placeholder of a routine name.">
++    Routine name
++  </message>
++  <message name="IDS_SORA_KAIRI_ROUTINE_PROMPT" desc="Placeholder of what a routine does.">
++    What kAIri should do, for example: check my inbox and tell me what needs an answer
++  </message>
++  <message name="IDS_SORA_KAIRI_ROUTINE_MODE_READ" desc="Routine mode: the agent may only read.">
++    Only read
++  </message>
++  <message name="IDS_SORA_KAIRI_ROUTINE_MODE_ASK" desc="Routine mode: the agent may act, asking before sensitive actions.">
++    Ask before acting
++  </message>
++  <message name="IDS_SORA_KAIRI_ROUTINE_ENABLED" desc="Checkbox that turns a routine on.">
++    On
++  </message>
++  <message name="IDS_SORA_KAIRI_RUN_NOW" desc="Button that runs a routine now.">
++    Run now
++  </message>
++  <message name="IDS_SORA_KAIRI_ADD_ROUTINE" desc="Button that adds a routine.">
++    Add routine
++  </message>
++  <message name="IDS_SORA_KAIRI_MARK_READ" desc="Button that dismisses a routine result.">
++    Mark as read
++  </message>
++  <message name="IDS_SORA_KAIRI_ROUTINE_RESULTS_TITLE" desc="Heading of new results from kAIri routines.">
++    From your routines
++  </message>
++  <message name="IDS_SORA_KAIRI_MEMORY_TITLE" desc="Heading of kAIri notebook about the user.">
++    Notebook
++  </message>
++  <message name="IDS_SORA_KAIRI_MEMORY_BODY" desc="Explains kAIri notebook.">
++    What kAIri knows about you. It reads it and adds to it; you can correct it here.
++  </message>
++  <message name="IDS_SORA_KAIRI_MEMORY_SAVE" desc="Button that saves the notebook.">
++    Save notebook
++  </message>
++  <message name="IDS_SORA_KAIRI_MEMORY_SAVED" desc="Shown once the notebook is saved.">
++    Notebook saved
++  </message>
++  <message name="IDS_SORA_KAIRI_GET_TO_KNOW_ME" desc="Button that has kAIri learn about the user.">
++    Get to know me
++  </message>
++  <message name="IDS_SORA_KAIRI_GET_TO_KNOW_ME_BODY" desc="Explains Get to know me.">
++    kAIri reads, for about ten minutes and without acting, the sites where you are signed in, and writes what it learns in the notebook.
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resources/sora_kairi/app.css
+--- a/chrome/browser/resources/sora_kairi/app.css
++++ b/chrome/browser/resources/sora_kairi/app.css
+@@ -6,8 +6,17 @@
+  * #type=style-lit
+  * #css_wrapper_metadata_end */
+ 
++/* Hallmark · component: assistant line + chat + settings · genre:
++ * modern-minimal · theme: Zen (sora/zen-spec.md: the floating URL bar, its
++ * results, the compact sidebar panel, toolbar buttons, popups, dialogs) ·
++ * solid fields, no gradients, no purple.
++ * states: default · hover · focus · active · disabled · loading · error ·
++ * success
++ * The frame around the card (shadow, 0.5px outline, radius) is drawn by
++ * views (sora_kairi_bar.cc); this page fills the card. */
+ 
+ :host {
++  /* Zen's floating URL bar and results (light). */
+   --surface: #fff;
+   --panel: rgb(240 240 244);
+   --popup: rgb(244 244 244);
+@@ -22,6 +31,7 @@
+   --press: rgb(0 0 0 / 10%);
+   --field-border: #ccc;
+   --accent: var(--color-sora-accent-button-background, oklch(52% 0.11 245));
++  /* Zen's search mode label: accent 50% + black 50%. */
+   --label: color-mix(in srgb, var(--accent) 50%, black);
+   --selected: color-mix(in srgb, var(--accent) 60%, transparent);
+   --danger: oklch(55% 0.17 28);
+@@ -73,6 +83,7 @@
+   outline-offset: 1px;
+ }
+ 
++/* kAIri's mark, where Zen's URL bar has its icon. */
+ .mark {
+   background: var(--accent);
+   border-radius: 4px;
+@@ -89,6 +100,7 @@
+   }
+ }
+ 
++/* ---------- The line: Zen's floating URL bar at the page's foot ---------- */
+ 
+ #line {
+   background: var(--surface);
+@@ -98,6 +110,7 @@
+   max-height: 100vh;
+ }
+ 
++/* The answer sits where Zen shows the results, here above the field. */
+ .card {
+   animation: appear 120ms var(--ease-out);
+   border-bottom: 1px solid var(--separator);
+@@ -140,6 +153,7 @@
+   gap: 8px;
+ }
+ 
++/* Zen's field: 1.15em, weight 500. */
+ .composer textarea {
+   background: none;
+   border: none;
+@@ -158,6 +172,7 @@
+   font-weight: 400;
+ }
+ 
++/* Zen's search engine name: 12px, weight 600, 10% background. */
+ .agent {
+   appearance: none;
+   background: var(--element);
+@@ -172,6 +187,7 @@
+   background: var(--hover);
+ }
+ 
++/* Zen's shortcut chip: uppercase 10px, 5% background, 1px outline at 10%. */
+ .send {
+   background: oklch(from var(--ink) l c h / 5%);
+   border: 1px solid oklch(from var(--ink) l c h / 10%);
+@@ -185,6 +201,7 @@
+   transition: background-color 100ms, transform 200ms;
+ }
+ 
++/* The idle chip holds a single ↵, at a readable size. */
+ .send:not(.stop) {
+   font-size: 13px;
+   line-height: 1;
+@@ -209,6 +226,7 @@
+   color: #fff;
+ }
+ 
++/* ---------- Context: Zen's search mode labels ---------- */
+ 
+ .pills {
+   align-items: center;
+@@ -265,6 +283,8 @@
+   border-style: solid;
+ }
+ 
++/* The tabs to attach, as Zen's results: in the line, above the field (it
++ * grows to hold them). */
+ .menu {
+   animation: appear 120ms var(--ease-out);
+   border-bottom: 1px solid var(--separator);
+@@ -292,6 +312,7 @@
+   background: var(--hover);
+ }
+ 
++/* Commands on the selection: Zen's result rows, a little tighter. */
+ .commands .menu-item {
+   min-height: 36px;
+ }
+@@ -320,6 +341,7 @@
+   font-weight: 500;
+ }
+ 
++/* ---------- Approval: Zen's selected result, asking ---------- */
+ 
+ .approval {
+   animation: appear 120ms var(--ease-out);
+@@ -356,6 +378,7 @@
+   padding: 4px 6px;
+ }
+ 
++/* ---------- kAIri's own tabs: a folder of rows, as Zen's sidebar ---------- */
+ 
+ .agent-tabs {
+   border-bottom: 1px solid var(--separator);
+@@ -365,13 +388,12 @@
+   padding: 8px 12px;
+ }
+ 
++/* As Zen's sidebar labels; no capitals, which would lose kAIri's casing. */
+ .agent-tabs-title {
+   color: var(--url);
+-  font-size: 11px;
++  font-size: 12px;
+   font-weight: 600;
+-  letter-spacing: 0.04em;
+   padding: 2px 0 4px;
+-  text-transform: uppercase;
+ }
+ 
+ .agent-tab {
+@@ -396,11 +418,36 @@
+   white-space: nowrap;
+ }
+ 
++.routine-toggle {
++  align-items: center;
++  background: none;
++  border: none;
++  display: flex;
++  flex: 1;
++  gap: 8px;
++  min-width: 0;
++  padding: 0;
++  text-align: start;
++}
++
++.routine-time {
++  color: var(--url);
++  flex-shrink: 0;
++  font-size: 12px;
++}
++
++.routine-result {
++  max-height: 30vh;
++  overflow-y: auto;
++  padding: 4px 8px 8px;
++}
++
+ .icon.small {
+   height: 24px;
+   width: 24px;
+ }
+ 
++/* ---------- Answers ---------- */
+ 
+ .answer {
+   animation: appear 120ms var(--ease-out);
+@@ -421,6 +468,7 @@
+   gap: 8px;
+ }
+ 
++/* Zen's loading pill, small: pulses every second. */
+ .spinner {
+   animation: loading 1s ease-in-out infinite;
+   background: var(--accent);
+@@ -505,6 +553,7 @@
+   padding-inline-start: 18px;
+ }
+ 
++/* Zen's toolbar button, with text. */
+ .link {
+   background: none;
+   border: none;
+@@ -544,6 +593,7 @@
+   color: var(--ink-2);
+ }
+ 
++/* ---------- The chat: Zen's compact sidebar panel ---------- */
+ 
+ #chat {
+   background: var(--panel);
+@@ -574,6 +624,7 @@
+   flex: 1;
+ }
+ 
++/* Zen's toolbar button: 28×28, currentColor 70%, hover 7%, pressed 0.95. */
+ .icon {
+   background: none;
+   border: none;
+@@ -604,6 +655,7 @@
+   scrollbar-width: thin;
+ }
+ 
++/* A question: as a selected tab in Zen's sidebar. */
+ .question {
+   align-self: flex-end;
+   animation: appear 120ms var(--ease-out);
+@@ -621,6 +673,7 @@
+   text-align: center;
+ }
+ 
++/* The field: Zen's URL bar at rest in the sidebar. */
+ #chat .bottom {
+   display: flex;
+   flex-direction: column;
+@@ -656,6 +709,7 @@
+   padding: 6px;
+ }
+ 
++/* ---------- Settings: a Zen dialog in a tab ---------- */
+ 
+ #settings {
+   background: var(--page);
+@@ -835,6 +889,86 @@
+   margin-top: 10px;
+ }
+ 
++.routine-row {
++  border-bottom: 1px solid var(--separator);
++  display: flex;
++  flex-direction: column;
++  gap: 8px;
++  padding: 12px 0;
++}
++
++.routine-head,
++.routine-when,
++.memory-actions {
++  align-items: center;
++  display: flex;
++  flex-wrap: wrap;
++  gap: 8px;
++}
++
++.routine-head .command-name {
++  flex: 1;
++}
++
++.toggle {
++  align-items: center;
++  color: var(--ink-2);
++  display: flex;
++  font-size: 12px;
++  gap: 6px;
++}
++
++.toggle input {
++  accent-color: var(--accent);
++}
++
++.days {
++  display: flex;
++  gap: 2px;
++}
++
++/* Zen's toolbar buttons, as day toggles. */
++.day {
++  background: none;
++  border: none;
++  border-radius: var(--button-radius);
++  color: var(--ink-2);
++  font-size: 12px;
++  font-weight: 600;
++  height: 28px;
++  width: 28px;
++}
++
++.day:hover {
++  background: var(--hover);
++}
++
++.day.on {
++  background: var(--selected);
++  color: #fff;
++}
++
++.time {
++  background: var(--surface);
++  border: 1px solid var(--field-border);
++  border-radius: var(--radius);
++  padding: 4px 6px;
++}
++
++.memory {
++  background: var(--surface);
++  border: 1px solid var(--field-border);
++  border-radius: var(--radius);
++  box-sizing: border-box;
++  font-family: 'Cascadia Mono', Consolas, monospace;
++  font-size: 12px;
++  line-height: 1.5;
++  margin: 10px 0;
++  padding: 8px 10px;
++  resize: vertical;
++  width: 100%;
++}
++
+ .radio {
+   align-items: center;
+   display: flex;
+diff --git a/chrome/browser/resources/sora_kairi/app.html.ts b/chrome/browser/resources/sora_kairi/app.html.ts
+--- a/chrome/browser/resources/sora_kairi/app.html.ts
++++ b/chrome/browser/resources/sora_kairi/app.html.ts
+@@ -85,6 +85,79 @@
+     </section>
+ 
+     <section>
++      <h2>$i18n{routinesTitle}</h2>
++      <p>$i18n{routinesBody}</p>
++      ${this.routines_().map((routine, i) => html`
++        <div class="routine-row">
++          <div class="routine-head">
++            <input class="command-name" data-index="${i}" data-field="name"
++                .value="${routine.name}" placeholder="$i18n{routineName}"
++                aria-label="$i18n{routineName}" maxlength="40"
++                @change="${this.onRoutineFieldChange_}">
++            <label class="toggle">
++              <input type="checkbox" data-index="${i}" data-field="enabled"
++                  .checked="${routine.enabled}"
++                  @change="${this.onRoutineFieldChange_}">
++              $i18n{routineEnabled}
++            </label>
++          </div>
++          <textarea class="command-prompt" data-index="${i}"
++              data-field="prompt" rows="2" .value="${routine.prompt}"
++              placeholder="$i18n{routinePrompt}"
++              aria-label="$i18n{routinePrompt}" maxlength="2000"
++              @change="${this.onRoutineFieldChange_}"></textarea>
++          <div class="routine-when">
++            <div class="days">
++              ${this.weekdays_().map(weekday => html`
++                <button class="day ${this.hasDay_(routine, weekday.day) ? 'on' : ''}"
++                    data-index="${i}" data-day="${weekday.day}"
++                    aria-pressed="${this.hasDay_(routine, weekday.day)}"
++                    @click="${this.onDayClick_}">${weekday.label}</button>`)}
++            </div>
++            <input type="time" class="time" data-index="${i}" data-field="time"
++                .value="${this.timeOf_(routine)}"
++                @change="${this.onRoutineFieldChange_}">
++            <select class="mode" data-index="${i}" data-field="mode"
++                @change="${this.onRoutineFieldChange_}">
++              <option value="read" ?selected="${routine.mode !== 'ask'}">
++                $i18n{routineModeRead}
++              </option>
++              <option value="ask" ?selected="${routine.mode === 'ask'}">
++                $i18n{routineModeAsk}
++              </option>
++            </select>
++            <span class="spacer"></span>
++            ${routine.id ? html`
++              <button class="link" data-id="${routine.id}"
++                  @click="${this.onRunRoutineClick_}">$i18n{runNow}</button>` :
++              ''}
++            <button class="link" data-index="${i}"
++                @click="${this.onRemoveRoutineClick_}">$i18n{removeCommand}</button>
++          </div>
++        </div>`)}
++      <button class="secondary add-command" @click="${this.onAddRoutineClick_}">
++        + $i18n{addRoutine}
++      </button>
++    </section>
++
++    <section>
++      <h2>$i18n{memoryTitle}</h2>
++      <p>$i18n{memoryBody}</p>
++      <textarea class="memory" rows="8" .value="${this.memory_}"
++          aria-label="$i18n{memoryTitle}" @input="${this.onMemoryInput_}">
++      </textarea>
++      <div class="memory-actions">
++        <button class="primary" @click="${this.onSaveMemoryClick_}">
++          ${this.memorySaveLabel_()}
++        </button>
++        <button class="secondary" @click="${this.onGetToKnowMeClick_}">
++          $i18n{getToKnowMe}
++        </button>
++      </div>
++      <p class="note">$i18n{getToKnowMeBody}</p>
++    </section>
++
++    <section>
+       <h2>$i18n{sitesTitle}</h2>
+       <p>$i18n{sitesBody}</p>
+       ${this.siteEntries_().map(entry => html`
+@@ -127,6 +200,26 @@
+         <button class="icon" title="$i18n{close}" aria-label="$i18n{close}"
+             @click="${this.onCloseClick_}">×</button>
+       </header>` : ''}
++
++    ${this.unreadRoutines_().length ? html`
++      <div class="agent-tabs routines">
++        <span class="agent-tabs-title">$i18n{routineResultsTitle}</span>
++        ${this.unreadRoutines_().map(routine => html`
++          <div class="agent-tab">
++            <button class="routine-toggle" data-id="${routine.id}"
++                aria-expanded="${this.isRoutineOpen_(routine)}"
++                @click="${this.onRoutineResultClick_}">
++              <span class="agent-tab-title">${routine.name}</span>
++              <span class="routine-time">${this.lastRunLabel_(routine)}</span>
++            </button>
++            <button class="link" data-id="${routine.id}"
++                @click="${this.onMarkReadClick_}">$i18n{markRead}</button>
++          </div>
++          ${this.isRoutineOpen_(routine) ? html`
++            <div class="markdown routine-result">
++              ${this.markdown_(routine.last_result || '')}
++            </div>` : ''}`)}
++      </div>` : ''}
+ 
+     ${this.agentTabs_().length ? html`
+       <div class="agent-tabs">
+diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resources/sora_kairi/app.ts
+--- a/chrome/browser/resources/sora_kairi/app.ts
++++ b/chrome/browser/resources/sora_kairi/app.ts
+@@ -8,7 +8,7 @@
+ 
+ import {getCss} from './app.css.js';
+ import {getHtml} from './app.html.js';
+-import type {Agent, AgentTab, Approval, Command, KairiEvent, KairiState, SiteMode, Tab} from './browser_proxy.js';
++import type {Agent, AgentTab, Approval, Command, KairiEvent, KairiState, Routine, SiteMode, Tab} from './browser_proxy.js';
+ import {KairiBrowserProxy} from './browser_proxy.js';
+ import {renderMarkdown} from './markdown.js';
+ 
+@@ -70,6 +70,9 @@
+       copied_: {type: Boolean},
+       approval_: {type: Object},
+       lastCommand_: {type: Object},
++      memory_: {type: String},
++      memorySaved_: {type: Boolean},
++      openRoutine_: {type: String},
+     };
+   }
+ 
+@@ -84,6 +87,9 @@
+   protected accessor copied_: boolean = false;
+   protected accessor approval_: Approval|null = null;
+   protected accessor lastCommand_: CommandChoice|null = null;
++  protected accessor memory_: string = '';
++  protected accessor memorySaved_: boolean = false;
++  protected accessor openRoutine_: string = '';
+ 
+   private proxy_ = KairiBrowserProxy.getInstance();
+   private resizeObserver_: ResizeObserver|null = null;
+@@ -100,6 +106,16 @@
+         this.state_ = {...this.state_, agentTabs};
+       }
+     });
++    this.addWebUiListener('kairi-routines', (routines: Routine[]) => {
++      if (this.state_) {
++        this.state_ = {...this.state_, routines};
++      }
++    });
++    if (this.mode_ === 'settings') {
++      this.proxy_.getMemory().then(memory => {
++        this.memory_ = memory;
++      });
++    }
+     this.refresh_();
+     window.addEventListener('focus', () => this.refresh_());
+     document.addEventListener('keydown', e => this.onKeyDown_(e));
+@@ -450,6 +466,173 @@
+   }
+ 
+ 
++  protected routines_(): Routine[] {
++    return this.state_?.routines || [];
++  }
++
++  protected unreadRoutines_(): Routine[] {
++    return this.routines_().filter(r => r.unread && r.last_result);
++  }
++
++  protected isRoutineOpen_(routine: Routine): boolean {
++    return this.openRoutine_ === routine.id;
++  }
++
++  protected onRoutineResultClick_(e: Event) {
++    const id = (e.currentTarget as HTMLElement).dataset['id']!;
++    this.openRoutine_ = this.openRoutine_ === id ? '' : id;
++  }
++
++  protected onMarkReadClick_(e: Event) {
++    const id = (e.currentTarget as HTMLElement).dataset['id']!;
++    this.proxy_.markRoutineRead(id);
++    this.state_ = {
++      ...this.state_!,
++      routines: this.routines_().map(
++          r => r.id === id ? {...r, unread: false} : r),
++    };
++  }
++
++  protected lastRunLabel_(routine: Routine): string {
++    if (!routine.last_run) {
++      return '';
++    }
++    const ms = Number(routine.last_run) / 1000 - 11644473600000;
++    return new Date(ms).toLocaleString(undefined, {
++      weekday: 'short',
++      hour: '2-digit',
++      minute: '2-digit',
++    });
++  }
++
++  protected weekdays_(): Array<{day: number, label: string}> {
++    const format = new Intl.DateTimeFormat(undefined, {weekday: 'narrow'});
++    return [0, 1, 2, 3, 4, 5, 6].map(
++        day => ({day, label: format.format(new Date(2023, 0, 1 + day))}));
++  }
++
++  protected hasDay_(routine: Routine, day: number): boolean {
++    return !routine.days.length || routine.days.includes(day);
++  }
++
++  protected timeOf_(routine: Routine): string {
++    const pad = (n: number) => String(n).padStart(2, '0');
++    return pad(routine.hour) + ':' + pad(routine.minute);
++  }
++
++  private saveRoutines_(routines: Routine[]) {
++    this.state_ = {...this.state_!, routines};
++    this.proxy_.setRoutines(
++        routines.filter(r => r.name.trim() && r.prompt.trim()));
++  }
++
++  private updateRoutine_(index: number, change: Partial<Routine>) {
++    this.saveRoutines_(this.routines_().map(
++        (r, i) => i === index ? {...r, ...change} : r));
++  }
++
++  protected onRoutineFieldChange_(e: Event) {
++    const field = e.target as HTMLInputElement | HTMLTextAreaElement |
++        HTMLSelectElement;
++    const index = Number(field.dataset['index']);
++    switch (field.dataset['field']) {
++      case 'name':
++        this.updateRoutine_(index, {name: field.value});
++        break;
++      case 'prompt':
++        this.updateRoutine_(index, {prompt: field.value});
++        break;
++      case 'mode':
++        this.updateRoutine_(index, {mode: field.value as 'read' | 'ask'});
++        break;
++      case 'enabled':
++        this.updateRoutine_(
++            index, {enabled: (field as HTMLInputElement).checked});
++        break;
++      case 'time': {
++        const [hour, minute] = field.value.split(':').map(Number);
++        if (hour !== undefined && minute !== undefined && !isNaN(hour) &&
++            !isNaN(minute)) {
++          this.updateRoutine_(index, {hour, minute});
++        }
++        break;
++      }
++    }
++  }
++
++  protected onDayClick_(e: Event) {
++    const button = e.currentTarget as HTMLElement;
++    const index = Number(button.dataset['index']);
++    const day = Number(button.dataset['day']);
++    const routine = this.routines_()[index];
++    if (!routine) {
++      return;
++    }
++    const days = new Set(routine.days.length ? routine.days :
++                                               [0, 1, 2, 3, 4, 5, 6]);
++    if (days.has(day)) {
++      days.delete(day);
++    } else {
++      days.add(day);
++    }
++    if (!days.size) {
++      return;
++    }
++    this.updateRoutine_(index, {
++      days: days.size === 7 ? [] : [...days].sort(),
++    });
++  }
++
++  protected onAddRoutineClick_() {
++    this.state_ = {
++      ...this.state_!,
++      routines: [
++        ...this.routines_(),
++        {
++          name: '',
++          prompt: '',
++          days: [1, 2, 3, 4, 5],
++          hour: 9,
++          minute: 0,
++          mode: 'read',
++          enabled: true,
++        },
++      ],
++    };
++  }
++
++  protected onRemoveRoutineClick_(e: Event) {
++    const index = Number((e.currentTarget as HTMLElement).dataset['index']);
++    this.saveRoutines_(this.routines_().filter((_, i) => i !== index));
++  }
++
++  protected onRunRoutineClick_(e: Event) {
++    const id = (e.currentTarget as HTMLElement).dataset['id'];
++    if (id) {
++      this.proxy_.runRoutine(id);
++    }
++  }
++
++
++  protected onMemoryInput_(e: Event) {
++    this.memory_ = (e.target as HTMLTextAreaElement).value;
++    this.memorySaved_ = false;
++  }
++
++  protected onSaveMemoryClick_() {
++    this.proxy_.setMemory(this.memory_);
++    this.memorySaved_ = true;
++  }
++
++  protected memorySaveLabel_(): string {
++    return this.memorySaved_ ? '$i18n{memorySaved}' : '$i18n{memorySave}';
++  }
++
++  protected onGetToKnowMeClick_() {
++    this.proxy_.getToKnowMe();
++  }
++
++
+   protected approvalAction_(): string {
+     return this.approval_?.action === 'submit' ? '$i18n{approvalSubmit}' :
+                                                  '$i18n{approvalClick}';
+diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/browser/resources/sora_kairi/browser_proxy.ts
+--- a/chrome/browser/resources/sora_kairi/browser_proxy.ts
++++ b/chrome/browser/resources/sora_kairi/browser_proxy.ts
+@@ -21,6 +21,20 @@
+ 
+ export type SiteMode = 'ask'|'auto'|'block';
+ 
++export interface Routine {
++  id?: string;
++  name: string;
++  prompt: string;
++  days: number[];
++  hour: number;
++  minute: number;
++  mode: 'read'|'ask';
++  enabled: boolean;
++  last_run?: string;
++  last_result?: string;
++  unread?: boolean;
++}
++
+ export interface AgentTab {
+   id: number;
+   title: string;
+@@ -41,6 +55,7 @@
+   selectionEditable: boolean;
+   agentTabs: AgentTab[];
+   chat?: boolean;
++  routines: Routine[];
+   page?: Tab;
+   selection?: string;
+   tabs: Tab[];
+@@ -145,6 +160,30 @@
+     chrome.send('kairiCloseAgentTab', [id]);
+   }
+ 
++  setRoutines(routines: Routine[]) {
++    chrome.send('kairiSetRoutines', [routines]);
++  }
++
++  runRoutine(id: string) {
++    chrome.send('kairiRunRoutine', [id]);
++  }
++
++  markRoutineRead(id: string) {
++    chrome.send('kairiMarkRoutineRead', [id]);
++  }
++
++  getToKnowMe() {
++    chrome.send('kairiGetToKnowMe');
++  }
++
++  getMemory(): Promise<string> {
++    return sendWithPromise('kairiGetMemory');
++  }
++
++  setMemory(text: string) {
++    chrome.send('kairiSetMemory', [text]);
++  }
++
+   static getInstance(): KairiBrowserProxy {
+     return instance || (instance = new KairiBrowserProxy());
+   }
+diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
+--- a/chrome/browser/sora/BUILD.gn
++++ b/chrome/browser/sora/BUILD.gn
+@@ -34,6 +34,7 @@
+   sources = [
+     "kairi/kairi_agent_unittest.cc",
+     "kairi/kairi_commands_unittest.cc",
++    "kairi/kairi_routines_unittest.cc",
+     "kairi/kairi_mcp_unittest.cc",
+     "sora_bangs_unittest.cc",
+     "sora_url_cleaner_unittest.cc",
+diff --git a/chrome/browser/sora/kairi/BUILD.gn b/chrome/browser/sora/kairi/BUILD.gn
+--- a/chrome/browser/sora/kairi/BUILD.gn
++++ b/chrome/browser/sora/kairi/BUILD.gn
+@@ -10,6 +10,8 @@
+     "kairi_agent.h",
+     "kairi_commands.cc",
+     "kairi_commands.h",
++    "kairi_routines.cc",
++    "kairi_routines.h",
+   ]
+   deps = [ "//base" ]
+ }
+diff --git a/chrome/browser/sora/kairi/kairi_agent.cc b/chrome/browser/sora/kairi/kairi_agent.cc
+--- a/chrome/browser/sora/kairi/kairi_agent.cc
++++ b/chrome/browser/sora/kairi/kairi_agent.cc
+@@ -12,6 +12,7 @@
+ #include "base/json/json_reader.h"
+ #include "base/json/json_writer.h"
+ #include "base/strings/cstring_view.h"
++#include "base/strings/string_number_conversions.h"
+ #include "base/strings/string_split.h"
+ #include "base/strings/string_util.h"
+ #include "base/strings/utf_string_conversions.h"
+@@ -222,7 +223,9 @@
+                     {"-c", key + ".url=\"" + request.mcp_server->url + "\"",
+                      "-c",
+                      key + ".bearer_token_env_var=\"" +
+-                         std::string(kMcpTokenEnvVar) + "\""});
++                         std::string(kMcpTokenEnvVar) + "\"",
++                     "-c", key + ".tool_timeout_sec=" +
++                               base::NumberToString(kMcpToolTimeoutSeconds)});
+       }
+       if (!request.resume_session.empty()) {
+         args.insert(args.end(), {"resume", request.resume_session});
+@@ -266,6 +269,7 @@
+     entry.Set("url", server.url);
+   } else {
+     entry.Set("serverUrl", server.url);
++    entry.Set("timeoutSeconds", kMcpToolTimeoutSeconds);
+   }
+   entry.Set("headers", std::move(headers));
+   base::DictValue servers;
+@@ -291,7 +295,9 @@
+         "browser, use the `sora` tools: `snapshot` to see a tab and get "
+         "element refs, then `click`, `type`, `select`, `scroll`, `navigate`; "
+         "`tabs` lists the tabs. Sending, paying or deleting waits for the "
+-        "user's yes; if they say no, stop and ask. Never type passwords.\n\n";
++        "user's yes; if they say no, stop and ask. Never type passwords. "
++        "The `memory` tool is your notebook about the user: read it when "
++        "personal context helps, append lasting facts they tell you.\n\n";
+   }
+   for (const PageContext& context : contexts) {
+     const std::string_view tag =
+diff --git a/chrome/browser/sora/kairi/kairi_mcp.cc b/chrome/browser/sora/kairi/kairi_mcp.cc
+--- a/chrome/browser/sora/kairi/kairi_mcp.cc
++++ b/chrome/browser/sora/kairi/kairi_mcp.cc
+@@ -270,6 +270,20 @@
+   }
+   {
+     base::DictValue properties;
++    properties.Set("action",
++                   Property("string",
++                            "\"read\" (default), \"append\" or \"write\" "
++                            "(replaces it all)."));
++    properties.Set("text", Property("string", "What to append or write."));
++    tools.Append(Tool(
++        "memory",
++        "kAIri's notebook about the user, which they can read and correct: "
++        "read it when personal context helps; append lasting facts they tell "
++        "you. Never store passwords or card numbers.",
++        std::move(properties), base::ListValue()));
++  }
++  {
++    base::DictValue properties;
+     properties.Set("seconds",
+                    Property("number", "How long to wait, up to 10."));
+     tools.Append(Tool("wait", "Waits for the page to settle.",
+diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/kairi/kairi_service.cc
+--- a/chrome/browser/sora/kairi/kairi_service.cc
++++ b/chrome/browser/sora/kairi/kairi_service.cc
+@@ -20,9 +20,14 @@
+ #include "base/task/sequenced_task_runner.h"
+ #include "base/time/time.h"
+ #include "base/uuid.h"
++#include "base/command_line.h"
+ #include "chrome/browser/sora/kairi/kairi_agent_process.h"
++#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/browser_window/public/profile_browser_collection.h"
++#include "chrome/browser/ui/tabs/tab_strip_model.h"
+ #include "chrome/browser/sora/kairi/kairi_agent_tabs.h"
+ #include "chrome/browser/sora/kairi/kairi_commands.h"
++#include "chrome/browser/sora/kairi/kairi_routines.h"
+ #include "chrome/browser/sora/kairi/kairi_mcp_server.h"
+ #include "chrome/browser/sora/kairi/kairi_tab_tools.h"
+ #include "components/pref_registry/pref_registry_syncable.h"
+@@ -37,6 +42,25 @@
+ using Type = AgentEvent::Type;
+ 
+ constexpr size_t kTailLines = 6;
++
++constexpr char kMemoryFile[] = "memoria.md";
++constexpr size_t kMaxMemory = 64 * 1024;
++constexpr size_t kMaxRoutineResult = 8000;
++
++constexpr char kRoutineFraming[] =
++    "This is a scheduled routine: the user isn't watching. Do the task "
++    "below with the sora tools, opening pages in new tabs (navigate with "
++    "new_tab) rather than the user's tabs, and finish with a short summary "
++    "of what needs their attention, in their language.\n\nTask: ";
++constexpr char kReadOnlyNote[] =
++    "\n\nYou may only read: don't click, type or submit anything.";
++constexpr char kGetToKnowMePrompt[] =
++    "Get to know the user, reading only, for about ten minutes: open the "
++    "sites where they are signed in (mail, calendar, social, work tools) "
++    "in new tabs and note who they are, what they work on, the people and "
++    "places that matter to them and how they write. Save what you learn "
++    "with the memory tool (append), as short bullet points under headings, "
++    "without passwords, card numbers or other secrets.";
+ 
+ constexpr base::TimeDelta kApprovalTimeout = base::Minutes(3);
+ 
+@@ -103,6 +127,9 @@
+   base::WeakPtr<content::WebContents> page;
+   std::string token;
+   base::FilePath mcp_config_path;
++  std::string routine;
++  bool read_only = false;
++  std::string answer;
+ };
+ 
+ struct KairiService::Approval {
+@@ -125,6 +152,23 @@
+                    },
+                    weak_ptr_factory_.GetWeakPtr()));
+   tab_tools_ = std::make_unique<TabTools>(profile, agent_tabs_.get());
++  pref_registrar_.Init(profile->GetPrefs());
++  pref_registrar_.Add(kRoutinesPref,
++                      base::BindRepeating(&KairiService::ScheduleRoutines,
++                                          base::Unretained(this)));
++  ScheduleRoutines();
++#if !defined(OFFICIAL_BUILD)
++  if (const base::CommandLine& command_line =
++          *base::CommandLine::ForCurrentProcess();
++      command_line.HasSwitch("sora-kairi-selftest")) {
++    base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
++        FROM_HERE,
++        base::BindOnce(&KairiService::RunSelfTest,
++                       weak_ptr_factory_.GetWeakPtr(),
++                       command_line.GetSwitchValueASCII("sora-kairi-selftest")),
++        base::Seconds(8));
++  }
++#endif
+   mcp_server_ = std::make_unique<McpServer>(base::BindRepeating(
+       &KairiService::OnToolCall, weak_ptr_factory_.GetWeakPtr()));
+ }
+@@ -139,6 +183,7 @@
+   registry->RegisterStringPref(kViewPref, "line");
+   registry->RegisterDictionaryPref(kSiteModesPref);
+   registry->RegisterListPref(kCommandsPref);
++  registry->RegisterListPref(kRoutinesPref);
+ }
+ 
+ void KairiService::AddObserver(Observer* observer) {
+@@ -277,6 +322,8 @@
+   launch.input = FormatPrompt(conversation->agent, prompt);
+   if (endpoint) {
+     launch.environment[kMcpTokenEnvVar] = endpoint->bearer_token;
++    launch.environment["MCP_TOOL_TIMEOUT"] =
++        base::NumberToString(kMcpToolTimeoutSeconds * 1000);
+   }
+   AgentProcess::Start(
+       std::move(launch),
+@@ -334,8 +381,24 @@
+       }
+       continue;
+     }
++    if (event.type == Type::kTextDelta) {
++      conversation->answer += event.text;
++    } else if (event.type == Type::kText) {
++      conversation->answer +=
++          (conversation->answer.empty() ? "" : "\n\n") + event.text;
++    } else if ((event.type == Type::kDone || event.type == Type::kError) &&
++               conversation->answer.empty()) {
++      conversation->answer = event.text;
++    }
+     if (event.type == Type::kDone || event.type == Type::kError) {
+       conversation->ended = true;
++      if (!conversation->routine.empty()) {
++        OnRoutineDone(conversation->routine, conversation->answer);
++        base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
++            FROM_HERE, base::BindOnce(&KairiService::EndConversation,
++                                      weak_ptr_factory_.GetWeakPtr(),
++                                      conversation_id));
++      }
+     }
+     Notify(conversation_id, event);
+     if (conversation->ended) {
+@@ -424,6 +487,19 @@
+                               base::OnceCallback<void(McpToolResult)> done) {
+   for (const auto& [id, conversation] : conversations_) {
+     if (!conversation->token.empty() && conversation->token == token) {
++      if (tool == "memory") {
++        OnMemoryTool(arguments, std::move(done));
++        return;
++      }
++      if (conversation->read_only &&
++          (tool == "click" || tool == "type" || tool == "select" ||
++           (tool == "navigate" &&
++            !arguments.FindBool("new_tab").value_or(false)))) {
++        std::move(done).Run({.text = "This routine may only read. Open "
++                                     "pages with new_tab.",
++                             .is_error = true});
++        return;
++      }
+       tab_tools_->Call(tool, arguments, conversation->page.get(), id,
+                        base::BindRepeating(&KairiService::AskApproval,
+                                            weak_ptr_factory_.GetWeakPtr(), id),
+@@ -464,6 +540,220 @@
+   std::move(answered.done).Run(allowed);
+ }
+ 
++void KairiService::OnMemoryTool(
++    const base::DictValue& arguments,
++    base::OnceCallback<void(McpToolResult)> done) {
++  const std::string* const action = arguments.FindString("action");
++  const std::string* const text = arguments.FindString("text");
++  const base::FilePath path = workspace_.AppendASCII(kMemoryFile);
++  if (!action || *action == "read") {
++    ReadMemory(base::BindOnce(
++        [](base::OnceCallback<void(McpToolResult)> done, std::string notes) {
++          std::move(done).Run(
++              {.text = notes.empty() ? "The notebook is empty." : notes});
++        },
++        std::move(done)));
++    return;
++  }
++  if ((*action != "append" && *action != "write") || !text) {
++    std::move(done).Run(
++        {.text = "Use action read, append or write.", .is_error = true});
++    return;
++  }
++  base::ThreadPool::PostTaskAndReplyWithResult(
++      FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
++      base::BindOnce(
++          [](base::FilePath path, bool append, std::string text) {
++            std::string notes;
++            if (append) {
++              base::ReadFileToString(path, &notes);
++              if (!notes.empty() && notes.back() != '\n') {
++                notes += "\n";
++              }
++            }
++            notes += text;
++            if (notes.size() > kMaxMemory) {
++              return std::string("The notebook is full; rewrite it shorter "
++                                 "with action write.");
++            }
++            base::CreateDirectory(path.DirName());
++            return base::ImportantFileWriter::WriteFileAtomically(path, notes)
++                       ? std::string("Saved.")
++                       : std::string("Couldn't save.");
++          },
++          path, *action == "append", *text),
++      base::BindOnce(
++          [](base::OnceCallback<void(McpToolResult)> done, std::string text) {
++            std::move(done).Run({.text = text, .is_error = text != "Saved."});
++          },
++          std::move(done)));
++}
++
++void KairiService::ReadMemory(base::OnceCallback<void(std::string)> callback) {
++  base::ThreadPool::PostTaskAndReplyWithResult(
++      FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
++      base::BindOnce(
++          [](base::FilePath path) {
++            std::string notes;
++            base::ReadFileToString(path, &notes);
++            return notes;
++          },
++          workspace_.AppendASCII(kMemoryFile)),
++      std::move(callback));
++}
++
++void KairiService::WriteMemory(const std::string& text) {
++  base::ThreadPool::PostTask(
++      FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
++      base::BindOnce(
++          [](base::FilePath path, std::string text) {
++            base::CreateDirectory(path.DirName());
++            base::ImportantFileWriter::WriteFileAtomically(path, text);
++          },
++          workspace_.AppendASCII(kMemoryFile),
++          text.substr(0, kMaxMemory)));
++}
++
++void KairiService::ScheduleRoutines() {
++  routine_timer_.Stop();
++  const base::Time now = base::Time::Now();
++  std::optional<base::Time> next;
++  for (const base::Value& entry :
++       profile_->GetPrefs()->GetList(kRoutinesPref)) {
++    const base::DictValue* const routine = entry.GetIfDict();
++    if (!routine || !routine->FindBool("enabled").value_or(false)) {
++      continue;
++    }
++    const std::optional<Schedule> schedule = ScheduleFromDict(*routine);
++    if (!schedule) {
++      continue;
++    }
++    const base::Time run = NextRun(*schedule, now);
++    if (!next || run < *next) {
++      next = run;
++    }
++  }
++  if (next) {
++    routine_timer_.Start(FROM_HERE, *next,
++                         base::BindOnce(&KairiService::RunDueRoutines,
++                                        base::Unretained(this)));
++  }
++}
++
++void KairiService::RunDueRoutines() {
++  const base::Time now = base::Time::Now();
++  for (const base::Value& entry :
++       profile_->GetPrefs()->GetList(kRoutinesPref).Clone()) {
++    const base::DictValue* const routine = entry.GetIfDict();
++    if (!routine || !routine->FindBool("enabled").value_or(false)) {
++      continue;
++    }
++    const std::optional<Schedule> schedule = ScheduleFromDict(*routine);
++    if (schedule && NextRun(*schedule, now - base::Minutes(1)) <= now) {
++      const std::string* const id = routine->FindString("id");
++      if (id) {
++        RunRoutine(*id);
++      }
++    }
++  }
++  ScheduleRoutines();
++}
++
++void KairiService::RunSelfTest(std::string question) {
++  BrowserWindowInterface* const browser =
++      ProfileBrowserCollection::GetForProfile(profile_)->FindTabbedBrowser();
++  content::WebContents* const page =
++      browser ? browser->GetTabStripModel()->GetActiveWebContents() : nullptr;
++  self_test_conversation_ = StartConversation(std::nullopt);
++  self_test_log_ = "question: " + question + "\n";
++  Ask(self_test_conversation_, question.empty() ? "Self-test." : question, {},
++      page);
++}
++
++void KairiService::RunRoutine(const std::string& id) {
++  for (const base::Value& entry :
++       profile_->GetPrefs()->GetList(kRoutinesPref)) {
++    const base::DictValue* const routine = entry.GetIfDict();
++    const std::string* const routine_id =
++        routine ? routine->FindString("id") : nullptr;
++    if (!routine_id || *routine_id != id) {
++      continue;
++    }
++    const std::string* const name = routine->FindString("name");
++    const std::string* const prompt = routine->FindString("prompt");
++    const std::string* const mode = routine->FindString("mode");
++    if (prompt && !prompt->empty()) {
++      RunRoutinePrompt(id, name ? *name : std::string(), *prompt,
++                       !mode || *mode != "ask");
++    }
++    return;
++  }
++}
++
++void KairiService::GetToKnowMe() {
++  RunRoutinePrompt("get-to-know-me", std::string(), kGetToKnowMePrompt,
++                   /*read_only=*/true);
++}
++
++void KairiService::RunRoutinePrompt(const std::string& id,
++                                    const std::string& name,
++                                    const std::string& prompt,
++                                    bool read_only) {
++  for (const auto& [conversation_id, conversation] : conversations_) {
++    if (conversation->routine == id && conversation->run) {
++      return;
++    }
++  }
++  const int conversation_id = StartConversation(std::nullopt);
++  Conversation& conversation = *conversations_[conversation_id];
++  conversation.routine = id;
++  conversation.read_only = read_only;
++  Ask(conversation_id,
++      kRoutineFraming + prompt + (read_only ? kReadOnlyNote : ""), {},
++      nullptr);
++}
++
++void KairiService::OnRoutineDone(const std::string& id,
++                                 const std::string& result) {
++  if (id == "get-to-know-me") {
++    return;
++  }
++  base::ListValue routines =
++      profile_->GetPrefs()->GetList(kRoutinesPref).Clone();
++  for (base::Value& entry : routines) {
++    base::DictValue* const routine = entry.GetIfDict();
++    const std::string* const routine_id =
++        routine ? routine->FindString("id") : nullptr;
++    if (!routine_id || *routine_id != id) {
++      continue;
++    }
++    routine->Set("last_run",
++                 base::NumberToString(
++                     base::Time::Now().ToDeltaSinceWindowsEpoch()
++                         .InMicroseconds()));
++    routine->Set("last_result", result.substr(0, kMaxRoutineResult));
++    routine->Set("unread", true);
++  }
++  profile_->GetPrefs()->SetList(kRoutinesPref, std::move(routines));
++  for (Observer& observer : observers_) {
++    observer.OnRoutinesChanged();
++  }
++}
++
++void KairiService::MarkRoutineRead(const std::string& id) {
++  base::ListValue routines =
++      profile_->GetPrefs()->GetList(kRoutinesPref).Clone();
++  for (base::Value& entry : routines) {
++    base::DictValue* const routine = entry.GetIfDict();
++    const std::string* const routine_id =
++        routine ? routine->FindString("id") : nullptr;
++    if (routine_id && *routine_id == id) {
++      routine->Set("unread", false);
++    }
++  }
++  profile_->GetPrefs()->SetList(kRoutinesPref, std::move(routines));
++}
++
+ void KairiService::OpenAgentTab(int id, BrowserWindowInterface* browser) {
+   agent_tabs_->OpenAsTab(id, browser);
+ }
+@@ -500,6 +790,21 @@
+ }
+ 
+ void KairiService::Notify(int conversation_id, const AgentEvent& event) {
++  if (conversation_id && conversation_id == self_test_conversation_) {
++    static constexpr const char* kTypes[] = {"session", "delta", "text",
++                                             "tool",    "done",  "error"};
++    self_test_log_ += std::string(kTypes[static_cast<int>(event.type)]) +
++                      ": " + event.text + "\n";
++    if (event.type == Type::kDone || event.type == Type::kError) {
++      base::ThreadPool::PostTask(
++          FROM_HERE, {base::MayBlock()},
++          base::BindOnce(
++              [](base::FilePath path, std::string log) {
++                base::WriteFile(path, log);
++              },
++              workspace_.AppendASCII("selftest.log"), self_test_log_));
++    }
++  }
+   for (Observer& observer : observers_) {
+     observer.OnKairiEvent(conversation_id, event);
+   }
+diff --git a/chrome/browser/sora/kairi/kairi_service.h b/chrome/browser/sora/kairi/kairi_service.h
+--- a/chrome/browser/sora/kairi/kairi_service.h
++++ b/chrome/browser/sora/kairi/kairi_service.h
+@@ -17,6 +17,8 @@
+ #include "base/memory/weak_ptr.h"
+ #include "base/observer_list.h"
+ #include "base/observer_list_types.h"
++#include "base/timer/wall_clock_timer.h"
++#include "components/prefs/pref_change_registrar.h"
+ #include "chrome/browser/sora/kairi/kairi_agent.h"
+ #include "chrome/browser/sora/kairi/kairi_approval.h"
+ #include "chrome/browser/sora/kairi/kairi_mcp.h"
+@@ -60,6 +62,7 @@
+                                  const std::string& label,
+                                  const std::string& site) {}
+     virtual void OnAgentTabsChanged() {}
++    virtual void OnRoutinesChanged() {}
+   };
+ 
+   explicit KairiService(Profile* profile);
+@@ -89,6 +92,13 @@
+   void OpenAgentTab(int id, BrowserWindowInterface* browser);
+   void CloseAgentTab(int id);
+ 
++  void RunRoutine(const std::string& id);
++  void GetToKnowMe();
++  void MarkRoutineRead(const std::string& id);
++
++  void ReadMemory(base::OnceCallback<void(std::string)> callback);
++  void WriteMemory(const std::string& text);
++
+   base::DictValue GetSiteModes() const;
+   void SetSiteMode(const std::string& site, std::optional<SiteMode> mode);
+   void Cancel(int conversation);
+@@ -104,6 +114,7 @@
+   struct Approval;
+ 
+   void Notify(int conversation, const AgentEvent& event);
++  void RunSelfTest(std::string question);
+   void OnMcpReady(int conversation,
+                   int run,
+                   std::string prompt,
+@@ -119,6 +130,15 @@
+   void OnLine(int conversation, int run, const std::string& line);
+   void OnExit(int conversation, int run, int exit_code);
+   void EndRun(Conversation& conversation);
++  void OnMemoryTool(const base::DictValue& arguments,
++                    base::OnceCallback<void(McpToolResult)> done);
++  void ScheduleRoutines();
++  void RunDueRoutines();
++  void RunRoutinePrompt(const std::string& id,
++                        const std::string& name,
++                        const std::string& prompt,
++                        bool read_only);
++  void OnRoutineDone(const std::string& id, const std::string& result);
+   void OnToolCall(const std::string& token,
+                   const std::string& tool,
+                   base::DictValue arguments,
+@@ -138,6 +158,10 @@
+   std::unique_ptr<AgentTabs> agent_tabs_;
+   std::unique_ptr<TabTools> tab_tools_;
+   std::map<int, Approval> approvals_;
++  base::WallClockTimer routine_timer_;
++  int self_test_conversation_ = 0;
++  std::string self_test_log_;
++  PrefChangeRegistrar pref_registrar_;
+   int next_approval_ = 1;
+   int next_conversation_ = 1;
+   int next_run_ = 1;
+diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/kairi/kairi_tab_tools.cc
+--- a/chrome/browser/sora/kairi/kairi_tab_tools.cc
++++ b/chrome/browser/sora/kairi/kairi_tab_tools.cc
+@@ -51,8 +51,6 @@
+ 
+ namespace {
+ 
+-// The page as text, with a ref per interactive element. The refs live in
+-// this isolated world, which the page can't see.
+ constexpr char kSnapshotScript[] = R"JS((() => {
+   const kairi = globalThis.__soraKairi = {refs: new Map(), next: 1};
+   const MAX = 30000;
+@@ -62,7 +60,6 @@
+     if (size < MAX) { lines.push(line); size += line.length + 1; }
+   };
+   const clean = (text) => (text || '').replace(/\s+/g, ' ').trim();
+-  // Rendered (it has boxes) and not hidden.
+   const visible = (el) => el.getClientRects().length > 0 &&
+       getComputedStyle(el).visibility !== 'hidden';
+   const ownValue = (el) =>
+@@ -143,8 +140,6 @@
+   return lines.join('\n');
+ })())JS";
+ 
+-// The element of `ref`, scrolled into view: where to click it and what it
+-// is, for the approval rule.
+ constexpr char kElementScript[] = R"JS(((ref) => {
+   const kairi = globalThis.__soraKairi;
+   const el = kairi && kairi.refs.get(ref);
+@@ -168,9 +163,6 @@
+   });
+ })($1))JS";
+ 
+-// Types `text` into the element of `ref`, which has focus from the click.
+-// insertText goes through the editor as typing does; fields it doesn't
+-// reach get the value set as frameworks expect.
+ constexpr char kTypeScript[] = R"JS(((ref, text, clear) => {
+   const kairi = globalThis.__soraKairi;
+   const el = kairi && kairi.refs.get(ref);
+@@ -219,7 +211,6 @@
+       'px.';
+ })($1))JS";
+ 
+-// Screenshots are scaled down to this width.
+ constexpr int kScreenshotMaxWidth = 1280;
+ constexpr base::TimeDelta kScreenshotTimeout = base::Seconds(5);
+ constexpr base::TimeDelta kMaxWait = base::Seconds(10);
+@@ -229,7 +220,6 @@
+   return base::WriteJson(base::Value(value)).value_or("\"\"");
+ }
+ 
+-// The script with $1, $2... replaced by `args` (already JS literals).
+ std::string Script(const char* script, std::vector<std::string> args) {
+   return base::ReplaceStringPlaceholders(script, args, nullptr);
+ }
+@@ -250,7 +240,6 @@
+   return host;
+ }
+ 
+-// Kept out of reach: kAIri's and Sora's own pages, and anything not web.
+ bool CanAct(content::WebContents* contents) {
+   return contents && contents->GetLastCommittedURL().SchemeIsHTTPOrHTTPS();
+ }
+@@ -263,7 +252,6 @@
+       ISOLATED_WORLD_ID_CHROME_INTERNAL);
+ }
+ 
+-// A real click at `point` (DIPs, in the page's widget).
+ void Click(content::WebContents* contents, const gfx::PointF& point) {
+   content::RenderWidgetHostView* const view =
+       contents->GetRenderWidgetHostView();
+@@ -287,7 +275,6 @@
+   }
+ }
+ 
+-// A real Enter.
+ void PressEnter(content::WebContents* contents) {
+   content::RenderWidgetHostView* const view =
+       contents->GetRenderWidgetHostView();
+@@ -341,7 +328,6 @@
+     }
+     tabs::TabInterface* const tab = tabs::TabHandle(*id).Get();
+     content::WebContents* const contents = tab ? tab->GetContents() : nullptr;
+-    // Only this profile's tabs.
+     return contents && Profile::FromBrowserContext(
+                            contents->GetBrowserContext()) == profile_
+                ? contents
+@@ -364,7 +350,6 @@
+                     base::OnceCallback<void(McpToolResult)> done) {
+   Context context{tool, conversation, arguments.Clone(), nullptr,
+                   std::move(ask), std::move(done)};
+-  // Opening a page in a new tab doesn't need a tab to start from.
+   if (tool == "navigate" &&
+       arguments.FindBool("new_tab").value_or(false)) {
+     Navigate(std::move(context));
+@@ -440,7 +425,6 @@
+         return true;
+       },
+       BrowserCollection::Order::kActivation);
+-  // kAIri's own, in the background.
+   for (const AgentTabs::Info& tab : agent_tabs_->List()) {
+     text += base::StringPrintf(
+         "%d (kAIri's, in the background) %s | %s\n", tab.id,
+@@ -526,7 +510,6 @@
+     return;
+   }
+   if (context.arguments.FindBool("new_tab").value_or(false)) {
+-    // In kAIri's own tabs, never in front of the user.
+     const int id = agent_tabs_->Open(url, context.conversation);
+     std::move(context.done)
+         .Run(Text("Opened in tab " + base::NumberToString(id) +
+@@ -615,7 +598,6 @@
+     return;
+   }
+ 
+-  // Sensitive: the user decides.
+   AskCallback ask = context.ask;
+   ask.Run(context.tool == "click" ? "click" : "submit", info.label, site,
+           base::BindOnce(
+@@ -641,8 +623,6 @@
+   content::WebContents* const contents = context.tab.get();
+   content::RenderWidgetHostView* const view =
+       contents->GetRenderWidgetHostView();
+-  // Page CSS px to the widget's DIPs: devicePixelRatio is the device scale
+-  // times the zoom.
+   const double dpr = element.FindDouble("dpr").value_or(1.0);
+   const float scale =
+       view ? static_cast<float>(dpr) / view->GetDeviceScaleFactor() : 1.0f;
+@@ -672,7 +652,6 @@
+     return;
+   }
+ 
+-  // type: a click puts the caret there, then the text goes in.
+   Click(contents, point);
+   const std::string* const text = context.arguments.FindString("text");
+   const bool clear = context.arguments.FindBool("clear").value_or(false);
+diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.h b/chrome/browser/sora/kairi/kairi_tab_tools.h
+--- a/chrome/browser/sora/kairi/kairi_tab_tools.h
++++ b/chrome/browser/sora/kairi/kairi_tab_tools.h
+@@ -24,33 +24,21 @@
+ 
+ class AgentTabs;
+ 
+-// Prefs: per site (host without "www."), how kAIri may act there: "ask",
+-// "auto" or "block" (kairi_approval.h). Sites not listed ask.
+ inline constexpr char kSiteModesPref[] = "sora.kairi.site_modes";
+ 
+-// The "sora" MCP tools, run on the UI thread in the profile's tabs. The page
+-// is read and its elements are found by script in an isolated world (the
+-// page can't see it); clicks and Enter are real input events, so sites take
+-// them as the user's. Password fields are never typed into nor shown.
+ class TabTools {
+  public:
+-  // What a sensitive action asks the user: `action` ("click" or "submit"),
+-  // the element's `label`, the `site` (host). `done(allowed)`.
+   using AskCallback =
+       base::RepeatingCallback<void(const std::string& action,
+                                    const std::string& label,
+                                    const std::string& site,
+                                    base::OnceCallback<void(bool)> done)>;
+ 
+-  // `agent_tabs`: kAIri's own background tabs, where `navigate` opens new
+-  // ones.
+   TabTools(Profile* profile, AgentTabs* agent_tabs);
+   TabTools(const TabTools&) = delete;
+   TabTools& operator=(const TabTools&) = delete;
+   ~TabTools();
+ 
+-  // `page`: the tab the run is about (the default tab), or null for the
+-  // active tab of the last used window.
+   void Call(const std::string& tool,
+             const base::DictValue& arguments,
+             content::WebContents* page,
+@@ -71,7 +59,6 @@
+   void Screenshot(Context context);
+   void Navigate(Context context);
+   void Scroll(Context context);
+-  // click, type and select: find the element, ask if sensitive, act.
+   void Act(Context context);
+   void OnElement(Context context, base::Value result);
+   void Perform(Context context, base::DictValue element);
+diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
+--- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
++++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
+@@ -12,7 +12,9 @@
+ #include "chrome/browser/browser_process.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/sora/kairi/kairi_agent_tabs.h"
++#include "base/uuid.h"
+ #include "chrome/browser/sora/kairi/kairi_commands.h"
++#include "chrome/browser/sora/kairi/kairi_routines.h"
+ #include "chrome/common/chrome_isolated_world_ids.h"
+ #include "chrome/browser/ui/browser_tabstrip.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+@@ -36,6 +38,7 @@
+ constexpr size_t kMaxCommands = 20;
+ constexpr size_t kMaxCommandName = 40;
+ constexpr size_t kMaxCommandPrompt = 2000;
++constexpr size_t kMaxRoutines = 20;
+ 
+ constexpr char kEditableScript[] = R"JS((() => {
+   const el = document.activeElement;
+@@ -119,6 +122,12 @@
+   add("kairiSetCommands", &SoraKairiHandler::HandleSetCommands);
+   add("kairiOpenAgentTab", &SoraKairiHandler::HandleOpenAgentTab);
+   add("kairiCloseAgentTab", &SoraKairiHandler::HandleCloseAgentTab);
++  add("kairiSetRoutines", &SoraKairiHandler::HandleSetRoutines);
++  add("kairiRunRoutine", &SoraKairiHandler::HandleRunRoutine);
++  add("kairiMarkRoutineRead", &SoraKairiHandler::HandleMarkRoutineRead);
++  add("kairiGetToKnowMe", &SoraKairiHandler::HandleGetToKnowMe);
++  add("kairiGetMemory", &SoraKairiHandler::HandleGetMemory);
++  add("kairiSetMemory", &SoraKairiHandler::HandleSetMemory);
+ }
+ 
+ void SoraKairiHandler::OnJavascriptAllowed() {
+@@ -198,6 +207,10 @@
+                             .Clone());
+   state.Set("selectionEditable", editable);
+   state.Set("agentTabs", DescribeAgentTabs());
++  state.Set("routines", Profile::FromWebUI(web_ui())
++                            ->GetPrefs()
++                            ->GetList(kairi::kRoutinesPref)
++                            .Clone());
+   if (sora::KairiHost* const host =
+           sora::KairiHost::FromWebContents(web_ui()->GetWebContents())) {
+     state.Set("chat", host->IsChatMode());
+@@ -376,6 +389,116 @@
+   return tabs;
+ }
+ 
++void SoraKairiHandler::OnRoutinesChanged() {
++  if (IsJavascriptAllowed()) {
++    FireWebUIListener("kairi-routines", Profile::FromWebUI(web_ui())
++                                            ->GetPrefs()
++                                            ->GetList(kairi::kRoutinesPref)
++                                            .Clone());
++  }
++}
++
++void SoraKairiHandler::HandleSetRoutines(const base::ListValue& args) {
++  CHECK_EQ(1U, args.size());
++  if (!args[0].is_list()) {
++    return;
++  }
++  PrefService* const prefs = Profile::FromWebUI(web_ui())->GetPrefs();
++  const base::ListValue& stored = prefs->GetList(kairi::kRoutinesPref);
++  base::ListValue routines;
++  for (const base::Value& entry : args[0].GetList()) {
++    const base::DictValue* const dict = entry.GetIfDict();
++    const std::string* const name = dict ? dict->FindString("name") : nullptr;
++    const std::string* const prompt =
++        dict ? dict->FindString("prompt") : nullptr;
++    const std::string* const mode = dict ? dict->FindString("mode") : nullptr;
++    if (!dict || !name || !prompt || !kairi::ScheduleFromDict(*dict) ||
++        name->size() > kMaxCommandName || prompt->size() > kMaxCommandPrompt) {
++      continue;
++    }
++    const std::string* const given_id = dict->FindString("id");
++    const std::string id = given_id && !given_id->empty()
++                               ? *given_id
++                               : base::Uuid::GenerateRandomV4()
++                                     .AsLowercaseString();
++    base::DictValue routine;
++    routine.Set("id", id);
++    routine.Set("name", *name);
++    routine.Set("prompt", *prompt);
++    routine.Set("hour", *dict->FindInt("hour"));
++    routine.Set("minute", *dict->FindInt("minute"));
++    base::ListValue days;
++    for (int day : kairi::ScheduleFromDict(*dict)->days) {
++      days.Append(day);
++    }
++    routine.Set("days", std::move(days));
++    routine.Set("mode", mode && *mode == "ask" ? "ask" : "read");
++    routine.Set("enabled", dict->FindBool("enabled").value_or(true));
++    for (const base::Value& old : stored) {
++      const base::DictValue* const old_dict = old.GetIfDict();
++      const std::string* const old_id =
++          old_dict ? old_dict->FindString("id") : nullptr;
++      if (old_id && *old_id == id) {
++        for (const char* key : {"last_run", "last_result"}) {
++          if (const std::string* value = old_dict->FindString(key)) {
++            routine.Set(key, *value);
++          }
++        }
++        routine.Set("unread", old_dict->FindBool("unread").value_or(false));
++      }
++    }
++    routines.Append(std::move(routine));
++    if (routines.size() == kMaxRoutines) {
++      break;
++    }
++  }
++  prefs->SetList(kairi::kRoutinesPref, std::move(routines));
++}
++
++void SoraKairiHandler::HandleRunRoutine(const base::ListValue& args) {
++  CHECK_EQ(1U, args.size());
++  if (service_ && args[0].is_string()) {
++    service_->RunRoutine(args[0].GetString());
++  }
++}
++
++void SoraKairiHandler::HandleMarkRoutineRead(const base::ListValue& args) {
++  CHECK_EQ(1U, args.size());
++  if (service_ && args[0].is_string()) {
++    service_->MarkRoutineRead(args[0].GetString());
++  }
++}
++
++void SoraKairiHandler::HandleGetToKnowMe(const base::ListValue& args) {
++  if (service_) {
++    service_->GetToKnowMe();
++  }
++}
++
++void SoraKairiHandler::HandleGetMemory(const base::ListValue& args) {
++  CHECK_EQ(1U, args.size());
++  AllowJavascript();
++  if (!service_) {
++    ResolveJavascriptCallback(args[0], base::Value(""));
++    return;
++  }
++  service_->ReadMemory(base::BindOnce(
++      [](base::WeakPtr<SoraKairiHandler> handler, base::Value id,
++         std::string notes) {
++        if (handler) {
++          handler->ResolveJavascriptCallback(id, base::Value(notes));
++        }
++      },
++      weak_ptr_factory_.GetWeakPtr(), args[0].Clone()));
++}
++
++void SoraKairiHandler::HandleSetMemory(const base::ListValue& args) {
++  CHECK_EQ(1U, args.size());
++  if (service_ && args[0].is_string()) {
++    service_->WriteMemory(args[0].GetString());
++  }
++}
++
+ void SoraKairiHandler::HandleOpenAgentTab(const base::ListValue& args) {
+   CHECK_EQ(1U, args.size());
+   sora::KairiHost* const host =
+diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
+--- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
++++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
+@@ -38,6 +38,7 @@
+                        const std::string& label,
+                        const std::string& site) override;
+   void OnAgentTabsChanged() override;
++  void OnRoutinesChanged() override;
+ 
+  private:
+   void HandleGetState(const base::ListValue& args);
+@@ -60,6 +61,12 @@
+   void HandleSetCommands(const base::ListValue& args);
+   void HandleOpenAgentTab(const base::ListValue& args);
+   void HandleCloseAgentTab(const base::ListValue& args);
++  void HandleSetRoutines(const base::ListValue& args);
++  void HandleRunRoutine(const base::ListValue& args);
++  void HandleMarkRoutineRead(const base::ListValue& args);
++  void HandleGetToKnowMe(const base::ListValue& args);
++  void HandleGetMemory(const base::ListValue& args);
++  void HandleSetMemory(const base::ListValue& args);
+   base::ListValue DescribeAgentTabs();
+ 
+   void OnSelectionEditable(base::Value callback_id, bool editable);
+diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
+--- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
++++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
+@@ -93,6 +93,23 @@
+       {"agentTabsTitle", IDS_SORA_KAIRI_AGENT_TABS_TITLE},
+       {"openAsTab", IDS_SORA_KAIRI_OPEN_AS_TAB},
+       {"closeTab", IDS_SORA_KAIRI_CLOSE_TAB},
++      {"routinesTitle", IDS_SORA_KAIRI_ROUTINES_TITLE},
++      {"routinesBody", IDS_SORA_KAIRI_ROUTINES_BODY},
++      {"routineName", IDS_SORA_KAIRI_ROUTINE_NAME},
++      {"routinePrompt", IDS_SORA_KAIRI_ROUTINE_PROMPT},
++      {"routineModeRead", IDS_SORA_KAIRI_ROUTINE_MODE_READ},
++      {"routineModeAsk", IDS_SORA_KAIRI_ROUTINE_MODE_ASK},
++      {"routineEnabled", IDS_SORA_KAIRI_ROUTINE_ENABLED},
++      {"runNow", IDS_SORA_KAIRI_RUN_NOW},
++      {"addRoutine", IDS_SORA_KAIRI_ADD_ROUTINE},
++      {"markRead", IDS_SORA_KAIRI_MARK_READ},
++      {"routineResultsTitle", IDS_SORA_KAIRI_ROUTINE_RESULTS_TITLE},
++      {"memoryTitle", IDS_SORA_KAIRI_MEMORY_TITLE},
++      {"memoryBody", IDS_SORA_KAIRI_MEMORY_BODY},
++      {"memorySave", IDS_SORA_KAIRI_MEMORY_SAVE},
++      {"memorySaved", IDS_SORA_KAIRI_MEMORY_SAVED},
++      {"getToKnowMe", IDS_SORA_KAIRI_GET_TO_KNOW_ME},
++      {"getToKnowMeBody", IDS_SORA_KAIRI_GET_TO_KNOW_ME_BODY},
+   };
+   source->AddLocalizedStrings(kStrings);
+   webui::SetupWebUIDataSource(source, kSoraKairiResources,
+diff --git a/chrome/browser/sora/kairi/kairi_routines.cc b/chrome/browser/sora/kairi/kairi_routines.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/kairi/kairi_routines.cc
+@@ -0,0 +1,59 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/sora/kairi/kairi_routines.h"
++
++namespace kairi {
++
++std::optional<Schedule> ScheduleFromDict(const base::DictValue& routine) {
++  const std::optional<int> hour = routine.FindInt("hour");
++  const std::optional<int> minute = routine.FindInt("minute");
++  if (!hour || !minute || *hour < 0 || *hour > 23 || *minute < 0 ||
++      *minute > 59) {
++    return std::nullopt;
++  }
++  Schedule schedule;
++  schedule.hour = *hour;
++  schedule.minute = *minute;
++  if (const base::ListValue* days = routine.FindList("days")) {
++    for (const base::Value& day : *days) {
++      if (day.is_int() && day.GetInt() >= 0 && day.GetInt() <= 6) {
++        schedule.days.insert(day.GetInt());
++      }
++    }
++  }
++  return schedule;
++}
++
++base::Time NextRun(const Schedule& schedule, base::Time now) {
++  base::Time::Exploded today;
++  now.LocalExplode(&today);
++  base::Time::Exploded midnight = today;
++  midnight.hour = 0;
++  midnight.minute = 0;
++  midnight.second = 0;
++  midnight.millisecond = 0;
++  base::Time day_start;
++  if (!base::Time::FromLocalExploded(midnight, &day_start)) {
++    return now + base::Days(1);
++  }
++  for (int offset = 0; offset <= 7; ++offset) {
++    base::Time::Exploded day;
++    (day_start + base::Days(offset) + base::Hours(12)).LocalExplode(&day);
++    if (!schedule.days.empty() && !schedule.days.contains(day.day_of_week)) {
++      continue;
++    }
++    day.hour = schedule.hour;
++    day.minute = schedule.minute;
++    day.second = 0;
++    day.millisecond = 0;
++    base::Time run;
++    if (base::Time::FromLocalExploded(day, &run) && run > now) {
++      return run;
++    }
++  }
++  return now + base::Days(1);
++}
++
++}  // namespace kairi
+diff --git a/chrome/browser/sora/kairi/kairi_routines.h b/chrome/browser/sora/kairi/kairi_routines.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/kairi/kairi_routines.h
+@@ -0,0 +1,31 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_SORA_KAIRI_KAIRI_ROUTINES_H_
++#define CHROME_BROWSER_SORA_KAIRI_KAIRI_ROUTINES_H_
++
++#include <optional>
++#include <set>
++#include <string>
++
++#include "base/time/time.h"
++#include "base/values.h"
++
++namespace kairi {
++
++inline constexpr char kRoutinesPref[] = "sora.kairi.routines";
++
++struct Schedule {
++  std::set<int> days;
++  int hour = 9;
++  int minute = 0;
++};
++
++std::optional<Schedule> ScheduleFromDict(const base::DictValue& routine);
++
++base::Time NextRun(const Schedule& schedule, base::Time now);
++
++}  // namespace kairi
++
++#endif  // CHROME_BROWSER_SORA_KAIRI_KAIRI_ROUTINES_H_
+diff --git a/chrome/browser/sora/kairi/kairi_routines_unittest.cc b/chrome/browser/sora/kairi/kairi_routines_unittest.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/kairi/kairi_routines_unittest.cc
+@@ -0,0 +1,64 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/sora/kairi/kairi_routines.h"
++
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace kairi {
++namespace {
++
++base::Time Local(int year, int month, int day, int hour, int minute) {
++  base::Time::Exploded exploded = {};
++  exploded.year = year;
++  exploded.month = month;
++  exploded.day_of_month = day;
++  exploded.hour = hour;
++  exploded.minute = minute;
++  base::Time time;
++  EXPECT_TRUE(base::Time::FromLocalExploded(exploded, &time));
++  return time;
++}
++
++TEST(KairiRoutinesTest, LaterToday) {
++  Schedule schedule;
++  schedule.hour = 9;
++  EXPECT_EQ(NextRun(schedule, Local(2026, 11, 23, 8, 30)),
++            Local(2026, 11, 23, 9, 0));
++}
++
++TEST(KairiRoutinesTest, TomorrowWhenPast) {
++  Schedule schedule;
++  schedule.hour = 9;
++  EXPECT_EQ(NextRun(schedule, Local(2026, 11, 23, 9, 0)),
++            Local(2026, 11, 24, 9, 0));
++}
++
++TEST(KairiRoutinesTest, WeekdaysSkipTheWeekend) {
++  Schedule schedule;
++  schedule.days = {1, 2, 3, 4, 5};
++  schedule.hour = 9;
++  EXPECT_EQ(NextRun(schedule, Local(2026, 11, 27, 10, 0)),
++            Local(2026, 11, 30, 9, 0));
++}
++
++TEST(KairiRoutinesTest, FromDict) {
++  base::DictValue routine;
++  routine.Set("hour", 18);
++  routine.Set("minute", 45);
++  base::ListValue days;
++  days.Append(0);
++  days.Append(9);
++  routine.Set("days", std::move(days));
++  const std::optional<Schedule> schedule = ScheduleFromDict(routine);
++  ASSERT_TRUE(schedule);
++  EXPECT_EQ(schedule->hour, 18);
++  EXPECT_EQ(schedule->days, std::set<int>({0}));
++
++  routine.Set("hour", 24);
++  EXPECT_FALSE(ScheduleFromDict(routine));
++}
++
++}  // namespace
++}  // namespace kairi

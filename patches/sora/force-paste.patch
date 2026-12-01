@@ -1,0 +1,89 @@
+diff --git a/chrome/app/chrome_command_ids.h b/chrome/app/chrome_command_ids.h
+--- a/chrome/app/chrome_command_ids.h
++++ b/chrome/app/chrome_command_ids.h
+@@ -374,6 +374,7 @@
+ #define IDC_CONTENT_CONTEXT_REDO 50155
+ #define IDC_CONTENT_CONTEXT_SELECTALL 50156
+ #define IDC_CONTENT_CONTEXT_PASTE_AND_MATCH_STYLE 50157
++#define IDC_CONTENT_CONTEXT_SORA_FORCE_PASTE 50163
+ #define IDC_CONTENT_CONTEXT_COPYLINKTOTEXT 50158
+ #define IDC_CONTENT_CONTEXT_RESHARELINKTOTEXT 50159
+ #define IDC_CONTENT_CONTEXT_REMOVELINKTOTEXT 50160
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -10926,4 +10926,5 @@
+ <translation id="5687548043782338120">{COUNT, plural, =1 {Descarregar guia} other {Descarregar guias}}</translation>
+ <translation id="3922489995909523813">Redefinir guia fixada</translation>
+ <translation id="5367160832250654235">Substituir URL fixada pela atual</translation>
++<translation id="4921925357620545256">Colar à força</translation>
+ </translationbundle>
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -27,4 +27,7 @@
+   <message name="IDS_SORA_TAB_CXMENU_REPLACE_PINNED_URL" desc="Label of the tab context menu item that makes the current page the one a pinned tab goes back to when reset.">
+     Replace pinned URL with current
+   </message>
++  <message name="IDS_SORA_CONTENT_CONTEXT_FORCE_PASTE" desc="The name of the content area context menu command that pastes the clipboard text even when the page blocks pasting.">
++    Force paste
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+@@ -765,6 +765,10 @@
+     return IDC_CONTENT_CONTEXT_PROTOCOL_HANDLER_FIRST;
+   }
+ 
++  if (id == IDC_CONTENT_CONTEXT_SORA_FORCE_PASTE) {
++    return IDC_CONTENT_CONTEXT_PASTE;
++  }
++
+   if (id >= IDC_SPELLCHECK_LANGUAGES_FIRST &&
+       id <= IDC_SPELLCHECK_LANGUAGES_LAST) {
+     return IDC_SPELLCHECK_LANGUAGES_FIRST;
+@@ -3160,6 +3164,8 @@
+     menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_PASTE_AND_MATCH_STYLE,
+                                     IDS_CONTENT_CONTEXT_PASTE_AND_MATCH_STYLE);
+   }
++  menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_SORA_FORCE_PASTE,
++                                  IDS_SORA_CONTENT_CONTEXT_FORCE_PASTE);
+ 
+ #if BUILDFLAG(IS_CHROMEOS)
+   // Insert a submenu of clipboard history descriptors.
+@@ -3677,6 +3683,9 @@
+     case IDC_CONTENT_CONTEXT_PASTE_AND_MATCH_STYLE:
+       return IsPasteAndMatchStyleEnabled();
+ 
++    case IDC_CONTENT_CONTEXT_SORA_FORCE_PASTE:
++      return IsPasteEnabled();
++
+     case IDC_CONTENT_CONTEXT_DELETE:
+       return !!(params_.edit_flags & ContextMenuDataEditFlags::kCanDelete);
+ 
+@@ -4299,6 +4308,24 @@
+     case IDC_CONTENT_CONTEXT_PASTE_AND_MATCH_STYLE:
+       source_web_contents_->PasteAndMatchStyle();
+       break;
++
++    case IDC_CONTENT_CONTEXT_SORA_FORCE_PASTE: {
++      std::optional<ui::DataTransferEndpoint> data_dst;
++      if (auto endpoint = CreateDataEndpoint(/*notify_if_restricted=*/true)) {
++        data_dst = *endpoint;
++      }
++      ui::Clipboard::GetForCurrentThread()->ReadText(
++          ui::ClipboardBuffer::kCopyPaste, data_dst,
++          base::BindOnce(
++              [](base::WeakPtr<content::WebContents> contents,
++                 std::u16string text) {
++                if (contents && !text.empty()) {
++                  contents->Replace(text);
++                }
++              },
++              source_web_contents_->GetWeakPtr()));
++      break;
++    }
+ 
+     case IDC_CONTENT_CONTEXT_DELETE:
+       source_web_contents_->Delete();

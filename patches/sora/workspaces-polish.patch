@@ -1,12 +1,10 @@
 diff --git a/chrome/app/chrome_command_ids.h b/chrome/app/chrome_command_ids.h
-index 9991a32..38cbcd4 100644
 --- a/chrome/app/chrome_command_ids.h
 +++ b/chrome/app/chrome_command_ids.h
-@@ -131,6 +131,17 @@
+@@ -131,6 +131,16 @@
  #define IDC_GROUP_UNGROUPED_TABS      34105
  #define IDC_ADD_NEW_TAB_RECENT_GROUP  34107
  #define IDC_UNFOCUS_TAB_GROUP         34108
-+// Sora: switch to the 1st..10th workspace (Zen's Alt+1..9, Alt+0).
 +#define IDC_SORA_SELECT_WORKSPACE_0   34110
 +#define IDC_SORA_SELECT_WORKSPACE_1   34111
 +#define IDC_SORA_SELECT_WORKSPACE_2   34112
@@ -21,17 +19,13 @@ index 9991a32..38cbcd4 100644
  // Page-related commands
  #define IDC_BOOKMARK_THIS_TAB           35000
 diff --git a/chrome/browser/ui/accelerator_table.cc b/chrome/browser/ui/accelerator_table.cc
-index f2aa358..d42dcaa 100644
 --- a/chrome/browser/ui/accelerator_table.cc
 +++ b/chrome/browser/ui/accelerator_table.cc
-@@ -271,6 +271,21 @@ const AcceleratorMapping kTabGroupAcceleratorMap[] = {
+@@ -269,6 +269,18 @@
       IDC_FOCUS_NEXT_TAB_GROUP},
      {ui::VKEY_LEFT, ui::EF_CONTROL_DOWN | ui::EF_ALT_DOWN,
       IDC_FOCUS_PREV_TAB_GROUP},
 +#if BUILDFLAG(IS_WIN)
-+    // Sora: Zen's Alt+1..9 and Alt+0 go to the 1st..10th workspace. Only the
-+    // top row: Alt with the numeric keypad types characters by code on
-+    // Windows. Linux already uses Alt+1..8 for tabs.
 +    {ui::VKEY_1, ui::EF_ALT_DOWN, IDC_SORA_SELECT_WORKSPACE_0},
 +    {ui::VKEY_2, ui::EF_ALT_DOWN, IDC_SORA_SELECT_WORKSPACE_1},
 +    {ui::VKEY_3, ui::EF_ALT_DOWN, IDC_SORA_SELECT_WORKSPACE_2},
@@ -47,14 +41,12 @@ index f2aa358..d42dcaa 100644
  #endif  // !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_CHROMEOS)
  
 diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui/browser_command_controller.cc
-index 77745e4..150771e 100644
 --- a/chrome/browser/ui/browser_command_controller.cc
 +++ b/chrome/browser/ui/browser_command_controller.cc
-@@ -1433,6 +1433,19 @@ void BrowserCommandController::HandleCommandWithDisposition(
+@@ -1433,6 +1433,18 @@
        base::UmaHistogramEnumeration("TabGroups.Shortcuts",
                                      TabGroupShortcut::kFocusPrevTabGroup);
        break;
-+    // Sora: Zen's Alt+1..9 / Alt+0.
 +    case IDC_SORA_SELECT_WORKSPACE_0:
 +    case IDC_SORA_SELECT_WORKSPACE_1:
 +    case IDC_SORA_SELECT_WORKSPACE_2:
@@ -70,11 +62,10 @@ index 77745e4..150771e 100644
      case IDC_CLOSE_TAB_GROUP:
        CloseTabGroup(browser_);
        base::UmaHistogramEnumeration("TabGroups.Shortcuts",
-@@ -1805,6 +1818,11 @@ void BrowserCommandController::InitCommandState() {
+@@ -1805,6 +1817,10 @@
    command_updater_->UpdateCommandEnabled(IDC_GROUP_UNGROUPED_TABS, true);
    command_updater_->UpdateCommandEnabled(IDC_ADD_NEW_TAB_RECENT_GROUP, true);
    command_updater_->UpdateCommandEnabled(IDC_UNFOCUS_TAB_GROUP, true);
-+  // Sora: workspace shortcuts.
 +  for (int id = IDC_SORA_SELECT_WORKSPACE_0; id <= IDC_SORA_SELECT_WORKSPACE_9;
 +       ++id) {
 +    command_updater_->UpdateCommandEnabled(id, true);
@@ -83,10 +74,9 @@ index 77745e4..150771e 100644
    // Omnibox commands
    command_updater_->UpdateCommandEnabled(IDC_SHOW_FULL_URLS, true);
 diff --git a/chrome/browser/ui/browser_commands.cc b/chrome/browser/ui/browser_commands.cc
-index ac2ba9e..76f2962 100644
 --- a/chrome/browser/ui/browser_commands.cc
 +++ b/chrome/browser/ui/browser_commands.cc
-@@ -1931,6 +1931,56 @@ void FocusPreviousTabGroup(BrowserWindowInterface* browser) {
+@@ -1931,6 +1931,51 @@
    }
  }
  
@@ -97,8 +87,6 @@ index ac2ba9e..76f2962 100644
 +      !base::FeatureList::IsEnabled(features::kTabGroupsFocusing)) {
 +    return;
 +  }
-+  // The workspaces: groups that are not ephemeral (Chromium's "focus tabs"),
-+  // ordered by their first tab.
 +  std::vector<tab_groups::TabGroupId> workspaces;
 +  for (const tab_groups::TabGroupId& group : group_model->ListTabGroups()) {
 +    if (!tab_strip_model->IsEphemeralTabGroup(group) &&
@@ -116,7 +104,6 @@ index ac2ba9e..76f2962 100644
 +  if (tab_strip_model->GetFocusedGroup() == workspace) {
 +    return;
 +  }
-+  // The tab used last in the workspace, as Zen does.
 +  tabs::TabInterface* tab_to_select = nullptr;
 +  base::TimeTicks last_active;
 +  const gfx::Range group_tabs =
@@ -130,8 +117,6 @@ index ac2ba9e..76f2962 100644
 +      last_active = active;
 +    }
 +  }
-+  // Selecting a tab outside the focused group ends focus mode; entering it
-+  // again for the tab's group keeps the tab selected.
 +  tab_strip_model->ActivateTab(
 +      tab_to_select, TabStripUserGestureDetails(
 +                         TabStripUserGestureDetails::GestureType::kKeyboard));
@@ -144,30 +129,24 @@ index ac2ba9e..76f2962 100644
    // Only whether such a tab exists matters here; do not build the list.
    TabStripModel* tab_strip_model = browser->GetTabStripModel();
 diff --git a/chrome/browser/ui/browser_commands.h b/chrome/browser/ui/browser_commands.h
-index 995aa5c..022eeca 100644
 --- a/chrome/browser/ui/browser_commands.h
 +++ b/chrome/browser/ui/browser_commands.h
-@@ -229,6 +229,10 @@ void FocusNextTabGroup(BrowserWindowInterface* browser);
+@@ -229,6 +229,7 @@
  // Finds the previous tab group that isn't the current one in the tabstrip and
  // activates the first tab in the group.
  void FocusPreviousTabGroup(BrowserWindowInterface* browser);
-+// Sora: switches to the workspace (tab group in focus mode) at `index` in
-+// strip order, selecting the tab used last in it. Same order and selection as
-+// SoraWorkspacesController, which this target cannot reach.
 +void SelectSoraWorkspace(BrowserWindowInterface* browser, int index);
  // Takes all ungrouped tabs and places them in a new group.
  // Returns true if a group was made, and false otherwise.
  bool GroupAllUngroupedTabs(BrowserWindowInterface* browser);
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
-index ca84040..c2173e1 100644
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
-@@ -578,11 +578,15 @@ source_set("vertical_tab_strip_region_view") {
+@@ -576,11 +576,14 @@
      "//chrome/browser/ui/browser_window",
      "//chrome/browser/ui/color:color_headers",
      "//chrome/browser/ui/tabs:features",
 +
-+    # Sora: the active workspace's color (OnSoraWorkspacesChanged()).
 +    "//chrome/browser/ui/tabs:tab_group",
      "//chrome/browser/ui/tabs:tab_strip",
      "//chrome/browser/ui/views/animations",
@@ -178,12 +157,11 @@ index ca84040..c2173e1 100644
      "//ui/base/dragdrop:types",
      "//ui/compositor",
      "//ui/display",
-@@ -3428,8 +3432,14 @@ source_set("browser_widget_impl") {
+@@ -3425,8 +3428,13 @@
      "//chrome/browser/ui/browser_window",
      "//chrome/browser/ui/immersive:immersive_mode_controller",
      "//chrome/browser/ui/sessions",
 +
-+    # Sora: the focused workspace's color (HasSoraWorkspaceTheme()).
 +    "//chrome/browser/ui/tabs:tab_group",
 +    "//chrome/browser/ui/tabs:tab_strip",
      "//chrome/browser/ui/web_applications",
@@ -194,7 +172,6 @@ index ca84040..c2173e1 100644
      "//media/capture:capture_switches",
      "//ui/base",
 diff --git a/chrome/browser/ui/views/frame/browser_widget.cc b/chrome/browser/ui/views/frame/browser_widget.cc
-index 4de6ce6..dccdc11 100644
 --- a/chrome/browser/ui/views/frame/browser_widget.cc
 +++ b/chrome/browser/ui/views/frame/browser_widget.cc
 @@ -5,6 +5,7 @@
@@ -225,21 +202,14 @@ index 4de6ce6..dccdc11 100644
  #include "ui/base/hit_test.h"
  #include "ui/base/mojom/menu_source_type.mojom-shared.h"
  #include "ui/base/mojom/window_show_state.mojom.h"
-@@ -87,6 +94,33 @@ class ThemeChangedObserver : public views::WidgetObserver {
+@@ -86,6 +93,25 @@
+   base::ScopedObservation<views::Widget, views::WidgetObserver>
        widget_observation{this};
  };
- 
-+// Sora: Zen's first "Space" has no theme and the window keeps the system
-+// accent. A Sora workspace is a tab group, and a group always has a color, so
-+// a grey workspace counts as one without a theme: focus mode's color override
-+// is skipped for it, as if no group were focused. Same color as
-+// SoraWorkspacesController::kUnthemedColor (sora_workspaces_controller.h),
-+// which this target cannot depend on.
++
 +constexpr tab_groups::TabGroupColorId kSoraUnthemedWorkspaceColor =
 +    tab_groups::TabGroupColorId::kGrey;
 +
-+// Sora: whether the widget's user color override is in effect: there is one,
-+// and it does not come from an unthemed workspace.
 +bool HasSoraWorkspaceTheme(const views::Widget& widget,
 +                           BrowserWindowInterface* browser) {
 +  if (!widget.user_color_override().has_value()) {
@@ -255,44 +225,37 @@ index 4de6ce6..dccdc11 100644
 +  return group_model->GetTabGroup(*focused)->visual_data()->color() !=
 +         kSoraUnthemedWorkspaceColor;
 +}
-+
+ 
  bool IsUsingLinuxSystemTheme(Profile* profile) {
  #if BUILDFLAG(IS_LINUX)
-   return ThemeServiceFactory::GetForProfile(profile)->UsingSystemTheme();
-@@ -328,7 +362,8 @@ const ui::ThemeProvider* BrowserWidget::GetThemeProvider() const {
+@@ -328,7 +354,7 @@
    // If there is a user color override (e.g., Focus Mode is active),
    // fallback to the un-themed baseline provider so custom extension
    // theme images are suppressed.
 -  if (user_color_override().has_value()) {
-+  // Sora: not for a workspace without a theme (see HasSoraWorkspaceTheme()).
 +  if (HasSoraWorkspaceTheme(*this, browser_view_->browser())) {
      Profile* profile = browser_view_->browser()->GetProfile();
      return &ThemeServiceFactory::GetForProfile(profile)
                  ->GetDefaultThemeProvider();
-@@ -355,8 +390,9 @@ ui::ColorProviderKey::ThemeInitializerSupplier* BrowserWidget::GetCustomTheme()
-   // Do not return any custom theme if this is an incognito browser, an
+@@ -356,7 +382,7 @@
    // enterprise isolated mode browser, or if there is a user color override
    // (e.g. Focus Mode).
-+  // Sora: not for a workspace without a theme (see HasSoraWorkspaceTheme()).
    if (IsIncognitoBrowser() || IsEnterpriseIsolatedModeBrowser() ||
 -      user_color_override().has_value()) {
 +      HasSoraWorkspaceTheme(*this, browser_view_->browser())) {
      return nullptr;
    }
  
-@@ -491,7 +527,9 @@ ui::ColorProviderKey BrowserWidget::GetColorProviderKey() const {
+@@ -491,7 +517,7 @@
    if (color_mode_override().has_value()) {
      key.color_mode = color_mode_override().value();
    }
 -  if (user_color_override().has_value()) {
-+  // Sora: a workspace without a theme keeps the key from the theme service,
-+  // so the system accent (or the color picked in Customize Chrome) shows.
 +  if (HasSoraWorkspaceTheme(*this, browser_view_->browser())) {
      key.user_color = user_color_override().value();
      key.user_color_source = ui::ColorProviderKey::UserColorSource::kAccent;
    }
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-index 2c7de0f..c52070a 100644
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 @@ -32,6 +32,7 @@
@@ -319,32 +282,29 @@ index 2c7de0f..c52070a 100644
  #include "ui/gfx/animation/tween.h"
  #include "ui/gfx/canvas.h"
  #include "ui/gfx/font_list.h"
-@@ -148,6 +151,13 @@ constexpr gfx::Tween::Type kSoraCompactHideTween = gfx::Tween::FAST_OUT_SLOW_IN;
- // How long the pointer may be away before the revealed sidebar hides.
+@@ -145,6 +148,10 @@
+ constexpr gfx::Tween::Type kSoraCompactHideTween = gfx::Tween::FAST_OUT_SLOW_IN;
  constexpr base::TimeDelta kSoraCompactKeepHoverDelay = base::Milliseconds(150);
  
-+// Sora: Zen's workspace switch (zen.workspaces.switch-animation-duration and
-+// ZenSpaceManager.mjs #animateTabs()): a spring of 0.25s with no bounce,
-+// which is a critically damped curve; a strong ease-out stands in.
 +constexpr base::TimeDelta kSoraWorkspaceSwitchDuration =
 +    base::Milliseconds(250);
 +constexpr gfx::Tween::Type kSoraWorkspaceSwitchTween = gfx::Tween::EASE_OUT_3;
 +
- // Sora: Zen's "+ New tab" row (sora/zen-spec.md, section 3). It takes the tab
- // box (height and radius come from the tab layout constants); the rest is here.
- constexpr int kSoraNewTabRowMargin = 2;         // Zen tab margin-block.
-@@ -499,6 +509,10 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+ constexpr int kSoraNewTabRowMargin = 2;
+ constexpr int kSoraNewTabRowPadding = 8;
+ constexpr int kSoraNewTabRowIconSize = 16;
+@@ -453,6 +460,10 @@
+   sora_workspaces_subscription_ =
        sora_workspaces_->RegisterOnChanged(base::BindRepeating(
            &VerticalTabStripRegionView::OnSoraWorkspacesChanged,
-           base::Unretained(this)));
++          base::Unretained(this)));
 +  sora_workspace_switch_subscription_ =
 +      sora_workspaces_->RegisterOnSwitched(base::BindRepeating(
 +          &VerticalTabStripRegionView::AnimateSoraWorkspaceSwitch,
-+          base::Unretained(this)));
+           base::Unretained(this)));
  
    // Views that go into the content area above
-   // --------------
-@@ -1312,6 +1326,71 @@ void VerticalTabStripRegionView::OnSoraWorkspacesChanged() {
+@@ -1252,6 +1263,60 @@
        !state_controller_->IsCollapsed() &&
        sora_workspace_indicator_->HasWorkspace());
    bottom_button_container_->UpdateSoraWorkspaces();
@@ -352,11 +312,6 @@ index 2c7de0f..c52070a 100644
 +}
 +
 +void VerticalTabStripRegionView::SyncSoraWorkspaceTheme() {
-+  // Sora: focus mode sets the window color from the focused group only when
-+  // the focus changes (TabStripCollectionController::UpdateFocusModeTheme()),
-+  // so a workspace color picked in the editor would wait for the next switch.
-+  // Same color as there; picking grey removes the workspace theme
-+  // (browser_widget.cc).
 +  views::Widget* const widget = GetWidget();
 +  const std::optional<tab_groups::TabGroupId> workspace =
 +      sora_workspaces_->GetActiveWorkspace();
@@ -376,18 +331,13 @@ index 2c7de0f..c52070a 100644
 +      !gfx::Animation::ShouldRenderRichAnimation()) {
 +    return;
 +  }
-+  // Ends a slide in progress, restoring the clip.
 +  sora_workspace_slide_.Reset(0.0);
-+  // The list moves on its own layer, clipped to the content area so it does
-+  // not run over the page or the window edge.
 +  if (!strip->layer()) {
 +    strip->SetPaintToLayer();
 +    strip->layer()->SetFillsBoundsOpaquely(false);
 +  }
 +  sora_content_masked_ = content_area_view_->layer()->GetMasksToBounds();
 +  content_area_view_->layer()->SetMasksToBounds(true);
-+  // As in Zen, the next workspace comes from the end side (the right in LTR)
-+  // and the previous one from the start side.
 +  sora_workspace_slide_from_ = forward != base::i18n::IsRTL() ? 1 : -1;
 +  sora_workspace_slide_.SetSlideDuration(kSoraWorkspaceSwitchDuration);
 +  sora_workspace_slide_.SetTweenType(kSoraWorkspaceSwitchTween);
@@ -400,7 +350,6 @@ index 2c7de0f..c52070a 100644
 +  if (!strip || !strip->layer()) {
 +    return;
 +  }
-+  // From a whole strip width away (Zen's translateX(±100%)) to its place.
 +  gfx::Transform transform;
 +  transform.Translate(sora_workspace_slide_from_ * strip->width() *
 +                          (1.0 - sora_workspace_slide_.GetCurrentValue()),
@@ -416,16 +365,14 @@ index 2c7de0f..c52070a 100644
  }
  
  bool VerticalTabStripRegionView::IsCollapseButtonHovered() const {
-@@ -1469,12 +1548,21 @@ bool VerticalTabStripRegionView::IsInSoraCompactPanel(
+@@ -1391,11 +1456,19 @@
  
  void VerticalTabStripRegionView::AnimationProgressed(
      const gfx::Animation* animation) {
-+  // Sora: the workspace switch slide.
 +  if (animation == &sora_workspace_slide_) {
 +    UpdateSoraWorkspaceSlide();
 +    return;
 +  }
-   // The browser layout places the panel from the reveal amount.
    browser_view()->InvalidateLayout();
  }
  
@@ -439,38 +386,31 @@ index 2c7de0f..c52070a 100644
  }
  
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
-index 0a28686..f4cc35b 100644
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
-@@ -229,6 +229,13 @@ class VerticalTabStripRegionView final
+@@ -218,6 +218,10 @@
+   void OnExpandOnHoverEnabledChanged(bool enabled);
  
-   // Sora: workspaces changed; refreshes the indicator and the footer icons.
    void OnSoraWorkspacesChanged();
-+  // Sora: keeps the window color in step with the active workspace's color.
 +  void SyncSoraWorkspaceTheme();
-+  // Sora: Zen's workspace switch animation, the tab list sliding in from the
-+  // side of the new workspace.
 +  void AnimateSoraWorkspaceSwitch(bool forward);
 +  void UpdateSoraWorkspaceSlide();
 +  void EndSoraWorkspaceSlide();
-   // Sora: double-click on the resize handle; back to the default width
-   // (tabs::kVerticalTabStripDefaultUncollapsedWidth), as in Zen.
    void ResetSoraWidth();
-@@ -276,6 +283,7 @@ class VerticalTabStripRegionView final
-   // since it goes away before the child views do.
+   void OnSoraCompactModeChanged();
+   void UpdateSoraCompactReveal(std::optional<bool> hovered);
+@@ -256,6 +260,7 @@
+   raw_ptr<views::Separator> top_button_separator_ = nullptr;
    std::unique_ptr<SoraWorkspacesController> sora_workspaces_;
    base::CallbackListSubscription sora_workspaces_subscription_;
 +  base::CallbackListSubscription sora_workspace_switch_subscription_;
    raw_ptr<SoraWorkspaceIndicator> sora_workspace_indicator_ = nullptr;
-   // Sora: holder of Zen's "+ New tab" row at the top of the tab list.
    raw_ptr<views::View> sora_new_tab_row_ = nullptr;
-@@ -350,6 +358,13 @@ class VerticalTabStripRegionView final
+   base::CallbackListSubscription sora_new_tab_row_pressed_subscription_;
+@@ -327,6 +332,10 @@
    int sora_toolbar_inset_ = 0;
    gfx::SlideAnimation sora_compact_reveal_{this};
  
-+  // Sora: the workspace switch slide. `sora_workspace_slide_from_` is the side
-+  // the list comes from (1: the end side, -1: the start side), and
-+  // `sora_content_masked_` whether the content area clipped before it.
 +  gfx::SlideAnimation sora_workspace_slide_{this};
 +  int sora_workspace_slide_from_ = 1;
 +  bool sora_content_masked_ = false;
@@ -479,19 +419,17 @@ index 0a28686..f4cc35b 100644
  };
  
 diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
-index fc77b21..111b691 100644
 --- a/chrome/browser/ui/views/tabs/vertical/BUILD.gn
 +++ b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
-@@ -57,6 +57,8 @@ source_set("impl") {
+@@ -57,6 +57,7 @@
    ]
  
    deps = [
-+    # Sora: base:i18n and ICU for workspace emoji (sora_workspaces_controller.cc).
 +    "//base:i18n",
      "//cc/paint",
      "//chrome/browser:primitives",
      "//chrome/browser/glic",
-@@ -99,6 +101,7 @@ source_set("impl") {
+@@ -99,6 +100,7 @@
      "//content/public/browser",
      "//skia",
      "//third_party/abseil-cpp:absl",
@@ -500,7 +438,6 @@ index fc77b21..111b691 100644
      "//ui/actions",
      "//ui/base",
 diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc
-index 65d63f0..78d0637 100644
 --- a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc
 +++ b/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc
 @@ -10,6 +10,8 @@
@@ -533,40 +470,28 @@ index 65d63f0..78d0637 100644
  #include "ui/views/layout/box_layout.h"
  #include "ui/views/view_utils.h"
  #include "ui/views/widget/widget.h"
-@@ -61,11 +67,18 @@ constexpr float kSoraIndicatorBackplateRadius = 6.0f;
- constexpr int kSoraWorkspaceButtonSize = 30;
- constexpr float kSoraWorkspaceButtonRadius = 6.0f;
- constexpr int kSoraWorkspaceButtonGap = 4;  // 0.5ch.
--// A workspace without an icon shows a dot. Sora has no workspace icons yet,
--// so the dot is drawn for every workspace, in the workspace color.
-+// A workspace without an icon shows a dot in the workspace color.
+@@ -53,6 +59,10 @@
+ constexpr int kSoraWorkspaceButtonGap = 4;
  constexpr float kSoraWorkspaceDotDiameter = 8.0f;
- // Inactive icons: grayscale at 70% opacity.
  constexpr float kSoraInactiveWorkspaceOpacity = 0.7f;
-+// Sora: workspace emoji. Zen draws them at the icon size, 16px in the
-+// indicator and the footer; an emoji glyph fills about its font size.
 +constexpr int kSoraWorkspaceEmojiFontSize = 14;
-+// Luma weights for the grayscale filter of inactive emoji (Rec. 709, as CSS
-+// grayscale(1)).
 +constexpr float kSoraLumaR = 0.2126f;
 +constexpr float kSoraLumaG = 0.7152f;
 +constexpr float kSoraLumaB = 0.0722f;
  
  bool ShouldPaintAsActive(const views::View* view) {
    const views::Widget* widget = view->GetWidget();
-@@ -87,6 +100,66 @@ void PaintDot(gfx::Canvas* canvas, const gfx::PointF& center, SkColor color) {
+@@ -72,6 +82,61 @@
+   flags.setColor(color);
    canvas->DrawCircle(center, kSoraWorkspaceDotDiameter / 2, flags);
  }
- 
-+// Sora: the font for workspace emoji.
++
 +gfx::FontList GetEmojiFontList() {
 +  const gfx::FontList base;
 +  return base.DeriveWithSizeDelta(kSoraWorkspaceEmojiFontSize -
 +                                  base.GetFontSize());
 +}
 +
-+// Sora: paints the workspace emoji `icon` centered in `bounds`. Inactive
-+// footer icons are grayscale at 70%, like the dots (zen-workspaces.css).
 +void PaintEmoji(gfx::Canvas* canvas,
 +                const std::u16string& icon,
 +                const gfx::Rect& bounds,
@@ -594,7 +519,6 @@ index 65d63f0..78d0637 100644
 +  }
 +}
 +
-+// Sora: the inline rename field. Losing focus saves the name, as in Zen.
 +class SoraRenameField : public views::Textfield {
 +  METADATA_HEADER(SoraRenameField, views::Textfield)
 +
@@ -605,7 +529,6 @@ index 65d63f0..78d0637 100644
 +  SoraRenameField& operator=(const SoraRenameField&) = delete;
 +  ~SoraRenameField() override = default;
 +
-+  // views::Textfield:
 +  void OnBlur() override {
 +    views::Textfield::OnBlur();
 +    on_blur_.Run();
@@ -617,19 +540,18 @@ index 65d63f0..78d0637 100644
 +
 +BEGIN_METADATA(SoraRenameField)
 +END_METADATA
-+
- // One footer icon.
+ 
  class SoraWorkspaceButton : public views::Button {
    METADATA_HEADER(SoraWorkspaceButton, views::Button)
-@@ -111,6 +184,7 @@ class SoraWorkspaceButton : public views::Button {
-   // Updated in place, so that an editor bubble anchored here survives a
-   // rename.
+@@ -94,6 +159,7 @@
+   ~SoraWorkspaceButton() override = default;
+ 
    void SetData(const std::u16string& name,
 +               const std::u16string& icon,
                 tab_groups::TabGroupColorId color,
                 bool active) {
      if (name != name_) {
-@@ -118,6 +192,7 @@ class SoraWorkspaceButton : public views::Button {
+@@ -101,6 +167,7 @@
        SetTooltipText(name);
        GetViewAccessibility().SetName(name);
      }
@@ -637,11 +559,10 @@ index 65d63f0..78d0637 100644
      color_ = color;
      active_ = active;
      SchedulePaint();
-@@ -144,6 +219,13 @@ class SoraWorkspaceButton : public views::Button {
+@@ -123,6 +190,12 @@
        canvas->DrawRoundRect(gfx::RectF(GetLocalBounds()),
                              kSoraWorkspaceButtonRadius, flags);
      }
-+    // Sora: the workspace emoji in place of the dot.
 +    if (!icon_.empty()) {
 +      PaintEmoji(canvas, icon_, GetLocalBounds(),
 +                 GetColorProvider()->GetColor(kColorToolbarButtonIcon),
@@ -651,7 +572,7 @@ index 65d63f0..78d0637 100644
      SkColor dot_color = GetWorkspaceColor(this, color_);
      if (!active_ && !hovered) {
        const uint8_t luma = color_utils::GetLuma(dot_color);
-@@ -170,6 +252,7 @@ class SoraWorkspaceButton : public views::Button {
+@@ -149,6 +222,7 @@
    base::WeakPtr<SoraWorkspacesController> controller_;
    const tab_groups::TabGroupId workspace_;
    std::u16string name_;
@@ -659,23 +580,20 @@ index 65d63f0..78d0637 100644
    tab_groups::TabGroupColorId color_ = tab_groups::TabGroupColorId::kGrey;
    bool active_ = false;
  };
-@@ -186,8 +269,9 @@ SoraWorkspaceIndicator::SoraWorkspaceIndicator(
+@@ -164,8 +238,7 @@
      : views::Button(base::BindRepeating(&SoraWorkspaceIndicator::OnPressed,
                                          base::Unretained(this))),
        controller_(std::move(controller)) {
 -  SetTriggerableEventFlags(ui::EF_LEFT_MOUSE_BUTTON |
 -                           ui::EF_RIGHT_MOUSE_BUTTON);
-+  // Sora: a left click alone does nothing, as in Zen; double-clicks are
-+  // handled in OnMousePressed().
 +  SetTriggerableEventFlags(ui::EF_RIGHT_MOUSE_BUTTON);
    name_label_ = AddChildView(std::make_unique<views::Label>());
    name_label_->SetFontList(gfx::FontList()
                                 .DeriveWithSizeDelta(kSoraIndicatorNameSizeDelta)
-@@ -199,6 +283,16 @@ SoraWorkspaceIndicator::SoraWorkspaceIndicator(
-   // The backplate is see-through, as with the "+ New tab" row.
+@@ -176,6 +249,15 @@
+   name_label_->SetCanProcessEventsWithinSubtree(false);
    name_label_->SetSubpixelRenderingEnabled(false);
  
-+  // Sora: the inline rename field, in the label's place while renaming.
 +  rename_field_ = AddChildView(std::make_unique<SoraRenameField>(
 +      base::BindRepeating(&SoraWorkspaceIndicator::EndRename,
 +                          base::Unretained(this), /*commit=*/true)));
@@ -688,14 +606,12 @@ index 65d63f0..78d0637 100644
    views::InstallRoundRectHighlightPathGenerator(
        this, gfx::Insets::VH(kSoraIndicatorBackplateVerticalInset, 0),
        static_cast<int>(kSoraIndicatorBackplateRadius));
-@@ -206,7 +300,14 @@ SoraWorkspaceIndicator::SoraWorkspaceIndicator(
+@@ -183,7 +265,12 @@
    Update();
  }
  
 -SoraWorkspaceIndicator::~SoraWorkspaceIndicator() = default;
 +SoraWorkspaceIndicator::~SoraWorkspaceIndicator() {
-+  // Sora: the rename field goes first, while EndRename() can still run when
-+  // it loses focus.
 +  renaming_ = false;
 +  views::Textfield* const rename_field = rename_field_;
 +  rename_field_ = nullptr;
@@ -704,11 +620,10 @@ index 65d63f0..78d0637 100644
  
  void SoraWorkspaceIndicator::Update() {
    std::optional<tab_groups::TabGroupId> workspace =
-@@ -216,11 +317,16 @@ void SoraWorkspaceIndicator::Update() {
+@@ -193,11 +280,15 @@
    if (!visual_data) {
      workspace.reset();
    }
-+  // Sora: a rename in progress belongs to the workspace it started on.
 +  if (renaming_ && workspace != workspace_) {
 +    EndRename(/*commit=*/false);
 +  }
@@ -721,7 +636,7 @@ index 65d63f0..78d0637 100644
    color_ = visual_data->color();
    if (name_label_->GetText() != name) {
      name_label_->SetText(name);
-@@ -248,6 +354,10 @@ void SoraWorkspaceIndicator::Layout(PassKey) {
+@@ -224,6 +315,10 @@
    gfx::Rect label_bounds = GetLocalBounds();
    label_bounds.Inset(gfx::Insets::TLBR(0, leading, 0, trailing));
    name_label_->SetBoundsRect(label_bounds);
@@ -732,14 +647,13 @@ index 65d63f0..78d0637 100644
  }
  
  void SoraWorkspaceIndicator::OnThemeChanged() {
-@@ -267,6 +377,81 @@ void SoraWorkspaceIndicator::RemovedFromWidget() {
+@@ -241,6 +336,75 @@
+ void SoraWorkspaceIndicator::RemovedFromWidget() {
+   paint_as_active_subscription_ = {};
    views::Button::RemovedFromWidget();
- }
- 
++}
++
 +bool SoraWorkspaceIndicator::OnMousePressed(const ui::MouseEvent& event) {
-+  // Sora: Zen renames on a double-click on the name and changes the icon on a
-+  // double-click on the icon; Sora's icon lives in the title, so that opens
-+  // the editor.
 +  if (event.IsOnlyLeftMouseButton() && event.GetClickCount() == 2 &&
 +      controller_ && workspace_) {
 +    if (GetIconBounds().Contains(event.location())) {
@@ -771,7 +685,6 @@ index 65d63f0..78d0637 100644
 +gfx::Rect SoraWorkspaceIndicator::GetIconBounds() const {
 +  const int strip_padding =
 +      GetLayoutConstant(LayoutConstant::kVerticalTabStripHorizontalPadding);
-+  // Painting is not flipped in RTL, so the icon slot is mirrored here.
 +  return GetMirroredRect(gfx::Rect(
 +      std::max(0, kSoraIndicatorLeadingPadding - strip_padding),
 +      (height() - kSoraIndicatorIconSize) / 2, kSoraIndicatorIconSize,
@@ -793,7 +706,6 @@ index 65d63f0..78d0637 100644
 +}
 +
 +void SoraWorkspaceIndicator::EndRename(bool commit) {
-+  // Hiding the field or moving the focus blurs it, which calls this again.
 +  if (!renaming_) {
 +    return;
 +  }
@@ -805,28 +717,23 @@ index 65d63f0..78d0637 100644
 +  }
 +  rename_field_->SetVisible(false);
 +  name_label_->SetVisible(true);
-+  // Zen keeps the old name when the new one is empty; Rename() ignores it.
 +  if (commit && controller_ && workspace_) {
 +    controller_->Rename(*workspace_, name);
 +  }
-+}
-+
+ }
+ 
  void SoraWorkspaceIndicator::PaintButtonContents(gfx::Canvas* canvas) {
-   if (!workspace_) {
-     return;
-@@ -283,13 +468,13 @@ void SoraWorkspaceIndicator::PaintButtonContents(gfx::Canvas* canvas) {
+@@ -259,12 +423,12 @@
          gfx::InsetsF::VH(kSoraIndicatorBackplateVerticalInset, 0));
      canvas->DrawRoundRect(backplate, kSoraIndicatorBackplateRadius, flags);
    }
 -  const int strip_padding =
 -      GetLayoutConstant(LayoutConstant::kVerticalTabStripHorizontalPadding);
--  // Painting is not flipped in RTL, so the icon slot is mirrored here.
 -  const gfx::Rect icon_bounds = GetMirroredRect(gfx::Rect(
 -      std::max(0, kSoraIndicatorLeadingPadding - strip_padding),
 -      (height() - kSoraIndicatorIconSize) / 2, kSoraIndicatorIconSize,
 -      kSoraIndicatorIconSize));
 +  const gfx::Rect icon_bounds = GetIconBounds();
-+  // Sora: the workspace emoji, or the dot.
 +  if (!icon_.empty()) {
 +    PaintEmoji(canvas, icon_, icon_bounds, name_label_->GetEnabledColor(),
 +               /*grayscale=*/false);
@@ -835,7 +742,7 @@ index 65d63f0..78d0637 100644
    PaintDot(canvas, gfx::RectF(icon_bounds).CenterPoint(),
             GetWorkspaceColor(this, color_));
  }
-@@ -308,6 +493,7 @@ void SoraWorkspaceIndicator::UpdateColors() {
+@@ -283,6 +447,7 @@
                                      ? kColorTabForegroundInactiveFrameActive
                                      : kColorTabForegroundInactiveFrameInactive;
    name_label_->SetEnabledColor(text_color);
@@ -843,7 +750,7 @@ index 65d63f0..78d0637 100644
    SchedulePaint();
  }
  
-@@ -339,7 +525,8 @@ void SoraWorkspaceSwitcher::Update() {
+@@ -313,7 +478,8 @@
          continue;
        }
        entries.push_back({id, controller_->GetDisplayName(id),
@@ -853,7 +760,7 @@ index 65d63f0..78d0637 100644
      }
    }
    if (entries == entries_) {
-@@ -360,7 +547,8 @@ void SoraWorkspaceSwitcher::Update() {
+@@ -334,7 +500,8 @@
      auto* const button =
          views::AsViewClass<SoraWorkspaceButton>(children()[i]);
      if (button) {
@@ -864,10 +771,9 @@ index 65d63f0..78d0637 100644
    }
  }
 diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h b/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h
-index 307ab05..a616d5e 100644
 --- a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h
 +++ b/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h
-@@ -15,20 +15,27 @@
+@@ -15,16 +15,20 @@
  #include "components/tab_groups/tab_group_color.h"
  #include "components/tab_groups/tab_group_id.h"
  #include "ui/base/metadata/metadata_header_macros.h"
@@ -883,48 +789,34 @@ index 307ab05..a616d5e 100644
 +class Textfield;
  }  // namespace views
  
- // Sora: Zen's workspace indicator, the row above "+ New tab" with the active
--// workspace's icon and name (sora/zen-spec.md, section 3). Sora workspaces
--// have no emoji yet, so the icon is a dot in the workspace color. Clicking it
--// opens the workspace editor (rename, color, delete).
 -class SoraWorkspaceIndicator : public views::Button {
-+// workspace's icon and name (sora/zen-spec.md, section 3). The icon is the
-+// workspace emoji, or a dot in the workspace color when it has none.
-+// Sora: as in Zen, double-clicking the name renames the workspace in place
-+// and double-clicking the icon opens the editor (where the emoji is typed in
-+// front of the name); right-click, Enter or Space open the editor (rename,
-+// color, delete) as Zen's context menu.
 +class SoraWorkspaceIndicator : public views::Button,
 +                               public views::TextfieldController {
    METADATA_HEADER(SoraWorkspaceIndicator, views::Button)
  
   public:
-@@ -51,6 +58,11 @@ class SoraWorkspaceIndicator : public views::Button {
+@@ -44,6 +48,10 @@
    void OnThemeChanged() override;
    void AddedToWidget() override;
    void RemovedFromWidget() override;
 +  bool OnMousePressed(const ui::MouseEvent& event) override;
 +
-+  // views::TextfieldController:
 +  bool HandleKeyEvent(views::Textfield* sender,
 +                      const ui::KeyEvent& key_event) override;
  
   protected:
-   // views::Button:
-@@ -59,11 +71,20 @@ class SoraWorkspaceIndicator : public views::Button {
+   void PaintButtonContents(gfx::Canvas* canvas) override;
+@@ -51,11 +59,17 @@
   private:
    void OnPressed();
    void UpdateColors();
-+  // Sora: the icon slot, in this view's (mirrored) coordinates.
 +  gfx::Rect GetIconBounds() const;
-+  // Sora: inline rename. EndRename() saves the name if `commit`.
 +  void StartRename();
 +  void EndRename(bool commit);
  
    base::WeakPtr<SoraWorkspacesController> controller_;
    std::optional<tab_groups::TabGroupId> workspace_;
    tab_groups::TabGroupColorId color_ = tab_groups::TabGroupColorId::kGrey;
-+  // Sora: the workspace emoji, or empty for the dot.
 +  std::u16string icon_;
    raw_ptr<views::Label> name_label_ = nullptr;
 +  raw_ptr<views::Textfield> rename_field_ = nullptr;
@@ -932,16 +824,15 @@ index 307ab05..a616d5e 100644
    base::CallbackListSubscription paint_as_active_subscription_;
  };
  
-@@ -91,6 +112,7 @@ class SoraWorkspaceSwitcher : public views::View {
+@@ -77,6 +91,7 @@
    struct Entry {
      tab_groups::TabGroupId id;
      std::u16string name;
-+    std::u16string icon;  // Sora: the workspace emoji, or empty.
++    std::u16string icon;
      tab_groups::TabGroupColorId color;
      bool active;
      bool operator==(const Entry&) const = default;
 diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
-index cd876b0..55223f3 100644
 --- a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
 +++ b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
 @@ -9,6 +9,7 @@
@@ -961,16 +852,12 @@ index cd876b0..55223f3 100644
  #include "ui/views/view.h"
  #include "ui/views/widget/widget.h"
  #include "url/gurl.h"
-@@ -37,8 +40,49 @@ constexpr char16_t kSoraDefaultWorkspaceName[] = u"Space";
- // after this delay.
+@@ -32,7 +35,42 @@
+ 
  constexpr base::TimeDelta kSoraRetryDelay = base::Milliseconds(250);
  
-+// Sora: separates the icon from the name in a workspace title.
 +constexpr char16_t kSoraIconSeparator = u' ';
 +
-+// Whether `grapheme` is an emoji: it has a pictographic code point or a
-+// regional indicator (flags). Plain digits, '#' and '*' are emoji only with a
-+// keycap, which ends with U+20E3; they count as text, so "1 Work" has no icon.
 +bool IsEmojiGrapheme(std::u16string_view grapheme) {
 +  size_t i = 0;
 +  while (i < grapheme.size()) {
@@ -985,8 +872,7 @@ index cd876b0..55223f3 100644
 +}
 +
  }  // namespace
- 
-+// static
++
 +SoraWorkspacesController::Title SoraWorkspacesController::ParseTitle(
 +    std::u16string_view title) {
 +  base::i18n::BreakIterator graphemes(
@@ -996,7 +882,6 @@ index cd876b0..55223f3 100644
 +  }
 +  const size_t icon_end = graphemes.pos();
 +  const std::u16string_view icon = title.substr(0, icon_end);
-+  // The icon is the whole title, or is followed by the separator.
 +  if (!IsEmojiGrapheme(icon) ||
 +      (icon_end < title.size() && title[icon_end] != kSoraIconSeparator)) {
 +    return {u"", std::u16string(title)};
@@ -1007,16 +892,14 @@ index cd876b0..55223f3 100644
 +  }
 +  return {std::u16string(icon), std::u16string(name)};
 +}
-+
+ 
  SoraWorkspacesController::SoraWorkspacesController(
      BrowserWindowInterface* browser,
-     tabs::VerticalTabStripStateController* state_controller)
-@@ -107,10 +151,30 @@ const tab_groups::TabGroupVisualData* SoraWorkspacesController::GetVisualData(
+@@ -97,10 +135,29 @@
  std::u16string SoraWorkspacesController::GetDisplayName(
      const tab_groups::TabGroupId& workspace) const {
    const tab_groups::TabGroupVisualData* visual_data = GetVisualData(workspace);
 -  if (!visual_data || visual_data->title().empty()) {
-+  // Sora: without the icon.
 +  std::u16string name =
 +      visual_data ? ParseTitle(visual_data->title()).name : std::u16string();
 +  if (name.empty()) {
@@ -1044,22 +927,37 @@ index cd876b0..55223f3 100644
  }
  
  void SoraWorkspacesController::SwitchTo(
-@@ -138,34 +202,46 @@ void SoraWorkspacesController::CreateWorkspace(
+@@ -126,28 +183,40 @@
    if (!IsEnabled()) {
      return;
    }
-+  // The new group gets the next unused color, like any new tab group.
+-  model_->ExitFocusMode();
+-  content::WebContents* const contents = chrome::AddAndReturnTabAt(
+-      browser_, GURL(), /*index=*/-1, /*foreground=*/true);
+-  int index = contents ? model_->GetIndexOfWebContents(contents)
+-                       : TabStripModel::kNoTab;
+-  if (index == TabStripModel::kNoTab || model_->IsTabPinned(index)) {
+-    ScheduleUpdate();
+-    return;
+-  }
+-  if (model_->GetTabGroupForTab(index).has_value()) {
+-    model_->RemoveFromGroup({index});
+-    index = model_->GetIndexOfWebContents(contents);
+-  }
+-  const tab_groups::TabGroupId workspace = model_->AddToNewGroup({index});
+-  SetTitle(workspace, kSoraDefaultWorkspaceName);
+-  last_workspace_ = workspace;
+-  model_->EnterFocusMode(workspace);
 +  const std::optional<tab_groups::TabGroupId> workspace = AddWorkspace(
 +      /*index=*/-1, kSoraDefaultWorkspaceName, /*color=*/std::nullopt);
 +  if (!workspace) {
 +    return;
 +  }
-+  // Zen opens a creation form to name the new space; Sora opens the group
-+  // editor with the name field focused.
-+  views::View* const anchor_view =
-+      editor_anchor_.view() && editor_anchor_.view()->IsDrawn()
-+          ? editor_anchor_.view()
-+          : fallback_anchor_view;
+   views::View* const anchor_view =
+       editor_anchor_.view() && editor_anchor_.view()->IsDrawn()
+           ? editor_anchor_.view()
+           : fallback_anchor_view;
+-  ShowEditor(workspace, anchor_view);
 +  ShowEditor(*workspace, anchor_view);
 +}
 +
@@ -1067,45 +965,28 @@ index cd876b0..55223f3 100644
 +    int index,
 +    const std::u16string& title,
 +    std::optional<tab_groups::TabGroupColorId> color) {
-   // Out of focus mode the new tab is not put in the focused group, and
-   // appended at the end it does not join the last group either.
-   model_->ExitFocusMode();
--  content::WebContents* const contents = chrome::AddAndReturnTabAt(
--      browser_, GURL(), /*index=*/-1, /*foreground=*/true);
--  int index = contents ? model_->GetIndexOfWebContents(contents)
--                       : TabStripModel::kNoTab;
++  model_->ExitFocusMode();
 +  content::WebContents* const contents =
 +      chrome::AddAndReturnTabAt(browser_, GURL(), index, /*foreground=*/true);
 +  index = contents ? model_->GetIndexOfWebContents(contents)
 +                   : TabStripModel::kNoTab;
-   if (index == TabStripModel::kNoTab || model_->IsTabPinned(index)) {
-     ScheduleUpdate();
--    return;
++  if (index == TabStripModel::kNoTab || model_->IsTabPinned(index)) {
++    ScheduleUpdate();
 +    return std::nullopt;
-   }
-   if (model_->GetTabGroupForTab(index).has_value()) {
-     model_->RemoveFromGroup({index});
-     // Leaving the group may move the tab.
-     index = model_->GetIndexOfWebContents(contents);
-   }
--  // The new group gets the next unused color, like any new tab group.
-   const tab_groups::TabGroupId workspace = model_->AddToNewGroup({index});
--  SetTitle(workspace, kSoraDefaultWorkspaceName);
++  }
++  if (model_->GetTabGroupForTab(index).has_value()) {
++    model_->RemoveFromGroup({index});
++    index = model_->GetIndexOfWebContents(contents);
++  }
++  const tab_groups::TabGroupId workspace = model_->AddToNewGroup({index});
 +  SetVisuals(workspace, title, color);
-   last_workspace_ = workspace;
-   model_->EnterFocusMode(workspace);
--  // Zen opens a creation form to name the new space; Sora opens the group
--  // editor with the name field focused.
--  views::View* const anchor_view =
--      editor_anchor_.view() && editor_anchor_.view()->IsDrawn()
--          ? editor_anchor_.view()
--          : fallback_anchor_view;
--  ShowEditor(workspace, anchor_view);
++  last_workspace_ = workspace;
++  model_->EnterFocusMode(workspace);
 +  return workspace;
  }
  
  void SoraWorkspacesController::SetEditorAnchor(views::View* anchor_view) {
-@@ -192,10 +268,31 @@ base::CallbackListSubscription SoraWorkspacesController::RegisterOnChanged(
+@@ -174,10 +243,29 @@
    return on_changed_callbacks_.Add(std::move(callback));
  }
  
@@ -1118,8 +999,6 @@ index cd876b0..55223f3 100644
      TabStripModel* tab_strip_model,
      const TabStripModelChange& change,
      const TabStripSelectionChange& selection) {
-+  // Sora: the last tab of the active workspace was closed, or moved to
-+  // another window (which takes its group along).
 +  if (closing_workspace_ && !closing_workspace_->closed &&
 +      change.type() == TabStripModelChange::kRemoved) {
 +    for (const TabStripModelChange::RemovedTab& removed :
@@ -1137,16 +1016,14 @@ index cd876b0..55223f3 100644
    if (selection.active_tab_changed() && selection.new_tab) {
      if (std::optional<tab_groups::TabGroupId> group =
              selection.new_tab->GetGroup()) {
-@@ -205,6 +302,31 @@ void SoraWorkspacesController::OnTabStripModelChanged(
+@@ -185,6 +273,27 @@
+     }
+   }
    ScheduleUpdate();
- }
- 
++}
++
 +void SoraWorkspacesController::OnTabWillBeRemoved(tabs::TabInterface* tab,
 +                                                  int index) {
-+  // Sora: remember the active workspace when its last tab goes, see
-+  // ReopenClosedWorkspace(). Deleting the workspace from the editor closes the
-+  // group, which leaves focus mode first and marks the group as closing, and
-+  // closing the window closes all tabs: neither is kept.
 +  if (!IsEnabled() || model_->closing_all() ||
 +      !model_->delegate()->IsNormalWindow()) {
 +    return;
@@ -1164,20 +1041,13 @@ index cd876b0..55223f3 100644
 +      ClosingWorkspace{.tab = tab->GetHandle(),
 +                       .visual_data = *tab_group->visual_data(),
 +                       .index = index};
-+}
-+
+ }
+ 
  void SoraWorkspacesController::OnTabPinnedStateChanged(tabs::TabInterface* tab,
-                                                        int index) {
-   ScheduleUpdate();
-@@ -232,6 +354,29 @@ void SoraWorkspacesController::OnTabGroupFocusChanged(
+@@ -214,6 +323,24 @@
    if (new_focused_group_id) {
      last_workspace_ = new_focused_group_id;
    }
-+  // Sora: slide the strip from the workspace shown before to the new one, in
-+  // Zen's direction: the shorter way around the list. Switching leaves focus
-+  // mode for a moment (see SwitchTo()), so the old workspace is the last one
-+  // focused, not `old_focused_group_id`. Not on the first focus after a
-+  // restore, nor when the old workspace was deleted.
 +  if (new_focused_group_id &&
 +      !model_->IsEphemeralTabGroup(*new_focused_group_id)) {
 +    const std::optional<tab_groups::TabGroupId> shown_before = shown_workspace_;
@@ -1199,7 +1069,7 @@ index cd876b0..55223f3 100644
    ScheduleUpdate();
  }
  
-@@ -259,7 +404,7 @@ void SoraWorkspacesController::Update() {
+@@ -241,7 +368,7 @@
    if (!model_) {
      return;
    }
@@ -1208,26 +1078,27 @@ index cd876b0..55223f3 100644
      ScheduleUpdate(kSoraRetryDelay);
    }
    on_changed_callbacks_.Notify();
-@@ -313,7 +458,8 @@ bool SoraWorkspacesController::EnsureActiveWorkspace() {
+@@ -288,7 +415,7 @@
        model_->AddToExistingGroup(loose_tabs, *target);
      } else {
        target = model_->AddToNewGroup(loose_tabs);
 -      SetTitle(*target, kSoraDefaultWorkspaceName);
-+      // Sora: the default workspace has no theme, as Zen's first "Space".
 +      SetVisuals(*target, kSoraDefaultWorkspaceName, kUnthemedColor);
      }
    }
  
-@@ -330,6 +476,32 @@ bool SoraWorkspacesController::EnsureActiveWorkspace() {
-   return true;
- }
- 
+@@ -300,6 +427,29 @@
+     ExpandIfCollapsed(*target);
+     model_->EnterFocusMode(*target);
+   }
++  return true;
++}
++
 +bool SoraWorkspacesController::ReopenClosedWorkspace() {
 +  if (!closing_workspace_) {
 +    return true;
 +  }
 +  if (!closing_workspace_->closed) {
-+    // The tab was not removed after all (or the removal was not a close).
 +    closing_workspace_.reset();
 +    return true;
 +  }
@@ -1240,18 +1111,13 @@ index cd876b0..55223f3 100644
 +  }
 +  const ClosingWorkspace closed = std::move(*closing_workspace_);
 +  closing_workspace_.reset();
-+  // Where the group was: between the workspaces around it, after the pinned
-+  // tabs.
 +  const int index = std::clamp(closed.index, model_->IndexOfFirstNonPinnedTab(),
 +                               model_->count());
 +  AddWorkspace(index, closed.visual_data.title(), closed.visual_data.color());
-+  return true;
-+}
-+
- void SoraWorkspacesController::ExpandIfCollapsed(
-     const tab_groups::TabGroupId& workspace) {
-   const tab_groups::TabGroupVisualData* visual_data = GetVisualData(workspace);
-@@ -344,13 +516,31 @@ void SoraWorkspacesController::ExpandIfCollapsed(
+   return true;
+ }
+ 
+@@ -317,13 +467,31 @@
  
  void SoraWorkspacesController::SetTitle(const tab_groups::TabGroupId& workspace,
                                          const std::u16string& title) {
@@ -1286,10 +1152,9 @@ index cd876b0..55223f3 100644
  
  tabs::TabInterface* SoraWorkspacesController::GetTabToSelect(
 diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
-index fd2ee73..011682a 100644
 --- a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
 +++ b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
-@@ -11,23 +11,22 @@
+@@ -11,22 +11,21 @@
  #include <vector>
  
  #include "base/callback_list.h"
@@ -1308,68 +1173,51 @@ index fd2ee73..011682a 100644
  
  class BrowserWindowInterface;
  class TabStripModel;
- 
+-
 -namespace tab_groups {
 -class TabGroupVisualData;
 -}  // namespace tab_groups
--
+ 
  namespace tabs {
  class VerticalTabStripStateController;
- }  // namespace tabs
-@@ -54,6 +53,24 @@ class View;
- // from inside a TabStripModel notification.
+@@ -38,6 +37,15 @@
+ 
  class SoraWorkspacesController : public TabStripModelObserver {
   public:
-+  // Sora: Zen's first "Space" has no theme, so the window keeps the system
-+  // accent. Every tab group has a color, so a workspace without a theme is
-+  // one whose group is grey: the default workspace is made grey, and picking
-+  // grey in the editor removes a workspace's theme. BrowserWidget skips the
-+  // focus mode color override for it (browser_widget.cc, same constant).
 +  static constexpr tab_groups::TabGroupColorId kUnthemedColor =
 +      tab_groups::TabGroupColorId::kGrey;
 +
-+  // Sora: a workspace title split into Zen's icon and name. The icon is
-+  // stored in the group title itself, as a leading emoji followed by a space
-+  // ("🚀 Work"), so it persists, restores and syncs with the group, and can be
-+  // typed in the group editor (Win+. opens the emoji panel).
 +  struct Title {
-+    std::u16string icon;  // One emoji grapheme, or empty.
-+    std::u16string name;  // The rest, without the separating space.
++    std::u16string icon;
++    std::u16string name;
 +  };
 +  static Title ParseTitle(std::u16string_view title);
 +
    SoraWorkspacesController(
        BrowserWindowInterface* browser,
        tabs::VerticalTabStripStateController* state_controller);
-@@ -76,6 +93,8 @@ class SoraWorkspacesController : public TabStripModelObserver {
-   // The name to show for `workspace`: its group title, or the default name
-   // when the title is empty.
+@@ -53,15 +61,20 @@
+   const tab_groups::TabGroupVisualData* GetVisualData(
+       const tab_groups::TabGroupId& workspace) const;
    std::u16string GetDisplayName(const tab_groups::TabGroupId& workspace) const;
-+  // Sora: the emoji icon of `workspace`, or empty when it has none.
 +  std::u16string GetIcon(const tab_groups::TabGroupId& workspace) const;
  
-   // Makes `workspace` active and selects the tab last used in it.
    void SwitchTo(const tab_groups::TabGroupId& workspace);
-@@ -88,10 +107,18 @@ class SoraWorkspacesController : public TabStripModelObserver {
-   // Opens Chromium's group editor (rename, color, delete) for `workspace`.
+   void CreateWorkspace(views::View* fallback_anchor_view);
+   void SetEditorAnchor(views::View* anchor_view);
    void ShowEditor(const tab_groups::TabGroupId& workspace,
                    views::View* anchor_view);
-+  // Sora: renames `workspace`, keeping its icon. An empty name is ignored.
 +  void Rename(const tab_groups::TabGroupId& workspace,
 +              const std::u16string& name);
  
-   // Runs `callback` after the workspaces or the active one change.
    base::CallbackListSubscription RegisterOnChanged(
        base::RepeatingClosure callback);
-+  // Sora: runs `callback` when the active workspace changes from one
-+  // workspace to another, with whether the new one comes after the old one
-+  // (Zen's shortest way around the list), so the strip can slide in.
 +  using SwitchedCallback = base::RepeatingCallback<void(bool forward)>;
 +  base::CallbackListSubscription RegisterOnSwitched(SwitchedCallback callback);
  
    base::WeakPtr<SoraWorkspacesController> GetWeakPtr() {
      return weak_ptr_factory_.GetWeakPtr();
-@@ -103,6 +130,7 @@ class SoraWorkspacesController : public TabStripModelObserver {
+@@ -72,6 +85,7 @@
        TabStripModel* tab_strip_model,
        const TabStripModelChange& change,
        const TabStripSelectionChange& selection) override;
@@ -1377,48 +1225,32 @@ index fd2ee73..011682a 100644
    void OnTabPinnedStateChanged(tabs::TabInterface* tab, int index) override;
    void TabGroupedStateChanged(TabStripModel* tab_strip_model,
                                std::optional<tab_groups::TabGroupId> old_group,
-@@ -121,11 +149,31 @@ class SoraWorkspacesController : public TabStripModelObserver {
-   // Restores the invariants described above. Returns false if the strip
-   // cannot be edited now (a drag is in progress) and should be retried.
+@@ -87,9 +101,19 @@
+   void ScheduleUpdate(base::TimeDelta delay = base::TimeDelta());
+   void Update();
    bool EnsureActiveWorkspace();
-+  // Sora: Zen keeps a workspace when its last tab closes and shows an empty
-+  // tab. Chromium deletes a group with its last tab and has no way to veto
-+  // that, so the workspace is reopened right after: a new tab where the group
-+  // was, in a group with the same name and color, made active again. Returns
-+  // false if the strip cannot be edited now.
 +  bool ReopenClosedWorkspace();
-+  // Sora: adds a new foreground tab at `index` (-1: at the end) in a new
-+  // group of its own named `title`, and makes it the active workspace.
-+  // `color` nullopt keeps the color Chromium picks for a new group.
 +  std::optional<tab_groups::TabGroupId> AddWorkspace(
 +      int index,
 +      const std::u16string& title,
 +      std::optional<tab_groups::TabGroupColorId> color);
-   // Expands `workspace` if it was collapsed: its header is hidden, so a
-   // collapsed workspace could never show its tabs.
    void ExpandIfCollapsed(const tab_groups::TabGroupId& workspace);
    void SetTitle(const tab_groups::TabGroupId& workspace,
                  const std::u16string& title);
-+  // Sora: SetTitle() that also sets the color, unless `color` is nullopt.
 +  void SetVisuals(const tab_groups::TabGroupId& workspace,
 +                  const std::u16string& title,
 +                  std::optional<tab_groups::TabGroupColorId> color);
-+  // Sora: index of `workspace` in GetWorkspaces(), or nullopt.
 +  std::optional<size_t> GetWorkspaceIndex(
 +      const tab_groups::TabGroupId& workspace) const;
-   // The tab to select when switching to `workspace`.
    tabs::TabInterface* GetTabToSelect(const tab_groups::TabGroupId& workspace);
  
-@@ -137,9 +185,23 @@ class SoraWorkspacesController : public TabStripModelObserver {
-   // The workspace that was active last, kept while the active tab is pinned
-   // or ungrouped.
+   const raw_ptr<BrowserWindowInterface> browser_;
+@@ -97,9 +121,19 @@
+ 
+   std::map<tab_groups::TabGroupId, tabs::TabHandle> last_active_tabs_;
    std::optional<tab_groups::TabGroupId> last_workspace_;
-+  // Sora: the workspace focused last, for the switch animation.
 +  std::optional<tab_groups::TabGroupId> shown_workspace_;
 +
-+  // Sora: the last tab of the active workspace being removed, see
-+  // ReopenClosedWorkspace(). `closed` is set once it is known to be closed
-+  // rather than moved to another window.
 +  struct ClosingWorkspace {
 +    tabs::TabHandle tab;
 +    tab_groups::TabGroupVisualData visual_data;

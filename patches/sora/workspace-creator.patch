@@ -1,0 +1,1256 @@
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -10970,4 +10970,11 @@
+ <translation id="6563782719181757479">Bloquear anúncios e rastreadores</translation>
+ <translation id="8339935242443990190">Com o uBlock Origin embutido</translation>
+ <translation id="6236408631118340886">um jeito mais calmo de navegar.</translation>
++<translation id="1848519508704381131">Nome do espaço</translation>
++<translation id="3114609665013263508">Escolher ícone</translation>
++<translation id="2554302215252557953">Sem ícone</translation>
++<translation id="1482289835108096943">Ou cole qualquer emoji</translation>
++<translation id="888068222497162794">Usa as mesmas contas, cookies e histórico dos seus outros espaços.</translation>
++<translation id="708878808154461855">Começa do zero, como outro perfil: sem contas conectadas, cookies nem histórico.</translation>
++<translation id="3010447890360379463">Criar espaço</translation>
+ </translationbundle>
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -6,6 +6,36 @@
+   <message name="IDS_SORA_WORKSPACE_NEW" desc="Tooltip of the button that creates a workspace.">
+     New space
+   </message>
++  <message name="IDS_SORA_WORKSPACE_CREATE_TITLE" desc="Title of the form that creates a workspace (a space) in the sidebar.">
++    New space
++  </message>
++  <message name="IDS_SORA_WORKSPACE_CREATE_NAME" desc="Placeholder and accessible name of the new workspace name field.">
++    Space name
++  </message>
++  <message name="IDS_SORA_WORKSPACE_CREATE_ICON" desc="Tooltip of the button that shows the emoji to pick a workspace icon from.">
++    Choose an icon
++  </message>
++  <message name="IDS_SORA_WORKSPACE_CREATE_NO_ICON" desc="Tooltip of the choice that leaves a new workspace without an icon.">
++    No icon
++  </message>
++  <message name="IDS_SORA_WORKSPACE_CREATE_OTHER_ICON" desc="Placeholder of the field where any emoji can be pasted as the workspace icon.">
++    Or paste any emoji
++  </message>
++  <message name="IDS_SORA_WORKSPACE_CREATE_GLOBAL" desc="Workspace kind: shares accounts, cookies and history with the other spaces.">
++    Global
++  </message>
++  <message name="IDS_SORA_WORKSPACE_CREATE_GLOBAL_DESCRIPTION" desc="What a global workspace is.">
++    Uses the same accounts, cookies and history as your other spaces.
++  </message>
++  <message name="IDS_SORA_WORKSPACE_CREATE_ISOLATED" desc="Workspace kind: has its own accounts, cookies and history, like another profile.">
++    Isolated
++  </message>
++  <message name="IDS_SORA_WORKSPACE_CREATE_ISOLATED_DESCRIPTION" desc="What an isolated workspace is.">
++    Starts fresh, like another profile: no signed-in accounts, cookies or history.
++  </message>
++  <message name="IDS_SORA_WORKSPACE_CREATE" desc="Button that creates the workspace.">
++    Create space
++  </message>
+   <message name="IDS_SORA_COMPACT_MODE" desc="Name of the toolbar button that turns compact mode (sidebar hidden until hovered) on and off.">
+     Compact mode
+   </message>
+diff --git a/chrome/browser/history/history_tab_helper.cc b/chrome/browser/history/history_tab_helper.cc
+--- a/chrome/browser/history/history_tab_helper.cc
++++ b/chrome/browser/history/history_tab_helper.cc
+@@ -2,6 +2,7 @@
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
++#include "chrome/browser/sessions/sora_space_isolation.h"
+ #include "chrome/browser/history/history_tab_helper.h"
+ 
+ #include <optional>
+@@ -653,6 +654,9 @@
+   if (profile->IsOffTheRecord()) {
+     return nullptr;
+   }
++  if (!sora::GetSpaceIsolation(web_contents()).empty()) {
++    return nullptr;
++  }
+ 
+   return HistoryServiceFactory::GetForProfile(
+       profile, ServiceAccessType::IMPLICIT_ACCESS);
+diff --git a/chrome/browser/sessions/session_service_base.cc b/chrome/browser/sessions/session_service_base.cc
+--- a/chrome/browser/sessions/session_service_base.cc
++++ b/chrome/browser/sessions/session_service_base.cc
+@@ -5,6 +5,7 @@
+ #include "chrome/browser/sessions/session_service_base.h"
+ 
+ #include "chrome/browser/sessions/sora_pinned_url.h"
++#include "chrome/browser/sessions/sora_space_isolation.h"
+ 
+ #include <stddef.h>
+ 
+@@ -288,6 +289,12 @@
+     SetTabExtensionAppID(session_tab_helper->window_id(),
+                          session_tab_helper->session_id(), app_id);
+   }
++  if (const std::string isolation = sora::GetSpaceIsolation(contents);
++      !isolation.empty()) {
++    ScheduleCommand(sessions::CreateAddTabExtraDataCommand(
++        session_tab_helper->session_id(), sora::kSpaceIsolationKey,
++        isolation));
++  }
+ 
+   // Record the association between the SessionStorageNamespaceHandle and the
+   // tab.
+@@ -681,6 +688,13 @@
+           sessions::CreateAddTabExtraDataCommand(
+               session_id, sora::kPinnedUrlKey, pinned_url.spec()));
+     }
++  }
++
++  if (const std::string isolation = sora::GetSpaceIsolation(tab);
++      !isolation.empty()) {
++    command_storage_manager()->AppendRebuildCommand(
++        sessions::CreateAddTabExtraDataCommand(
++            session_id, sora::kSpaceIsolationKey, isolation));
+   }
+ 
+   // Record the association between the sessionStorage namespace and the tab.
+diff --git a/chrome/browser/ui/browser_live_tab_context.cc b/chrome/browser/ui/browser_live_tab_context.cc
+--- a/chrome/browser/ui/browser_live_tab_context.cc
++++ b/chrome/browser/ui/browser_live_tab_context.cc
+@@ -2,6 +2,7 @@
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
++#include "chrome/browser/sessions/sora_space_isolation.h"
+ #include "chrome/browser/ui/browser_live_tab_context.h"
+ 
+ #include <algorithm>
+@@ -200,6 +201,11 @@
+ 
+   glic::PopulateGlicExtraData(tab_strip_model_->GetTabAtIndex(index),
+                               &extra_data);
++  if (const std::string isolation = sora::GetSpaceIsolation(
++          tab_strip_model_->GetWebContentsAt(index));
++      !isolation.empty()) {
++    extra_data[sora::kSpaceIsolationKey] = isolation;
++  }
+ 
+   return extra_data;
+ }
+diff --git a/chrome/browser/ui/browser_tabrestore.cc b/chrome/browser/ui/browser_tabrestore.cc
+--- a/chrome/browser/ui/browser_tabrestore.cc
++++ b/chrome/browser/ui/browser_tabrestore.cc
+@@ -17,6 +17,7 @@
+ #include "chrome/browser/sessions/session_service_base.h"
+ #include "chrome/browser/sessions/session_service_lookup.h"
+ #include "chrome/browser/sessions/sora_pinned_url.h"
++#include "chrome/browser/sessions/sora_space_isolation.h"
+ #include "chrome/browser/ui/browser_window.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/send_tab_to_self/send_tab_to_self_activation_tracker.h"
+@@ -72,14 +73,23 @@
+       content::CreateMapWithDefaultSessionStorageNamespace(
+           browser->GetProfile(), session_storage_namespace);
+   WebContents::CreateParams create_params(browser->GetProfile());
++  // Its sessionStorage isn't restored: the namespace kept in the session is
++  const auto isolation = extra_data.find(sora::kSpaceIsolationKey);
++  const bool isolated =
++      isolation != extra_data.end() && !isolation->second.empty();
++  if (isolated) {
++    create_params.site_instance = sora::CreateSpaceSiteInstance(
++        browser->GetProfile(), isolation->second, GURL());
++  }
+   create_params.initially_hidden = initially_hidden;
+   create_params.desired_renderer_state =
+       WebContents::CreateParams::kNoRendererProcess;
+   create_params.last_active_time_ticks = last_active_time_ticks;
+   create_params.last_active_time = last_active_time;
+   std::unique_ptr<WebContents> web_contents =
+-      WebContents::CreateWithSessionStorage(create_params,
+-                                            session_storage_namespace_map);
++      isolated ? WebContents::Create(create_params)
++               : WebContents::CreateWithSessionStorage(
++                     create_params, session_storage_namespace_map);
+   apps::SetAppIdForWebContents(browser->GetProfile(), web_contents.get(),
+                                extension_app_id);
+ 
+diff --git a/chrome/browser/ui/navigator/browser_navigator.cc b/chrome/browser/ui/navigator/browser_navigator.cc
+--- a/chrome/browser/ui/navigator/browser_navigator.cc
++++ b/chrome/browser/ui/navigator/browser_navigator.cc
+@@ -41,7 +41,10 @@
+ #include "chrome/browser/ui/singleton_tabs.h"
+ #include "chrome/browser/ui/status_bubble.h"
+ #include "chrome/browser/ui/tab_helpers.h"
++#include "chrome/browser/sessions/sora_space_isolation.h"
+ #include "chrome/browser/ui/tabs/split_tab_metrics.h"
++#include "chrome/browser/ui/tabs/tab_group_model.h"
++#include "components/tabs/public/tab_group.h"
+ #include "chrome/browser/ui/tabs/tab_enums.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
+ #include "chrome/browser/ui/tabs/tab_strip_user_gesture_details.h"
+@@ -490,6 +493,27 @@
+   return params->initiating_profile;
+ }
+ 
++std::string GetSoraSpaceIsolationForNewTab(const NavigateParams& params) {
++  if (const std::optional<std::string>& pending =
++          sora::PendingSpaceIsolation()) {
++    return *pending;
++  }
++  TabStripModel* const model = params.browser->GetTabStripModel();
++  if ((params.tabstrip_add_types & AddTabTypes::ADD_PINNED) || !model ||
++      !model->SupportsTabGroups()) {
++    return std::string();
++  }
++  const std::optional<tab_groups::TabGroupId> group =
++      params.group ? params.group : model->GetFocusedGroup();
++  if (!group || !model->group_model()->ContainsTabGroup(*group)) {
++    return std::string();
++  }
++  tabs::TabInterface* const first_tab =
++      model->group_model()->GetTabGroup(*group)->GetFirstTab();
++  return first_tab ? sora::GetSpaceIsolation(first_tab->GetContents())
++                   : std::string();
++}
++
+ std::unique_ptr<content::WebContents> CreateTargetContents(
+     const NavigateParams& params,
+     const GURL& url) {
+@@ -507,6 +531,13 @@
+       params.opener ? params.opener->GetSiteInstance()
+                     : tab_util::GetSiteInstanceForNewTab(
+                           params.browser->GetProfile(), url);
++  if (!params.opener) {
++    if (const std::string isolation = GetSoraSpaceIsolationForNewTab(params);
++        !isolation.empty()) {
++      initial_site_instance_for_new_contents = sora::CreateSpaceSiteInstance(
++          params.browser->GetProfile(), isolation, url);
++    }
++  }
+ 
+   WebContents::CreateParams create_params(
+       params.browser->GetProfile(), initial_site_instance_for_new_contents);
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+@@ -407,7 +407,6 @@
+       std::make_unique<SoraWorkspaceIndicator>(sora_workspaces_->GetWeakPtr()));
+   sora_workspace_indicator_->SetProperty(
+       views::kMarginsKey, gfx::Insets::VH(0, region_horizontal_padding));
+-  sora_workspaces_->SetEditorAnchor(sora_workspace_indicator_);
+ 
+   auto sora_new_tab_row =
+       std::make_unique<SoraNewTabRow>(browser_view->browser());
+@@ -455,6 +454,23 @@
+               LayoutConstant::kVerticalTabStripCollapsedVerticalPadding),
+           region_horizontal_padding, 0, region_horizontal_padding));
+ 
++  sora_workspace_creator_ = content_area_view_->AddChildViewAt(
++      std::make_unique<SoraWorkspaceCreator>(
++          sora_workspaces_->GetWeakPtr(),
++          base::BindRepeating(
++              &VerticalTabStripRegionView::SetSoraWorkspaceCreatorOpen,
++              base::Unretained(this), false)),
++      *content_area_view_->GetIndexOf(bottom_button_container_));
++  sora_workspace_creator_->SetProperty(
++      views::kMarginsKey, gfx::Insets::VH(0, region_horizontal_padding));
++  sora_workspace_creator_->SetProperty(
++      views::kFlexBehaviorKey,
++      views::FlexSpecification(views::LayoutOrientation::kVertical,
++                               views::MinimumFlexSizeRule::kScaleToZero,
++                               views::MaximumFlexSizeRule::kUnbounded)
++          .WithWeight(1));
++  sora_workspace_creator_->SetVisible(false);
++
+   gemini_button_ =
+       content_area_view_->AddChildView(std::make_unique<views::View>());
+ 
+@@ -467,6 +483,10 @@
+       sora_workspaces_->RegisterOnSwitched(base::BindRepeating(
+           &VerticalTabStripRegionView::AnimateSoraWorkspaceSwitch,
+           base::Unretained(this)));
++  sora_workspace_create_subscription_ =
++      sora_workspaces_->RegisterOnCreateRequested(base::BindRepeating(
++          &VerticalTabStripRegionView::SetSoraWorkspaceCreatorOpen,
++          base::Unretained(this), true));
+ 
+   // Views that go into the content area above
+   // --------------
+@@ -1231,9 +1251,10 @@
+     tab_strip_view()->SetCollapsedState(collapsed);
+   }
+ 
+-  sora_new_tab_row_->SetVisible(!collapsed);
+-  sora_workspace_indicator_->SetVisible(
+-      !collapsed && sora_workspace_indicator_->HasWorkspace());
++  if (collapsed && sora_workspace_creator_->GetVisible()) {
++    SetSoraWorkspaceCreatorOpen(false);
++  }
++  UpdateSoraTabListRows(collapsed);
+   InvalidateLayout();
+ 
+   if ((state == tabs::VerticalTabStripCollapseState::kCollapsing) ||
+@@ -1262,11 +1283,31 @@
+   }
+ }
+ 
++void VerticalTabStripRegionView::SetSoraWorkspaceCreatorOpen(bool open) {
++  if (open && state_controller_->IsCollapsed()) {
++    state_controller_->RequestCollapse(false);
++  }
++  sora_workspace_creator_->SetVisible(open);
++  if (tab_strip_view()) {
++    tab_strip_view()->SetVisible(!open);
++  }
++  UpdateSoraTabListRows(state_controller_->IsCollapsed());
++  InvalidateLayout();
++  if (open) {
++    sora_workspace_creator_->Reset();
++  }
++}
++
++void VerticalTabStripRegionView::UpdateSoraTabListRows(bool collapsed) {
++  const bool show_rows = !collapsed && !sora_workspace_creator_->GetVisible();
++  sora_new_tab_row_->SetVisible(show_rows);
++  sora_workspace_indicator_->SetVisible(
++      show_rows && sora_workspace_indicator_->HasWorkspace());
++}
++
+ void VerticalTabStripRegionView::OnSoraWorkspacesChanged() {
+   sora_workspace_indicator_->Update();
+-  sora_workspace_indicator_->SetVisible(
+-      !state_controller_->IsCollapsed() &&
+-      sora_workspace_indicator_->HasWorkspace());
++  UpdateSoraTabListRows(state_controller_->IsCollapsed());
+   bottom_button_container_->UpdateSoraWorkspaces();
+   SyncSoraWorkspaceTheme();
+ }
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
+@@ -39,6 +39,7 @@
+ #include "ui/views/layout/delegating_layout_manager.h"
+ 
+ class BrowserView;
++class SoraWorkspaceCreator;
+ class SoraWorkspaceIndicator;
+ class SoraWorkspacesController;
+ class VerticalTabStripTopContainer;
+@@ -220,6 +221,8 @@
+   void OnExpandOnHoverEnabledChanged(bool enabled);
+ 
+   void OnSoraWorkspacesChanged();
++  void SetSoraWorkspaceCreatorOpen(bool open);
++  void UpdateSoraTabListRows(bool collapsed);
+   void SyncSoraWorkspaceTheme();
+   void AnimateSoraWorkspaceSwitch(bool forward);
+   void UpdateSoraWorkspaceSlide();
+@@ -266,6 +269,8 @@
+   base::CallbackListSubscription sora_workspaces_subscription_;
+   base::CallbackListSubscription sora_workspace_switch_subscription_;
+   raw_ptr<SoraWorkspaceIndicator> sora_workspace_indicator_ = nullptr;
++  raw_ptr<SoraWorkspaceCreator> sora_workspace_creator_ = nullptr;
++  base::CallbackListSubscription sora_workspace_create_subscription_;
+   raw_ptr<views::View> sora_new_tab_row_ = nullptr;
+   base::CallbackListSubscription sora_new_tab_row_pressed_subscription_;
+   bool sora_toolbar_in_sidebar_ = false;
+diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc
+--- a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc
++++ b/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc
+@@ -17,9 +17,15 @@
+ #include "chrome/browser/ui/layout_constants.h"
+ #include "chrome/browser/ui/tabs/tab_group_theme.h"
+ #include "chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h"
++#include "chrome/grit/generated_resources.h"
+ #include "components/tab_groups/tab_group_visual_data.h"
++#include "components/vector_icons/vector_icons.h"
+ #include "third_party/skia/include/core/SkColor.h"
++#include "ui/accessibility/ax_enums.mojom.h"
++#include "ui/base/accelerators/accelerator.h"
++#include "ui/base/l10n/l10n_util.h"
+ #include "ui/base/metadata/metadata_impl_macros.h"
++#include "ui/base/ui_base_types.h"
+ #include "ui/color/color_id.h"
+ #include "ui/color/color_provider.h"
+ #include "ui/events/event.h"
+@@ -32,12 +38,15 @@
+ #include "ui/gfx/geometry/point_f.h"
+ #include "ui/gfx/geometry/rect.h"
+ #include "ui/gfx/geometry/rect_f.h"
++#include "ui/gfx/paint_vector_icon.h"
+ #include "ui/gfx/text_constants.h"
++#include "ui/strings/grit/ui_strings.h"
+ #include "ui/views/accessibility/view_accessibility.h"
+ #include "ui/views/border.h"
+ #include "ui/views/controls/focus_ring.h"
+ #include "ui/views/controls/highlight_path_generator.h"
+ #include "ui/views/controls/label.h"
++#include "ui/views/controls/button/md_text_button.h"
+ #include "ui/views/controls/textfield/textfield.h"
+ #include "ui/views/layout/box_layout.h"
+ #include "ui/views/view_utils.h"
+@@ -50,6 +59,8 @@
+ constexpr int kSoraIndicatorTrailingPadding = 12;
+ constexpr int kSoraIndicatorIconSize = 16;
+ constexpr int kSoraIndicatorIconGap = 7;
++constexpr int kSoraIndicatorLockSize = 12;
++constexpr int kSoraIndicatorLockGap = 6;
+ constexpr int kSoraIndicatorNameSizeDelta = 1;
+ constexpr int kSoraIndicatorBackplateVerticalInset = 4;
+ constexpr float kSoraIndicatorBackplateRadius = 6.0f;
+@@ -81,6 +92,13 @@
+   flags.setStyle(cc::PaintFlags::kFill_Style);
+   flags.setColor(color);
+   canvas->DrawCircle(center, kSoraWorkspaceDotDiameter / 2, flags);
++}
++
++std::u16string GetWorkspaceTooltip(const std::u16string& name, bool isolated) {
++  return isolated
++             ? name + u" \u00b7 " +
++                   l10n_util::GetStringUTF16(IDS_SORA_WORKSPACE_CREATE_ISOLATED)
++             : name;
+ }
+ 
+ gfx::FontList GetEmojiFontList() {
+@@ -161,11 +179,13 @@
+   void SetData(const std::u16string& name,
+                const std::u16string& icon,
+                tab_groups::TabGroupColorId color,
+-               bool active) {
+-    if (name != name_) {
+-      name_ = name;
+-      SetTooltipText(name);
+-      GetViewAccessibility().SetName(name);
++               bool active,
++               bool isolated) {
++    const std::u16string tooltip = GetWorkspaceTooltip(name, isolated);
++    if (tooltip != name_) {
++      name_ = tooltip;
++      SetTooltipText(tooltip);
++      GetViewAccessibility().SetName(tooltip);
+     }
+     icon_ = icon;
+     color_ = color;
+@@ -290,10 +310,13 @@
+   const std::u16string name = controller_->GetDisplayName(*workspace_);
+   icon_ = controller_->GetIcon(*workspace_);
+   color_ = visual_data->color();
+-  if (name_label_->GetText() != name) {
++  const bool isolated = controller_->IsIsolated(*workspace_);
++  if (name_label_->GetText() != name || isolated != isolated_) {
++    isolated_ = isolated;
+     name_label_->SetText(name);
+-    SetTooltipText(name);
+-    GetViewAccessibility().SetName(name);
++    SetTooltipText(GetWorkspaceTooltip(name, isolated));
++    GetViewAccessibility().SetName(GetWorkspaceTooltip(name, isolated));
++    InvalidateLayout();
+   }
+   SchedulePaint();
+ }
+@@ -311,7 +334,8 @@
+       std::max(0, kSoraIndicatorLeadingPadding - strip_padding) +
+       kSoraIndicatorIconSize + kSoraIndicatorIconGap;
+   const int trailing =
+-      std::max(0, kSoraIndicatorTrailingPadding - strip_padding);
++      std::max(0, kSoraIndicatorTrailingPadding - strip_padding) +
++      (isolated_ ? kSoraIndicatorLockSize + kSoraIndicatorLockGap : 0);
+   gfx::Rect label_bounds = GetLocalBounds();
+   label_bounds.Inset(gfx::Insets::TLBR(0, leading, 0, trailing));
+   name_label_->SetBoundsRect(label_bounds);
+@@ -422,6 +446,19 @@
+     backplate.Inset(
+         gfx::InsetsF::VH(kSoraIndicatorBackplateVerticalInset, 0));
+     canvas->DrawRoundRect(backplate, kSoraIndicatorBackplateRadius, flags);
++  }
++  if (isolated_) {
++    const int strip_padding =
++        GetLayoutConstant(LayoutConstant::kVerticalTabStripHorizontalPadding);
++    const gfx::Rect lock_bounds = GetMirroredRect(gfx::Rect(
++        width() - std::max(0, kSoraIndicatorTrailingPadding - strip_padding) -
++            kSoraIndicatorLockSize,
++        (height() - kSoraIndicatorLockSize) / 2, kSoraIndicatorLockSize,
++        kSoraIndicatorLockSize));
++    canvas->DrawImageInt(
++        gfx::CreateVectorIcon(vector_icons::kLockIcon, kSoraIndicatorLockSize,
++                              name_label_->GetEnabledColor()),
++        lock_bounds.x(), lock_bounds.y());
+   }
+   const gfx::Rect icon_bounds = GetIconBounds();
+   if (!icon_.empty()) {
+@@ -479,7 +516,7 @@
+       }
+       entries.push_back({id, controller_->GetDisplayName(id),
+                          controller_->GetIcon(id), visual_data->color(),
+-                         id == active});
++                         controller_->IsIsolated(id), id == active});
+     }
+   }
+   if (entries == entries_) {
+@@ -501,7 +538,7 @@
+         views::AsViewClass<SoraWorkspaceButton>(children()[i]);
+     if (button) {
+       button->SetData(entries_[i].name, entries_[i].icon, entries_[i].color,
+-                      entries_[i].active);
++                      entries_[i].active, entries_[i].isolated);
+     }
+   }
+ }
+@@ -519,3 +556,401 @@
+ 
+ BEGIN_METADATA(SoraWorkspaceSwitcher)
+ END_METADATA
++
++
++namespace {
++
++constexpr int kSoraCreatorRowGap = 10;
++constexpr int kSoraCreatorIconButtonSize = 34;
++constexpr int kSoraEmojiCellSize = 28;
++constexpr int kSoraEmojiCellGap = 2;
++constexpr float kSoraCreatorRadius = 8.0f;
++constexpr float kSoraCreatorSelectedStroke = 1.5f;
++constexpr int kSoraCreatorTitleSizeDelta = 3;
++
++constexpr const char16_t* kSoraSpaceEmoji[] = {
++    u"🏠", u"💼", u"🎓", u"💻", u"🚀", u"💡", u"📚", u"✏️",
++    u"🎮", u"🎵", u"🎬", u"📷", u"🎨", u"🛒", u"✈️", u"🍔",
++    u"☕", u"💰", u"📈", u"🧪", u"🛠️", u"🔒", u"💬", u"📰",
++    u"🌍", u"🌱", u"🔥", u"⭐", u"❤️", u"🌙", u"☀️", u"🧠",
++    u"🐱", u"🐶", u"⚽", u"🏋️", u"🧘", u"🎧", u"🗂️", u"🕹️",
++};
++
++SkColor GetCreatorColor(const views::View* view, ui::ColorId id) {
++  return view->GetColorProvider()->GetColor(id);
++}
++
++void PaintCreatorPlate(gfx::Canvas* canvas,
++                       const views::View* view,
++                       bool filled,
++                       std::optional<ui::ColorId> stroke) {
++  const gfx::RectF bounds(view->GetLocalBounds());
++  cc::PaintFlags flags;
++  flags.setAntiAlias(true);
++  if (filled) {
++    flags.setStyle(cc::PaintFlags::kFill_Style);
++    flags.setColor(
++        GetCreatorColor(view, kColorToolbarBackgroundSubtleEmphasis));
++    canvas->DrawRoundRect(bounds, kSoraCreatorRadius, flags);
++  }
++  if (stroke) {
++    const float inset = kSoraCreatorSelectedStroke / 2;
++    flags.setStyle(cc::PaintFlags::kStroke_Style);
++    flags.setStrokeWidth(kSoraCreatorSelectedStroke);
++    flags.setColor(GetCreatorColor(view, *stroke));
++    gfx::RectF stroke_bounds = bounds;
++    stroke_bounds.Inset(inset);
++    canvas->DrawRoundRect(stroke_bounds, kSoraCreatorRadius - inset, flags);
++  }
++}
++
++class SoraEmojiButton : public views::Button {
++  METADATA_HEADER(SoraEmojiButton, views::Button)
++
++ public:
++  SoraEmojiButton(PressedCallback callback,
++                  std::u16string emoji,
++                  const std::u16string& accessible_name,
++                  int size)
++      : views::Button(std::move(callback)),
++        emoji_(std::move(emoji)),
++        size_(size) {
++    SetTooltipText(accessible_name);
++    GetViewAccessibility().SetName(accessible_name);
++    views::InstallRoundRectHighlightPathGenerator(
++        this, gfx::Insets(), static_cast<int>(kSoraCreatorRadius));
++    views::FocusRing::Install(this);
++  }
++  SoraEmojiButton(const SoraEmojiButton&) = delete;
++  SoraEmojiButton& operator=(const SoraEmojiButton&) = delete;
++  ~SoraEmojiButton() override = default;
++
++  const std::u16string& emoji() const { return emoji_; }
++
++  void SetEmoji(const std::u16string& emoji) {
++    emoji_ = emoji;
++    SchedulePaint();
++  }
++
++  void SetSelected(bool selected) {
++    if (selected != selected_) {
++      selected_ = selected;
++      SchedulePaint();
++    }
++  }
++
++  gfx::Size CalculatePreferredSize(
++      const views::SizeBounds& available_size) const override {
++    return gfx::Size(size_, size_);
++  }
++
++ protected:
++  void PaintButtonContents(gfx::Canvas* canvas) override {
++    const bool hovered =
++        GetState() == STATE_HOVERED || GetState() == STATE_PRESSED;
++    PaintCreatorPlate(canvas, this, /*filled=*/selected_ || hovered,
++                      selected_ ? std::optional<ui::ColorId>(kColorSoraAccent)
++                                : std::nullopt);
++    if (emoji_.empty()) {
++      PaintDot(canvas, gfx::RectF(GetLocalBounds()).CenterPoint(),
++               GetCreatorColor(this, kColorTabForegroundInactiveFrameActive));
++      return;
++    }
++    PaintEmoji(canvas, emoji_, GetLocalBounds(),
++               GetCreatorColor(this, kColorToolbarButtonIcon),
++               /*grayscale=*/false);
++  }
++
++ private:
++  std::u16string emoji_;
++  const int size_;
++  bool selected_ = false;
++};
++
++BEGIN_METADATA(SoraEmojiButton)
++END_METADATA
++
++class SoraEmojiGrid : public views::View {
++  METADATA_HEADER(SoraEmojiGrid, views::View)
++
++ public:
++  SoraEmojiGrid() = default;
++  SoraEmojiGrid(const SoraEmojiGrid&) = delete;
++  SoraEmojiGrid& operator=(const SoraEmojiGrid&) = delete;
++  ~SoraEmojiGrid() override = default;
++
++  gfx::Size CalculatePreferredSize(
++      const views::SizeBounds& available_size) const override {
++    const int width = available_size.width().is_bounded()
++                          ? available_size.width().value()
++                          : 8 * kStep - kSoraEmojiCellGap;
++    const int columns = GetColumns(width);
++    const int rows =
++        (static_cast<int>(children().size()) + columns - 1) / columns;
++    return gfx::Size(width, std::max(0, rows * kStep - kSoraEmojiCellGap));
++  }
++
++  void Layout(PassKey) override {
++    const int columns = GetColumns(width());
++    for (size_t i = 0; i < children().size(); ++i) {
++      const int column = static_cast<int>(i) % columns;
++      const int row = static_cast<int>(i) / columns;
++      children()[i]->SetBoundsRect(
++          GetMirroredRect(gfx::Rect(column * kStep, row * kStep,
++                                    kSoraEmojiCellSize, kSoraEmojiCellSize)));
++    }
++  }
++
++ private:
++  static constexpr int kStep = kSoraEmojiCellSize + kSoraEmojiCellGap;
++
++  static int GetColumns(int width) {
++    return std::max(1, (width + kSoraEmojiCellGap) / kStep);
++  }
++};
++
++BEGIN_METADATA(SoraEmojiGrid)
++END_METADATA
++
++class SoraIsolationOption : public views::Button {
++  METADATA_HEADER(SoraIsolationOption, views::Button)
++
++ public:
++  SoraIsolationOption(PressedCallback callback,
++                      const std::u16string& title,
++                      const std::u16string& description)
++      : views::Button(std::move(callback)) {
++    SetLayoutManager(std::make_unique<views::BoxLayout>(
++        views::BoxLayout::Orientation::kVertical, gfx::Insets::VH(9, 12),
++        /*between_child_spacing=*/2));
++    title_ = AddChildView(std::make_unique<views::Label>(title));
++    title_->SetFontList(
++        gfx::FontList().DeriveWithWeight(gfx::Font::Weight::SEMIBOLD));
++    description_ = AddChildView(std::make_unique<views::Label>(description));
++    description_->SetMultiLine(true);
++    for (views::Label* label : {title_.get(), description_.get()}) {
++      label->SetHorizontalAlignment(gfx::ALIGN_LEFT);
++      label->SetAutoColorReadabilityEnabled(false);
++      label->SetSubpixelRenderingEnabled(false);
++      label->SetCanProcessEventsWithinSubtree(false);
++    }
++    GetViewAccessibility().SetRole(ax::mojom::Role::kRadioButton);
++    GetViewAccessibility().SetName(title);
++    GetViewAccessibility().SetDescription(description);
++    views::InstallRoundRectHighlightPathGenerator(
++        this, gfx::Insets(), static_cast<int>(kSoraCreatorRadius));
++    views::FocusRing::Install(this);
++    SetChecked(false);
++  }
++  SoraIsolationOption(const SoraIsolationOption&) = delete;
++  SoraIsolationOption& operator=(const SoraIsolationOption&) = delete;
++  ~SoraIsolationOption() override = default;
++
++  void SetChecked(bool checked) {
++    checked_ = checked;
++    GetViewAccessibility().SetCheckedState(
++        checked ? ax::mojom::CheckedState::kTrue
++                : ax::mojom::CheckedState::kFalse);
++    SchedulePaint();
++  }
++
++  void OnThemeChanged() override {
++    views::Button::OnThemeChanged();
++    title_->SetEnabledColor(kColorTabForegroundActiveFrameActive);
++    description_->SetEnabledColor(kColorTabForegroundInactiveFrameActive);
++  }
++
++ protected:
++  void PaintButtonContents(gfx::Canvas* canvas) override {
++    const bool hovered =
++        GetState() == STATE_HOVERED || GetState() == STATE_PRESSED;
++    PaintCreatorPlate(canvas, this, /*filled=*/checked_ || hovered,
++                      checked_ ? kColorSoraAccent : kColorTabDividerFrameActive);
++  }
++
++ private:
++  raw_ptr<views::Label> title_ = nullptr;
++  raw_ptr<views::Label> description_ = nullptr;
++  bool checked_ = false;
++};
++
++BEGIN_METADATA(SoraIsolationOption)
++END_METADATA
++
++}  // namespace
++
++SoraWorkspaceCreator::SoraWorkspaceCreator(
++    base::WeakPtr<SoraWorkspacesController> controller,
++    base::RepeatingClosure on_close)
++    : controller_(std::move(controller)), on_close_(std::move(on_close)) {
++  auto* const layout = SetLayoutManager(std::make_unique<views::BoxLayout>(
++      views::BoxLayout::Orientation::kVertical, gfx::Insets::VH(8, 0),
++      kSoraCreatorRowGap));
++  layout->set_cross_axis_alignment(
++      views::BoxLayout::CrossAxisAlignment::kStretch);
++
++  auto* const title = AddChildView(std::make_unique<views::Label>(
++      l10n_util::GetStringUTF16(IDS_SORA_WORKSPACE_CREATE_TITLE)));
++  title->SetFontList(gfx::FontList()
++                         .DeriveWithSizeDelta(kSoraCreatorTitleSizeDelta)
++                         .DeriveWithWeight(gfx::Font::Weight::SEMIBOLD));
++  title->SetHorizontalAlignment(gfx::ALIGN_LEFT);
++  title->SetAutoColorReadabilityEnabled(false);
++  title->SetEnabledColor(kColorTabForegroundActiveFrameActive);
++  title->GetViewAccessibility().SetRole(ax::mojom::Role::kHeading);
++
++  auto* const name_row = AddChildView(std::make_unique<views::View>());
++  auto* const name_layout =
++      name_row->SetLayoutManager(std::make_unique<views::BoxLayout>(
++          views::BoxLayout::Orientation::kHorizontal, gfx::Insets(), 8));
++  name_layout->set_cross_axis_alignment(
++      views::BoxLayout::CrossAxisAlignment::kCenter);
++  icon_button_ = name_row->AddChildView(std::make_unique<SoraEmojiButton>(
++      base::BindRepeating(&SoraWorkspaceCreator::ToggleIconGrid,
++                          base::Unretained(this)),
++      std::u16string(),
++      l10n_util::GetStringUTF16(IDS_SORA_WORKSPACE_CREATE_ICON),
++      kSoraCreatorIconButtonSize));
++  name_field_ = name_row->AddChildView(std::make_unique<views::Textfield>());
++  name_field_->SetPlaceholderText(
++      l10n_util::GetStringUTF16(IDS_SORA_WORKSPACE_CREATE_NAME));
++  name_field_->GetViewAccessibility().SetName(
++      l10n_util::GetStringUTF16(IDS_SORA_WORKSPACE_CREATE_NAME));
++  name_field_->set_controller(this);
++  name_layout->SetFlexForView(name_field_, 1);
++
++  icon_grid_ = AddChildView(std::make_unique<views::View>());
++  icon_grid_
++      ->SetLayoutManager(std::make_unique<views::BoxLayout>(
++          views::BoxLayout::Orientation::kVertical, gfx::Insets(), 6))
++      ->set_cross_axis_alignment(
++          views::BoxLayout::CrossAxisAlignment::kStretch);
++  auto* const grid = icon_grid_->AddChildView(std::make_unique<SoraEmojiGrid>());
++  grid->AddChildView(std::make_unique<SoraEmojiButton>(
++      base::BindRepeating(&SoraWorkspaceCreator::SetIcon,
++                          base::Unretained(this), std::u16string()),
++      std::u16string(),
++      l10n_util::GetStringUTF16(IDS_SORA_WORKSPACE_CREATE_NO_ICON),
++      kSoraEmojiCellSize));
++  for (const char16_t* emoji : kSoraSpaceEmoji) {
++    grid->AddChildView(std::make_unique<SoraEmojiButton>(
++        base::BindRepeating(&SoraWorkspaceCreator::SetIcon,
++                            base::Unretained(this), std::u16string(emoji)),
++        emoji, emoji, kSoraEmojiCellSize));
++  }
++  other_icon_field_ =
++      icon_grid_->AddChildView(std::make_unique<views::Textfield>());
++  other_icon_field_->SetPlaceholderText(
++      l10n_util::GetStringUTF16(IDS_SORA_WORKSPACE_CREATE_OTHER_ICON));
++  other_icon_field_->GetViewAccessibility().SetName(
++      l10n_util::GetStringUTF16(IDS_SORA_WORKSPACE_CREATE_OTHER_ICON));
++  other_icon_field_->set_controller(this);
++  icon_grid_->SetVisible(false);
++
++  global_option_ = AddChildView(std::make_unique<SoraIsolationOption>(
++      base::BindRepeating(&SoraWorkspaceCreator::SetIsolated,
++                          base::Unretained(this), false),
++      l10n_util::GetStringUTF16(IDS_SORA_WORKSPACE_CREATE_GLOBAL),
++      l10n_util::GetStringUTF16(IDS_SORA_WORKSPACE_CREATE_GLOBAL_DESCRIPTION)));
++  isolated_option_ = AddChildView(std::make_unique<SoraIsolationOption>(
++      base::BindRepeating(&SoraWorkspaceCreator::SetIsolated,
++                          base::Unretained(this), true),
++      l10n_util::GetStringUTF16(IDS_SORA_WORKSPACE_CREATE_ISOLATED),
++      l10n_util::GetStringUTF16(
++          IDS_SORA_WORKSPACE_CREATE_ISOLATED_DESCRIPTION)));
++
++  auto* const create_button =
++      AddChildView(std::make_unique<views::MdTextButton>(
++          base::BindRepeating(&SoraWorkspaceCreator::Create,
++                              base::Unretained(this)),
++          l10n_util::GetStringUTF16(IDS_SORA_WORKSPACE_CREATE)));
++  create_button->SetStyle(ui::ButtonStyle::kProminent);
++  auto* const cancel_button =
++      AddChildView(std::make_unique<views::MdTextButton>(
++          base::BindRepeating(&SoraWorkspaceCreator::Close,
++                              base::Unretained(this)),
++          l10n_util::GetStringUTF16(IDS_APP_CANCEL)));
++  cancel_button->SetStyle(ui::ButtonStyle::kText);
++
++  AddAccelerator(ui::Accelerator(ui::VKEY_ESCAPE, ui::EF_NONE));
++  SetIsolated(false);
++}
++
++SoraWorkspaceCreator::~SoraWorkspaceCreator() = default;
++
++void SoraWorkspaceCreator::Reset() {
++  name_field_->SetText(std::u16string());
++  other_icon_field_->SetText(std::u16string());
++  icon_grid_->SetVisible(false);
++  SetIcon(std::u16string());
++  SetIsolated(false);
++  name_field_->RequestFocus();
++}
++
++bool SoraWorkspaceCreator::AcceleratorPressed(
++    const ui::Accelerator& accelerator) {
++  Close();
++  return true;
++}
++
++bool SoraWorkspaceCreator::HandleKeyEvent(views::Textfield* sender,
++                                          const ui::KeyEvent& key_event) {
++  if (key_event.type() == ui::EventType::kKeyPressed &&
++      key_event.key_code() == ui::VKEY_RETURN && sender == name_field_) {
++    Create();
++    return true;
++  }
++  return false;
++}
++
++void SoraWorkspaceCreator::ContentsChanged(
++    views::Textfield* sender,
++    const std::u16string& new_contents) {
++  if (sender != other_icon_field_) {
++    return;
++  }
++  const SoraWorkspacesController::Title parsed =
++      SoraWorkspacesController::ParseTitle(
++          base::TrimWhitespace(new_contents, base::TRIM_ALL));
++  if (!parsed.icon.empty() && parsed.name.empty()) {
++    SetIcon(parsed.icon);
++  }
++}
++
++void SoraWorkspaceCreator::SetIcon(const std::u16string& icon) {
++  icon_ = icon;
++  views::AsViewClass<SoraEmojiButton>(icon_button_)->SetEmoji(icon);
++  for (views::View* child : icon_grid_->children()[0]->children()) {
++    auto* const button = views::AsViewClass<SoraEmojiButton>(child);
++    button->SetSelected(button->emoji() == icon);
++  }
++}
++
++void SoraWorkspaceCreator::SetIsolated(bool isolated) {
++  isolated_ = isolated;
++  views::AsViewClass<SoraIsolationOption>(global_option_)
++      ->SetChecked(!isolated);
++  views::AsViewClass<SoraIsolationOption>(isolated_option_)
++      ->SetChecked(isolated);
++}
++
++void SoraWorkspaceCreator::ToggleIconGrid() {
++  icon_grid_->SetVisible(!icon_grid_->GetVisible());
++}
++
++void SoraWorkspaceCreator::Create() {
++  if (controller_) {
++    controller_->CreateWorkspace(
++        std::u16string(
++            base::TrimWhitespace(name_field_->GetText(), base::TRIM_ALL)),
++        icon_, isolated_);
++  }
++  Close();
++}
++
++void SoraWorkspaceCreator::Close() {
++  on_close_.Run();
++}
++
++BEGIN_METADATA(SoraWorkspaceCreator)
++END_METADATA
+diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h b/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h
+--- a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h
++++ b/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h
+@@ -24,6 +24,7 @@
+ 
+ namespace views {
+ class Label;
++class MdTextButton;
+ class Textfield;
+ }  // namespace views
+ 
+@@ -67,6 +68,7 @@
+   std::optional<tab_groups::TabGroupId> workspace_;
+   tab_groups::TabGroupColorId color_ = tab_groups::TabGroupColorId::kGrey;
+   std::u16string icon_;
++  bool isolated_ = false;
+   raw_ptr<views::Label> name_label_ = nullptr;
+   raw_ptr<views::Textfield> rename_field_ = nullptr;
+   bool renaming_ = false;
+@@ -93,6 +95,7 @@
+     std::u16string name;
+     std::u16string icon;
+     tab_groups::TabGroupColorId color;
++    bool isolated;
+     bool active;
+     bool operator==(const Entry&) const = default;
+   };
+@@ -101,4 +104,43 @@
+   std::vector<Entry> entries_;
+ };
+ 
++class SoraWorkspaceCreator : public views::View,
++                             public views::TextfieldController {
++  METADATA_HEADER(SoraWorkspaceCreator, views::View)
++
++ public:
++  SoraWorkspaceCreator(base::WeakPtr<SoraWorkspacesController> controller,
++                       base::RepeatingClosure on_close);
++  SoraWorkspaceCreator(const SoraWorkspaceCreator&) = delete;
++  SoraWorkspaceCreator& operator=(const SoraWorkspaceCreator&) = delete;
++  ~SoraWorkspaceCreator() override;
++
++  void Reset();
++
++  bool AcceleratorPressed(const ui::Accelerator& accelerator) override;
++
++  bool HandleKeyEvent(views::Textfield* sender,
++                      const ui::KeyEvent& key_event) override;
++  void ContentsChanged(views::Textfield* sender,
++                       const std::u16string& new_contents) override;
++
++ private:
++  void SetIcon(const std::u16string& icon);
++  void SetIsolated(bool isolated);
++  void ToggleIconGrid();
++  void Create();
++  void Close();
++
++  base::WeakPtr<SoraWorkspacesController> controller_;
++  base::RepeatingClosure on_close_;
++  std::u16string icon_;
++  bool isolated_ = false;
++  raw_ptr<views::Button> icon_button_ = nullptr;
++  raw_ptr<views::Textfield> name_field_ = nullptr;
++  raw_ptr<views::View> icon_grid_ = nullptr;
++  raw_ptr<views::Textfield> other_icon_field_ = nullptr;
++  raw_ptr<views::Button> global_option_ = nullptr;
++  raw_ptr<views::Button> isolated_option_ = nullptr;
++};
++
+ #endif  // CHROME_BROWSER_UI_VIEWS_TABS_VERTICAL_SORA_WORKSPACE_VIEWS_H_
+diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
+--- a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
++++ b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
+@@ -14,6 +14,7 @@
+ #include "base/task/single_thread_task_runner.h"
+ #include "base/time/time.h"
+ #include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/sessions/sora_space_isolation.h"
+ #include "chrome/browser/ui/browser_tabstrip.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/tabs/sora_workspace_routes.h"
+@@ -185,30 +186,66 @@
+   }
+ }
+ 
+-void SoraWorkspacesController::CreateWorkspace(
+-    views::View* fallback_anchor_view) {
++void SoraWorkspacesController::RequestCreateWorkspace() {
+   if (!IsEnabled()) {
+     return;
+   }
+-  const std::optional<tab_groups::TabGroupId> workspace = AddWorkspace(
+-      /*index=*/-1, DefaultWorkspaceName(), /*color=*/std::nullopt);
+-  if (!workspace) {
+-    return;
+-  }
+-  views::View* const anchor_view =
+-      editor_anchor_.view() && editor_anchor_.view()->IsDrawn()
+-          ? editor_anchor_.view()
+-          : fallback_anchor_view;
+-  ShowEditor(*workspace, anchor_view);
++  if (on_create_requested_callbacks_.empty()) {
++    CreateWorkspace(std::u16string(), std::u16string(), /*isolated=*/false);
++    return;
++  }
++  on_create_requested_callbacks_.Notify();
++}
++
++base::CallbackListSubscription
++SoraWorkspacesController::RegisterOnCreateRequested(
++    base::RepeatingClosure callback) {
++  return on_create_requested_callbacks_.Add(std::move(callback));
++}
++
++void SoraWorkspacesController::CreateWorkspace(const std::u16string& name,
++                                               const std::u16string& icon,
++                                               bool isolated) {
++  if (!IsEnabled()) {
++    return;
++  }
++  std::u16string title = name.empty() ? DefaultWorkspaceName() : name;
++  if (!icon.empty()) {
++    title = icon + kSoraIconSeparator + title;
++  }
++  AddWorkspace(/*index=*/-1, title, /*color=*/std::nullopt,
++               isolated ? sora::NewSpaceIsolation() : std::string());
++}
++
++bool SoraWorkspacesController::IsIsolated(
++    const tab_groups::TabGroupId& workspace) const {
++  return !GetIsolation(workspace).empty();
++}
++
++std::string SoraWorkspacesController::GetIsolation(
++    const tab_groups::TabGroupId& workspace) const {
++  if (!model_ || !model_->SupportsTabGroups() ||
++      !model_->group_model()->ContainsTabGroup(workspace)) {
++    return std::string();
++  }
++  tabs::TabInterface* const first_tab =
++      model_->group_model()->GetTabGroup(workspace)->GetFirstTab();
++  return first_tab ? sora::GetSpaceIsolation(first_tab->GetContents())
++                   : std::string();
+ }
+ 
+ std::optional<tab_groups::TabGroupId> SoraWorkspacesController::AddWorkspace(
+     int index,
+     const std::u16string& title,
+-    std::optional<tab_groups::TabGroupColorId> color) {
++    std::optional<tab_groups::TabGroupColorId> color,
++    const std::string& isolation) {
+   model_->ExitFocusMode();
+-  content::WebContents* const contents =
+-      chrome::AddAndReturnTabAt(browser_, GURL(), index, /*foreground=*/true);
++  content::WebContents* contents = nullptr;
++  {
++    sora::ScopedPendingSpaceIsolation pending_isolation(isolation);
++    contents =
++        chrome::AddAndReturnTabAt(browser_, GURL(), index, /*foreground=*/true);
++  }
+   index = contents ? model_->GetIndexOfWebContents(contents)
+                    : TabStripModel::kNoTab;
+   if (index == TabStripModel::kNoTab || model_->IsTabPinned(index)) {
+@@ -224,10 +261,6 @@
+   last_workspace_ = workspace;
+   model_->EnterFocusMode(workspace);
+   return workspace;
+-}
+-
+-void SoraWorkspacesController::SetEditorAnchor(views::View* anchor_view) {
+-  editor_anchor_.SetView(anchor_view);
+ }
+ 
+ void SoraWorkspacesController::ShowEditor(
+@@ -306,6 +339,7 @@
+   closing_workspace_ =
+       ClosingWorkspace{.tab = tab->GetHandle(),
+                        .visual_data = *tab_group->visual_data(),
++                       .isolation = sora::GetSpaceIsolation(tab->GetContents()),
+                        .index = index};
+ }
+ 
+@@ -414,6 +448,10 @@
+               ->title() != *title) {
+         continue;
+       }
++      if (sora::GetSpaceIsolation(tab->GetContents()) !=
++          GetIsolation(workspace)) {
++        break;
++      }
+       if (tab->GetGroup() != workspace) {
+         const int index = model_->GetIndexOfTab(tab);
+         if (index != TabStripModel::kNoTab) {
+@@ -505,7 +543,8 @@
+   closing_workspace_.reset();
+   const int index = std::clamp(closed.index, model_->IndexOfFirstNonPinnedTab(),
+                                model_->count());
+-  AddWorkspace(index, closed.visual_data.title(), closed.visual_data.color());
++  AddWorkspace(index, closed.visual_data.title(), closed.visual_data.color(),
++               closed.isolation);
+   return true;
+ }
+ 
+diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
+--- a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
++++ b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
+@@ -22,7 +22,6 @@
+ #include "components/tab_groups/tab_group_id.h"
+ #include "components/tab_groups/tab_group_visual_data.h"
+ #include "components/tabs/public/tab_interface.h"
+-#include "ui/views/view_tracker.h"
+ 
+ class BrowserWindowInterface;
+ class TabStripModel;
+@@ -64,8 +63,13 @@
+   std::u16string GetIcon(const tab_groups::TabGroupId& workspace) const;
+ 
+   void SwitchTo(const tab_groups::TabGroupId& workspace);
+-  void CreateWorkspace(views::View* fallback_anchor_view);
+-  void SetEditorAnchor(views::View* anchor_view);
++  void RequestCreateWorkspace();
++  base::CallbackListSubscription RegisterOnCreateRequested(
++      base::RepeatingClosure callback);
++  void CreateWorkspace(const std::u16string& name,
++                       const std::u16string& icon,
++                       bool isolated);
++  bool IsIsolated(const tab_groups::TabGroupId& workspace) const;
+   void ShowEditor(const tab_groups::TabGroupId& workspace,
+                   views::View* anchor_view);
+   void Rename(const tab_groups::TabGroupId& workspace,
+@@ -106,7 +110,9 @@
+   std::optional<tab_groups::TabGroupId> AddWorkspace(
+       int index,
+       const std::u16string& title,
+-      std::optional<tab_groups::TabGroupColorId> color);
++      std::optional<tab_groups::TabGroupColorId> color,
++      const std::string& isolation);
++  std::string GetIsolation(const tab_groups::TabGroupId& workspace) const;
+   void ExpandIfCollapsed(const tab_groups::TabGroupId& workspace);
+   void SetTitle(const tab_groups::TabGroupId& workspace,
+                 const std::u16string& title);
+@@ -127,6 +133,7 @@
+   struct ClosingWorkspace {
+     tabs::TabHandle tab;
+     tab_groups::TabGroupVisualData visual_data;
++    std::string isolation;
+     int index = 0;
+     bool closed = false;
+   };
+@@ -136,8 +143,8 @@
+   std::vector<tabs::TabHandle> tabs_to_route_;
+   base::RepeatingClosureList on_changed_callbacks_;
+   base::RepeatingCallbackList<void(bool)> on_switched_callbacks_;
++  base::RepeatingClosureList on_create_requested_callbacks_;
+   TabGroupEditorBubbleTracker editor_bubble_tracker_;
+-  views::ViewTracker editor_anchor_;
+ 
+   base::WeakPtrFactory<SoraWorkspacesController> weak_ptr_factory_{this};
+ };
+diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
+--- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
++++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
+@@ -244,16 +244,13 @@
+       l10n_util::GetStringUTF16(IDS_SORA_WORKSPACE_NEW));
+   new_workspace_button->GetViewAccessibility().SetName(
+       l10n_util::GetStringUTF16(IDS_SORA_WORKSPACE_NEW));
+-  views::LabelButton* const new_workspace_button_ptr =
+-      new_workspace_button.get();
+   new_workspace_button->SetCallback(base::BindRepeating(
+-      [](base::WeakPtr<SoraWorkspacesController> workspaces,
+-         views::View* button) {
++      [](base::WeakPtr<SoraWorkspacesController> workspaces) {
+         if (workspaces) {
+-          workspaces->CreateWorkspace(button);
++          workspaces->RequestCreateWorkspace();
+         }
+       },
+-      workspaces, base::Unretained(new_workspace_button_ptr)));
++      workspaces));
+   sora_new_workspace_button_ =
+       sora_footer_->AddChildViewAt(std::move(new_workspace_button), index);
+ }
+diff --git a/chrome/browser/sessions/sora_space_isolation.h b/chrome/browser/sessions/sora_space_isolation.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sessions/sora_space_isolation.h
+@@ -0,0 +1,70 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_SESSIONS_SORA_SPACE_ISOLATION_H_
++#define CHROME_BROWSER_SESSIONS_SORA_SPACE_ISOLATION_H_
++
++#include <optional>
++#include <string>
++#include <utility>
++
++#include "base/memory/scoped_refptr.h"
++#include "base/no_destructor.h"
++#include "base/uuid.h"
++#include "content/public/browser/render_frame_host.h"
++#include "content/public/browser/site_instance.h"
++#include "content/public/browser/storage_partition.h"
++#include "content/public/browser/storage_partition_config.h"
++#include "content/public/browser/web_contents.h"
++#include "url/gurl.h"
++
++namespace sora {
++
++inline constexpr char kSpaceIsolationKey[] = "sora_space_isolation";
++inline constexpr char kSpacePartitionDomain[] = "soraspace";
++
++inline std::string GetSpaceIsolation(content::WebContents* contents) {
++  if (!contents) {
++    return std::string();
++  }
++  const content::StoragePartitionConfig& config =
++      contents->GetPrimaryMainFrame()->GetStoragePartition()->GetConfig();
++  return config.partition_domain() == kSpacePartitionDomain
++             ? config.partition_name()
++             : std::string();
++}
++
++inline std::string NewSpaceIsolation() {
++  return base::Uuid::GenerateRandomV4().AsLowercaseString();
++}
++
++inline scoped_refptr<content::SiteInstance> CreateSpaceSiteInstance(
++    content::BrowserContext* context,
++    const std::string& isolation,
++    const GURL& url) {
++  return content::SiteInstance::CreateForFixedStoragePartition(
++      context, url,
++      content::StoragePartitionConfig::Create(context, kSpacePartitionDomain,
++                                              isolation, /*in_memory=*/false));
++}
++
++inline std::optional<std::string>& PendingSpaceIsolation() {
++  static base::NoDestructor<std::optional<std::string>> isolation;
++  return *isolation;
++}
++
++class ScopedPendingSpaceIsolation {
++ public:
++  explicit ScopedPendingSpaceIsolation(std::string isolation) {
++    PendingSpaceIsolation() = std::move(isolation);
++  }
++  ScopedPendingSpaceIsolation(const ScopedPendingSpaceIsolation&) = delete;
++  ScopedPendingSpaceIsolation& operator=(const ScopedPendingSpaceIsolation&) =
++      delete;
++  ~ScopedPendingSpaceIsolation() { PendingSpaceIsolation().reset(); }
++};
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_SESSIONS_SORA_SPACE_ISOLATION_H_

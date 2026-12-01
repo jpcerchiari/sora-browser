@@ -1,0 +1,659 @@
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -11056,4 +11056,13 @@
+ <translation id="5129657386196913603">Elementos apagados</translation>
+ <translation id="533263726386489310">Desfazer tudo</translation>
+ <translation id="2922560965807694149">esconder</translation>
++<translation id="169534815854560169">Abas arquivadas</translation>
++<translation id="4295617940339168085">Nenhuma aba arquivada</translation>
++<translation id="6202843515376491597">Limpar arquivo</translation>
++<translation id="9091521138707550732">Arquivar abas paradas</translation>
++<translation id="4991409197006805888">Fecha as abas que você não usa, menos as fixadas, a que está aberta e as que tocam som. Reabra pelo menu, em Abas arquivadas.</translation>
++<translation id="8389302770746446664">Depois de 6 horas</translation>
++<translation id="4305653394787546089">Depois de 12 horas</translation>
++<translation id="4677789486744632319">Depois de um dia</translation>
++<translation id="6223824510573044424">Depois de uma semana</translation>
+ </translationbundle>
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -540,7 +540,37 @@
+   <message name="IDS_SORA_SETTINGS_SITES_RESET" desc="Button that removes every deletion and adjustment the user made on a site.">
+     Undo everything
+   </message>
+-  <message name="IDS_SORA_KAIRI_APPROVAL_HIDE" desc="Action kAIri asks about: hiding blocks of the page on the whole site, like cookie banners. Follows "kAIri wants to".">
++  <message name="IDS_SORA_KAIRI_APPROVAL_HIDE" desc="Action kAIri asks about: hiding blocks of the page on the whole site, like cookie banners. Follows 'kAIri wants to'.">
+     hide
+   </message>
++  <message name="IDS_SORA_ARCHIVE_MENU" desc="App menu submenu with the tabs Sora closed after they went unused for a while.">
++    Archived tabs
++  </message>
++  <message name="IDS_SORA_ARCHIVE_EMPTY" desc="Disabled item of the archived tabs submenu when it is empty.">
++    No archived tabs
++  </message>
++  <message name="IDS_SORA_ARCHIVE_CLEAR" desc="Item of the archived tabs submenu that empties it.">
++    Clear archive
++  </message>
++  <message name="IDS_SORA_SETTINGS_ARCHIVE_TITLE" desc="Appearance setting: after how long unused tabs are closed and kept in the archive.">
++    Archive idle tabs
++  </message>
++  <message name="IDS_SORA_SETTINGS_ARCHIVE_DESCRIPTION" desc="Sublabel of the archive idle tabs setting.">
++    Closes tabs you haven't used, except pinned ones, the one in view and those playing sound. Reopen them from the menu, in Archived tabs.
++  </message>
++  <message name="IDS_SORA_SETTINGS_ARCHIVE_NEVER" desc="Option of the archive idle tabs setting: never archive.">
++    Never
++  </message>
++  <message name="IDS_SORA_SETTINGS_ARCHIVE_6_HOURS" desc="Option of the archive idle tabs setting.">
++    After 6 hours
++  </message>
++  <message name="IDS_SORA_SETTINGS_ARCHIVE_12_HOURS" desc="Option of the archive idle tabs setting.">
++    After 12 hours
++  </message>
++  <message name="IDS_SORA_SETTINGS_ARCHIVE_DAY" desc="Option of the archive idle tabs setting.">
++    After a day
++  </message>
++  <message name="IDS_SORA_SETTINGS_ARCHIVE_WEEK" desc="Option of the archive idle tabs setting.">
++    After a week
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+--- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
++++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+@@ -304,6 +304,8 @@
+       settings_api::PrefType::kDictionary;
+   (*s_allowlist)[::prefs::kSoraSiteBoosts] =
+       settings_api::PrefType::kDictionary;
++  (*s_allowlist)[::prefs::kSoraTabArchiveAfterHours] =
++      settings_api::PrefType::kNumber;
+ 
+ #if BUILDFLAG(IS_LINUX)
+   (*s_allowlist)[::prefs::kUseCustomChromeFrame] =
+diff --git a/chrome/browser/profiles/BUILD.gn b/chrome/browser/profiles/BUILD.gn
+--- a/chrome/browser/profiles/BUILD.gn
++++ b/chrome/browser/profiles/BUILD.gn
+@@ -1026,6 +1026,7 @@
+ 
+   if (is_win) {
+     deps += [
++      "//chrome/browser/sora:tab_archive",
+       "//chrome/browser/sora/kairi",
+       "//chrome/browser/ui/search_promotion",
+       "//chrome/browser/win:jumplist",
+diff --git a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc b/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
+--- a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
++++ b/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
+@@ -277,6 +277,7 @@
+ #include "chrome/browser/ui/tabs/pinned_tab_service_factory.h"
+ #if BUILDFLAG(IS_WIN)
+ #include "chrome/browser/sora/kairi/kairi_service_factory.h"
++#include "chrome/browser/sora/sora_tab_archive.h"
+ #endif
+ #include "chrome/browser/ui/toolbar/pinned_toolbar/pinned_toolbar_actions_model_factory.h"
+ #include "chrome/browser/ui/toolbar/toolbar_actions_model_factory.h"
+@@ -1295,6 +1296,7 @@
+ #endif
+ #if BUILDFLAG(IS_WIN)
+   kairi::KairiServiceFactory::GetInstance();
++  sora::TabArchiveServiceFactory::GetInstance();
+ #endif
+ #if !BUILDFLAG(IS_ANDROID)
+   PinnedToolbarActionsModelFactory::GetInstance();
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+@@ -228,6 +228,18 @@
+         label="$i18n{soraNewTabNextToActive}">
+     </settings-toggle-button>
+ 
++    <div class="cr-row hr">
++      <div class="flex cr-padded-text">
++        <div>$i18n{soraArchiveTitle}</div>
++        <div class="secondary">$i18n{soraArchiveDescription}</div>
++      </div>
++      <settings-dropdown-menu id="soraArchiveAfter"
++          label="$i18n{soraArchiveTitle}"
++          pref-key="sora.tabs.archive_after_hours"
++          .menuOptions="${this.soraArchiveOptions_}">
++      </settings-dropdown-menu>
++    </div>
++
+     <settings-toggle-button class="hr" id="soraUBlockEnabled"
+         pref-key="sora.ublock.enabled"
+         label="$i18n{soraUBlockEnabled}"
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
+@@ -162,6 +162,7 @@
+       colorSchemeModeOptions_: {type: Array},
+       selectedColorSchemeMode_: {type: Number},
+       fontSizeOptions_: {type: Array},
++      soraArchiveOptions_: {type: Array},
+       pageZoomLevels_: {type: Array},
+       themeSublabel_: {type: String},
+       themeUrl_: {type: String},
+@@ -273,6 +274,14 @@
+     {value: 0, name: loadTimeData.getString('bookmarksBarAlwaysShow')},
+     {value: 1, name: loadTimeData.getString('bookmarksBarOnlyShowOnNtp')},
+     {value: 2, name: loadTimeData.getString('bookmarksBarAlwaysHide')},
++  ];
++
++  protected accessor soraArchiveOptions_: DropdownMenuOptionList = [
++    {value: 0, name: loadTimeData.getString('soraArchiveNever')},
++    {value: 6, name: loadTimeData.getString('soraArchive6Hours')},
++    {value: 12, name: loadTimeData.getString('soraArchive12Hours')},
++    {value: 24, name: loadTimeData.getString('soraArchiveDay')},
++    {value: 168, name: loadTimeData.getString('soraArchiveWeek')},
+   ];
+ 
+   protected accessor sidePanelAlignmentOptions_: DropdownMenuOptionList = [
+diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
+--- a/chrome/browser/sora/BUILD.gn
++++ b/chrome/browser/sora/BUILD.gn
+@@ -30,6 +30,26 @@
+   ]
+ }
+ 
++source_set("tab_archive") {
++  sources = [
++    "sora_tab_archive.cc",
++    "sora_tab_archive.h",
++  ]
++  deps = [
++    "//base",
++    "//chrome/browser/profiles:profile",
++    "//chrome/browser/ui/browser_window",
++    "//chrome/browser/ui/tabs:tab_strip",
++    "//chrome/common",
++    "//components/keyed_service/core",
++    "//components/pref_registry",
++    "//components/prefs",
++    "//components/tabs:public",
++    "//content/public/browser",
++    "//url",
++  ]
++}
++
+ test("sora_unittests") {
+   sources = [
+     "kairi/kairi_agent_unittest.cc",
+diff --git a/chrome/browser/ui/toolbar/BUILD.gn b/chrome/browser/ui/toolbar/BUILD.gn
+--- a/chrome/browser/ui/toolbar/BUILD.gn
++++ b/chrome/browser/ui/toolbar/BUILD.gn
+@@ -111,6 +111,8 @@
+     sources += [
+       "app_menu_icon_controller.cc",
+       "app_menu_model.cc",
++      "sora_archive_menu_model.cc",
++      "sora_archive_menu_model.h",
+       "avatar_toolbar_iph_controller.cc",
+       "back_forward_menu_model.cc",
+       "bookmark_sub_menu_model.cc",
+diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/toolbar/app_menu_model.cc
+--- a/chrome/browser/ui/toolbar/app_menu_model.cc
++++ b/chrome/browser/ui/toolbar/app_menu_model.cc
+@@ -3,6 +3,7 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ui/toolbar/app_menu_model.h"
++#include "chrome/browser/ui/toolbar/sora_archive_menu_model.h"
+ 
+ #include <algorithm>
+ #include <cmath>
+@@ -203,6 +204,10 @@
+ DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kTabGroupsMenuItem);
+ DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kDownloadsMenuItem);
+ DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kHistoryMenuItem);
++
++namespace {
++constexpr int kSoraArchiveMenuPlaceholder = 34121;
++}  // namespace
+ DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kExtensionsMenuItem);
+ DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel,
+                                       kSkillsAndExtensionsMenuItem);
+@@ -1905,6 +1910,9 @@
+   if (error) {
+     return true;
+   }
++  if (command_id == kSoraArchiveMenuPlaceholder) {
++    return true;
++  }
+ 
+   switch (command_id) {
+     case IDC_NEW_INCOGNITO_WINDOW:
+@@ -2077,6 +2085,9 @@
+     SetElementIdentifierAt(
+         GetIndexOfCommandId(kRecentTabsMenuPlaceholder).value(),
+         kHistoryMenuItem);
++    sub_menus_.push_back(std::make_unique<sora::ArchiveMenuModel>(browser_));
++    AddSubMenuWithStringId(kSoraArchiveMenuPlaceholder, IDS_SORA_ARCHIVE_MENU,
++                           sub_menus_.back().get());
+   }
+   AddItemWithStringIdAndVectorIcon(
+       this, IDC_SHOW_DOWNLOADS, IDS_SHOW_DOWNLOADS,
+diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -637,6 +637,13 @@
+       {"soraSitesDeleted", IDS_SORA_SETTINGS_SITES_DELETED},
+       {"soraSitesRestore", IDS_SORA_SETTINGS_SITES_RESTORE},
+       {"soraSitesReset", IDS_SORA_SETTINGS_SITES_RESET},
++      {"soraArchiveTitle", IDS_SORA_SETTINGS_ARCHIVE_TITLE},
++      {"soraArchiveDescription", IDS_SORA_SETTINGS_ARCHIVE_DESCRIPTION},
++      {"soraArchiveNever", IDS_SORA_SETTINGS_ARCHIVE_NEVER},
++      {"soraArchive6Hours", IDS_SORA_SETTINGS_ARCHIVE_6_HOURS},
++      {"soraArchive12Hours", IDS_SORA_SETTINGS_ARCHIVE_12_HOURS},
++      {"soraArchiveDay", IDS_SORA_SETTINGS_ARCHIVE_DAY},
++      {"soraArchiveWeek", IDS_SORA_SETTINGS_ARCHIVE_WEEK},
+       {"hoverCardTitle", IDS_SETTINGS_HOVER_CARD_TITLE},
+       {"showHoverCardImages", IDS_SETTINGS_SHOW_HOVER_CARD_IMAGES},
+       {"showHoverCardMemoryUsage", IDS_SETTINGS_SHOW_HOVER_CARD_MEMORY_USAGE},
+diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
+--- a/chrome/common/pref_names.h
++++ b/chrome/common/pref_names.h
+@@ -1294,6 +1294,9 @@
+ inline constexpr char kSoraCompactModeEnabled[] = "sora.compact_mode.enabled";
+ inline constexpr char kSoraZappedElements[] = "sora.zapped_elements";
+ inline constexpr char kSoraSiteBoosts[] = "sora.site_boosts";
++inline constexpr char kSoraTabArchiveAfterHours[] =
++    "sora.tabs.archive_after_hours";
++inline constexpr char kSoraArchivedTabs[] = "sora.tabs.archived";
+ #endif  // !BUILDFLAG(IS_ANDROID)
+ 
+ #if BUILDFLAG(ENABLE_COMPOSE)
+diff --git a/chrome/browser/sora/sora_tab_archive.cc b/chrome/browser/sora/sora_tab_archive.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/sora_tab_archive.cc
+@@ -0,0 +1,158 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/sora/sora_tab_archive.h"
++
++#include <map>
++#include <vector>
++
++#include "base/strings/utf_string_conversions.h"
++#include "base/values.h"
++#include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/browser_window/public/profile_browser_collection.h"
++#include "components/tabs/public/tab_group.h"
++#include "chrome/browser/ui/tabs/tab_group_model.h"
++#include "chrome/browser/ui/tabs/tab_strip_model.h"
++#include "components/tab_groups/tab_group_visual_data.h"
++#include "chrome/common/pref_names.h"
++#include "components/pref_registry/pref_registry_syncable.h"
++#include "components/prefs/pref_service.h"
++#include "components/prefs/scoped_user_pref_update.h"
++#include "components/tabs/public/tab_interface.h"
++#include "content/public/browser/web_contents.h"
++#include "url/gurl.h"
++
++namespace sora {
++
++namespace {
++
++constexpr base::TimeDelta kSweepInterval = base::Minutes(10);
++constexpr int kDefaultArchiveAfterHours = 12;
++
++}  // namespace
++
++TabArchiveService::TabArchiveService(Profile* profile) : profile_(profile) {
++  timer_.Start(FROM_HERE, kSweepInterval, this, &TabArchiveService::Sweep);
++}
++
++TabArchiveService::~TabArchiveService() = default;
++
++void TabArchiveService::Sweep() {
++  PrefService* const prefs = profile_->GetPrefs();
++  const int hours = prefs->GetInteger(prefs::kSoraTabArchiveAfterHours);
++  if (hours <= 0) {
++    return;
++  }
++  const base::Time now = base::Time::Now();
++  const base::Time cutoff = now - base::Hours(hours);
++
++  std::vector<tabs::TabHandle> idle;
++  ProfileBrowserCollection::GetForProfile(profile_)->ForEach(
++      [&idle, cutoff](BrowserWindowInterface* browser) {
++        if (browser->GetType() != BrowserWindowInterface::Type::TYPE_NORMAL) {
++          return true;
++        }
++        TabStripModel* const model = browser->GetTabStripModel();
++        std::map<tab_groups::TabGroupId, int> left_in_space;
++        for (int i = 0; i < model->count(); ++i) {
++          tabs::TabInterface* const tab = model->GetTabAtIndex(i);
++          content::WebContents* const contents = tab->GetContents();
++          if (i == model->active_index() || tab->IsPinned() ||
++              contents->NeedToFireBeforeUnloadOrUnloadEvents() ||
++              tab->IsSplit() || contents->IsCurrentlyAudible() ||
++              !contents->GetLastCommittedURL().SchemeIsHTTPOrHTTPS() ||
++              contents->GetLastActiveTime() > cutoff) {
++            continue;
++          }
++          if (const std::optional<tab_groups::TabGroupId> group =
++                  tab->GetGroup()) {
++            auto [it, inserted] = left_in_space.try_emplace(
++                *group, model->group_model()->GetTabGroup(*group)->tab_count());
++            if (it->second <= 1) {
++              continue;
++            }
++            --it->second;
++          }
++          idle.push_back(tab->GetHandle());
++        }
++        return true;
++      });
++  if (idle.empty()) {
++    return;
++  }
++
++  ScopedListPrefUpdate update(prefs, prefs::kSoraArchivedTabs);
++  for (const tabs::TabHandle& handle : idle) {
++    tabs::TabInterface* const tab = handle.Get();
++    if (!tab) {
++      continue;
++    }
++    content::WebContents* const contents = tab->GetContents();
++    base::DictValue entry;
++    entry.Set("url", contents->GetLastCommittedURL().spec());
++    entry.Set("title", base::UTF16ToUTF8(contents->GetTitle()));
++    entry.Set("time", now.InSecondsFSinceUnixEpoch());
++
++    BrowserWindowInterface* const browser = tab->GetBrowserWindowInterface();
++    TabStripModel* const model = browser->GetTabStripModel();
++    if (const std::optional<tab_groups::TabGroupId> group = tab->GetGroup()) {
++      entry.Set("space",
++                base::UTF16ToUTF8(model->group_model()
++                                      ->GetTabGroup(*group)
++                                      ->visual_data()
++                                      ->title()));
++    }
++    update->Insert(update->begin(), base::Value(std::move(entry)));
++    const int index = model->GetIndexOfTab(tab);
++    if (index != TabStripModel::kNoTab) {
++      model->CloseWebContentsAt(index, TabCloseTypes::CLOSE_NONE);
++    }
++  }
++  while (update->size() > kMaxArchivedTabs) {
++    update->erase(update->end() - 1);
++  }
++}
++
++// static
++TabArchiveServiceFactory* TabArchiveServiceFactory::GetInstance() {
++  static base::NoDestructor<TabArchiveServiceFactory> instance;
++  return instance.get();
++}
++
++// static
++TabArchiveService* TabArchiveServiceFactory::GetForProfile(Profile* profile) {
++  return static_cast<TabArchiveService*>(
++      GetInstance()->GetServiceForBrowserContext(profile, /*create=*/true));
++}
++
++TabArchiveServiceFactory::TabArchiveServiceFactory()
++    : ProfileKeyedServiceFactory(
++          "SoraTabArchiveService",
++          ProfileSelections::Builder()
++              .WithRegular(ProfileSelection::kOriginalOnly)
++              .WithGuest(ProfileSelection::kNone)
++              .Build()) {}
++
++TabArchiveServiceFactory::~TabArchiveServiceFactory() = default;
++
++std::unique_ptr<KeyedService>
++TabArchiveServiceFactory::BuildServiceInstanceForBrowserContext(
++    content::BrowserContext* context) const {
++  return std::make_unique<TabArchiveService>(
++      Profile::FromBrowserContext(context));
++}
++
++void TabArchiveServiceFactory::RegisterProfilePrefs(
++    user_prefs::PrefRegistrySyncable* registry) {
++  registry->RegisterIntegerPref(prefs::kSoraTabArchiveAfterHours,
++                                kDefaultArchiveAfterHours);
++  registry->RegisterListPref(prefs::kSoraArchivedTabs);
++}
++
++bool TabArchiveServiceFactory::ServiceIsCreatedWithBrowserContext() const {
++  return true;
++}
++
++}  // namespace sora
+diff --git a/chrome/browser/sora/sora_tab_archive.h b/chrome/browser/sora/sora_tab_archive.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/sora_tab_archive.h
+@@ -0,0 +1,57 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_SORA_SORA_TAB_ARCHIVE_H_
++#define CHROME_BROWSER_SORA_SORA_TAB_ARCHIVE_H_
++
++#include <memory>
++
++#include "base/memory/raw_ptr.h"
++#include "base/no_destructor.h"
++#include "base/time/time.h"
++#include "base/timer/timer.h"
++#include "chrome/browser/profiles/profile_keyed_service_factory.h"
++#include "components/keyed_service/core/keyed_service.h"
++
++class Profile;
++
++namespace sora {
++
++inline constexpr size_t kMaxArchivedTabs = 50;
++
++class TabArchiveService : public KeyedService {
++ public:
++  explicit TabArchiveService(Profile* profile);
++  TabArchiveService(const TabArchiveService&) = delete;
++  TabArchiveService& operator=(const TabArchiveService&) = delete;
++  ~TabArchiveService() override;
++
++  void Sweep();
++
++ private:
++  const raw_ptr<Profile> profile_;
++  base::RepeatingTimer timer_;
++};
++
++class TabArchiveServiceFactory : public ProfileKeyedServiceFactory {
++ public:
++  static TabArchiveServiceFactory* GetInstance();
++  static TabArchiveService* GetForProfile(Profile* profile);
++
++ private:
++  friend base::NoDestructor<TabArchiveServiceFactory>;
++
++  TabArchiveServiceFactory();
++  ~TabArchiveServiceFactory() override;
++
++  std::unique_ptr<KeyedService> BuildServiceInstanceForBrowserContext(
++      content::BrowserContext* context) const override;
++  void RegisterProfilePrefs(
++      user_prefs::PrefRegistrySyncable* registry) override;
++  bool ServiceIsCreatedWithBrowserContext() const override;
++};
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_SORA_SORA_TAB_ARCHIVE_H_
+diff --git a/chrome/browser/ui/toolbar/sora_archive_menu_model.cc b/chrome/browser/ui/toolbar/sora_archive_menu_model.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/toolbar/sora_archive_menu_model.cc
+@@ -0,0 +1,129 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/toolbar/sora_archive_menu_model.h"
++
++#include "base/strings/utf_string_conversions.h"
++#include "base/values.h"
++#include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/sessions/sora_space_isolation.h"
++#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/browser_tabstrip.h"
++#include "components/tabs/public/tab_group.h"
++#include "chrome/browser/ui/tabs/tab_group_model.h"
++#include "chrome/browser/ui/tabs/tab_strip_model.h"
++#include "chrome/common/pref_names.h"
++#include "chrome/grit/generated_resources.h"
++#include "components/prefs/pref_service.h"
++#include "components/prefs/scoped_user_pref_update.h"
++#include "components/tab_groups/tab_group_visual_data.h"
++#include "content/public/browser/web_contents.h"
++#include "ui/base/page_transition_types.h"
++#include "ui/gfx/text_elider.h"
++#include "url/gurl.h"
++
++namespace sora {
++
++namespace {
++
++constexpr int kEmptyCommand = 1000;
++constexpr int kClearCommand = 1001;
++constexpr size_t kMaxShown = 20;
++constexpr size_t kMaxTitle = 60;
++
++void OpenArchived(BrowserWindowInterface* browser,
++                  const GURL& url,
++                  const std::u16string& space) {
++  TabStripModel* const model = browser->GetTabStripModel();
++  std::optional<tab_groups::TabGroupId> group;
++  if (!space.empty() && model->SupportsTabGroups()) {
++    for (const tab_groups::TabGroupId& id :
++         model->group_model()->ListTabGroups()) {
++      if (model->group_model()->GetTabGroup(id)->visual_data()->title() ==
++          space) {
++        group = id;
++        break;
++      }
++    }
++  }
++  if (!group) {
++    chrome::AddSelectedTabWithURL(browser, url,
++                                  ui::PAGE_TRANSITION_AUTO_BOOKMARK);
++    return;
++  }
++  const gfx::Range range = model->group_model()->GetTabGroup(*group)->ListTabs();
++  content::WebContents* contents = nullptr;
++  {
++    sora::ScopedPendingSpaceIsolation isolation(
++        sora::GetSpaceIsolation(model->GetWebContentsAt(range.start())));
++    contents = chrome::AddAndReturnTabAt(browser, url, range.end(),
++                                         /*foreground=*/true);
++  }
++  const int index =
++      contents ? model->GetIndexOfWebContents(contents) : TabStripModel::kNoTab;
++  if (index == TabStripModel::kNoTab) {
++    return;
++  }
++  if (model->GetTabGroupForTab(index) != group) {
++    model->AddToExistingGroup({index}, *group);
++  }
++  model->EnterFocusMode(*group);
++}
++
++}  // namespace
++
++ArchiveMenuModel::ArchiveMenuModel(BrowserWindowInterface* browser)
++    : ui::SimpleMenuModel(this), browser_(browser) {
++  const base::ListValue& archived =
++      browser_->GetProfile()->GetPrefs()->GetList(prefs::kSoraArchivedTabs);
++  for (size_t i = 0; i < archived.size() && i < kMaxShown; ++i) {
++    const base::DictValue* entry = archived[i].GetIfDict();
++    const std::string* url = entry ? entry->FindString("url") : nullptr;
++    const std::string* title = entry ? entry->FindString("title") : nullptr;
++    if (!url) {
++      continue;
++    }
++    std::u16string label =
++        base::UTF8ToUTF16(title && !title->empty() ? *title : *url);
++    AddItem(static_cast<int>(i), gfx::TruncateString(label, kMaxTitle,
++                                                     gfx::WORD_BREAK));
++  }
++  if (archived.empty()) {
++    AddItemWithStringId(kEmptyCommand, IDS_SORA_ARCHIVE_EMPTY);
++    return;
++  }
++  AddSeparator(ui::NORMAL_SEPARATOR);
++  AddItemWithStringId(kClearCommand, IDS_SORA_ARCHIVE_CLEAR);
++}
++
++ArchiveMenuModel::~ArchiveMenuModel() = default;
++
++bool ArchiveMenuModel::IsCommandIdEnabled(int command_id) const {
++  return command_id != kEmptyCommand;
++}
++
++void ArchiveMenuModel::ExecuteCommand(int command_id, int event_flags) {
++  PrefService* const prefs = browser_->GetProfile()->GetPrefs();
++  ScopedListPrefUpdate update(prefs, prefs::kSoraArchivedTabs);
++  if (command_id == kClearCommand) {
++    update->clear();
++    return;
++  }
++  const size_t index = static_cast<size_t>(command_id);
++  if (index >= update->size() || !(*update)[index].is_dict()) {
++    return;
++  }
++  const base::DictValue& entry = (*update)[index].GetDict();
++  const std::string* url = entry.FindString("url");
++  const std::string* space = entry.FindString("space");
++  const GURL target(url ? *url : std::string());
++  const std::u16string space_title =
++      space ? base::UTF8ToUTF16(*space) : std::u16string();
++  update->erase(update->begin() + index);
++  if (target.is_valid()) {
++    OpenArchived(browser_, target, space_title);
++  }
++}
++
++}  // namespace sora
+diff --git a/chrome/browser/ui/toolbar/sora_archive_menu_model.h b/chrome/browser/ui/toolbar/sora_archive_menu_model.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/toolbar/sora_archive_menu_model.h
+@@ -0,0 +1,32 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_TOOLBAR_SORA_ARCHIVE_MENU_MODEL_H_
++#define CHROME_BROWSER_UI_TOOLBAR_SORA_ARCHIVE_MENU_MODEL_H_
++
++#include "base/memory/raw_ptr.h"
++#include "ui/menus/simple_menu_model.h"
++
++class BrowserWindowInterface;
++
++namespace sora {
++
++class ArchiveMenuModel : public ui::SimpleMenuModel,
++                         public ui::SimpleMenuModel::Delegate {
++ public:
++  explicit ArchiveMenuModel(BrowserWindowInterface* browser);
++  ArchiveMenuModel(const ArchiveMenuModel&) = delete;
++  ArchiveMenuModel& operator=(const ArchiveMenuModel&) = delete;
++  ~ArchiveMenuModel() override;
++
++  bool IsCommandIdEnabled(int command_id) const override;
++  void ExecuteCommand(int command_id, int event_flags) override;
++
++ private:
++  const raw_ptr<BrowserWindowInterface> browser_;
++};
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_UI_TOOLBAR_SORA_ARCHIVE_MENU_MODEL_H_

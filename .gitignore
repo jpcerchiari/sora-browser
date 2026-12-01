@@ -1,1 +1,6 @@
 /build
+/keys
+/linux/build
+/linux/cache
+/mac/build
+/mac/ungoogled-chromium

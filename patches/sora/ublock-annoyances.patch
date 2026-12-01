@@ -1,0 +1,48 @@
+diff --git a/third_party/sora/BUILD.gn b/third_party/sora/BUILD.gn
+--- a/third_party/sora/BUILD.gn
++++ b/third_party/sora/BUILD.gn
+@@ -4,7 +4,10 @@
+ 
+ action("ublock_origin") {
+   script = "stage_extension.py"
+-  inputs = [ "ublock_origin/manifest.json" ]
++  inputs = [
++    "ublock_origin/assets/assets.json",
++    "ublock_origin/manifest.json",
++  ]
+   outputs = [ "$root_out_dir/resources/ublock_origin/manifest.json" ]
+   args = [
+     rebase_path("ublock_origin", root_build_dir),
+diff --git a/third_party/sora/stage_extension.py b/third_party/sora/stage_extension.py
+--- a/third_party/sora/stage_extension.py
++++ b/third_party/sora/stage_extension.py
+@@ -14,6 +14,15 @@
+ import sys
+ from pathlib import Path
+ 
++ANNOYANCE_LISTS = (
++    'adguard-mobile-app-banners',
++    'adguard-popup-overlays',
++    'easylist-newsletters',
++    'easylist-notifications',
++    'fanboy-cookiemonster',
++    'ublock-cookies-easylist',
++)
++
+ 
+ def main(source, destination, key):
+     source = Path(source)
+@@ -25,6 +34,13 @@
+     manifest['key'] = key
+     manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False),
+                              encoding='utf-8')
++    assets_path = destination / 'assets' / 'assets.json'
++    if assets_path.exists():
++        assets = json.loads(assets_path.read_text(encoding='utf-8'))
++        for key in ANNOYANCE_LISTS:
++            assets[key].pop('off', None)
++        assets_path.write_text(json.dumps(assets, indent=1, ensure_ascii=False),
++                               encoding='utf-8')
+     return 0
+ 
+ 
