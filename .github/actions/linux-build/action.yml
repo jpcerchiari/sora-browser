@@ -23,8 +23,15 @@ outputs:
 runs:
   using: composite
   steps:
+    # The prepare job builds the image itself; an artifact uploaded in the same job is not
+    # found by download-artifact, so only download it in later jobs
+    - name: Check for a local Docker image
+      id: local-image
+      shell: bash
+      run: if [ -f /tmp/chromium-builder.tar ]; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
+
     - name: Download Docker image
-      if: ${{ inputs.use-existing-image == 'true' }}
+      if: ${{ inputs.use-existing-image == 'true' && steps.local-image.outputs.found != 'true' }}
       uses: actions/download-artifact@v4
       with:
         name: docker-image-${{ env.ARCH }}
