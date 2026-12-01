@@ -203,15 +203,12 @@ diff --git a/chrome/browser/ui/webui/settings/BUILD.gn b/chrome/browser/ui/webui
      "sora_shortcuts_handler.cc",
      "downloads_handler.cc",
      "font_handler.cc",
-@@ -388,7 +390,10 @@
+@@ -388,7 +390,8 @@
  
++  deps += [ "//chrome/browser/sora:settings_backup" ]
    if (is_win) {
      sources += [ "settings_utils_win.cc" ]
--    deps += [ "//chrome/browser/win" ]
-+    deps += [
-+      "//chrome/browser/sora:settings_backup",
-+      "//chrome/browser/win",
-+    ]
+     deps += [ "//chrome/browser/win" ]
    }
  
    if (is_linux) {
