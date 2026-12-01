@@ -121,6 +121,14 @@ O build também pode ser executado no GitHub Actions, pelo workflow
 [`build-x64`](.github/workflows/build-x64.yml). Ele divide a compilação em etapas encadeadas
 para respeitar o limite de tempo dos runners e publica o resultado como artefato.
 
+Os builds para Linux (um `.tar.xz` portátil e um `.AppImage`) rodam em Docker, localmente ou
+pelo workflow [`build-linux`](.github/workflows/build-linux.yml). Veja
+[`linux/README.md`](linux/README.md) (em inglês).
+
+Os builds para macOS (um `.dmg` para Apple Silicon e outro para Intel) rodam num Mac com Xcode
+ou pelo workflow [`build-macos`](.github/workflows/build-macos.yml). Veja
+[`mac/README.md`](mac/README.md) (em inglês).
+
 Para escrever ou alterar um patch sem baixar o código completo do Chromium, consulte o
 [guia de desenvolvimento](sora/README.md#writing-a-patch-without-the-chromium-tree) (em inglês).
 
@@ -132,6 +140,8 @@ Para escrever ou alterar um patch sem baixar o código completo do Chromium, con
 | [`sora/`](sora/) | Decisões do projeto, especificação do Zen e guia de desenvolvimento. |
 | [`sora/tools/`](sora/tools/) | Ferramentas para montar árvores parciais, verificar patches, trocar textos e gerar ícones. |
 | [`sora/branding/`](sora/branding/) | Ícone do Sora em SVG e os arquivos gerados para o build. |
+| [`linux/`](linux/) | Empacotamento para Linux: imagens Docker, scripts de build e patches só do Linux. |
+| [`mac/`](mac/) | Empacotamento para macOS: scripts de build, assinatura e CI e patches só do macOS. |
 | [`roadmap/`](roadmap/) | O que já foi concluído e o que falta. |
 | [`ungoogled-chromium/`](ungoogled-chromium/) | O ungoogled-chromium, como submódulo. |
 
@@ -156,9 +166,12 @@ concentrado na interface.
 <details>
 <summary><strong>Haverá versões para Linux e macOS?</strong></summary>
 
-A primeira plataforma é o Windows. Os patches de interface são, em grande parte,
-independentes de sistema operacional, mas outras plataformas só serão consideradas depois do
-primeiro build estável.
+Sim. O Linux tem um `.tar.xz` portátil e um `.AppImage` para x86_64
+([`build-linux`](.github/workflows/build-linux.yml)), e o macOS tem um `.dmg` para Apple Silicon
+e outro para Intel ([`build-macos`](.github/workflows/build-macos.yml)). O app do macOS não é
+notarizado pela Apple, então na primeira vez é preciso clicar em **Abrir Mesmo Assim** em
+Ajustes do Sistema ([`mac/README.md`](mac/README.md)). Por enquanto, o kAIri e o atualizador
+embutido só existem no Windows.
 </details>
 
 ## Contribuição

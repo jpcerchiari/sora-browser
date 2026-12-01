@@ -1,0 +1,44 @@
+name: build-linux
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - '*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-linux-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # arm64 needs clang and rust built from source (linux/scripts/shared.sh); x86_64 only for now
+    uses: ./.github/workflows/build-linux-steps.yml
+    with:
+      runs-on: ubuntu-latest
+      arch: x86_64
+
+  release:
+    name: Upload to the release
+    needs: build
+    if: ${{ github.ref_type == 'tag' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sora-browser_*_linux_*
+          path: release
+          merge-multiple: true
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.ref_name }}
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          files: |
+            release/sora-browser_*.AppImage
+            release/sora-browser_*.AppImage.zsync
+            release/sora-browser_*.tar.xz

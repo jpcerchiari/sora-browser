@@ -76,6 +76,15 @@ def main():
     save(tile(600, 220), "chromium/win/tiles/Logo.png")
     save(tile(176, 118), "chromium/win/tiles/SmallLogo.png")
 
+    # macOS: the logo inside Apple's icon grid (824 of 1024). The Mac CI compiles
+    # Assets.xcassets into Assets.car with actool (mac/ci/github_before_build.sh).
+    for size in (16, 32, 64, 128, 256, 512, 1024):
+        save(tile(size, round(size * 824 / 1024)),
+             f"chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_{size}.png")
+    save(tile(256, 211), "chromium/mac/Assets.xcassets/Icon.iconset/icon_256x256.png")
+    save(tile(512, 422), "chromium/mac/Assets.xcassets/Icon.iconset/icon_256x256@2x.png")
+    tile(1024, 824).save(OUT / "chromium/mac/app.icns")
+
 
 if __name__ == "__main__":
     main()

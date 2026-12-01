@@ -1,0 +1,66 @@
+# Sora for Linux
+
+Linux packaging for Sora, based on
+[ungoogled-chromium-portablelinux](https://github.com/ungoogled-software/ungoogled-chromium-portablelinux)
+(commit `e7fc918`). The build runs in a Debian trixie Docker image and produces a portable
+`.tar.xz` and an `.AppImage` for x86_64.
+
+## What differs from Windows
+
+The Linux build applies the same patches as the Windows build, in this order:
+
+1. ungoogled-chromium's patches.
+2. portablelinux's patches ([`patches/series`](patches/series)), in place of the Windows ones.
+3. The `sora/` lines of [`../patches/series`](../patches/series).
+4. The fixups for platforms other than Windows in
+   [`../patches/non-windows/series`](../patches/non-windows/series), shared with macOS.
+
+Steps 3 and 4, uBlock Origin (the `[ublock_origin]` section of `../downloads.ini`), the strings
+and the icons are applied by [`../sora/tools/apply_sora.sh`](../sora/tools/apply_sora.sh), which
+the macOS build uses too.
+
+What does not exist on Linux yet:
+
+- **kAIri.** The agent process launcher (`kairi_agent_process.cc`) and the agent lookup only
+  support Windows. `../patches/non-windows/windows-only.patch` leaves it out of the build, along
+  with the context menu items that depend on it (kAIri, Fischipedia).
+- **The built-in updater** (`sora/updater.patch`) only runs on Windows. The AppImage carries
+  update information for [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate),
+  which reads the latest GitHub release.
+- **arm64.** There is no prebuilt clang or rust for Linux arm64, so they would have to be built
+  from source.
+
+## Building locally
+
+You need Docker and about 100 GB of free disk space. Do not build from a Windows drive mounted in
+WSL (`/mnt/c`, `/mnt/f`): Chromium's file I/O over that mount is very slow. Clone the repository
+into the Linux file system:
+
+```sh
+git clone --recurse-submodules https://github.com/jpcerchiari/sora-browser.git
+cd sora-browser
+linux/scripts/docker-build.sh        # sources, patches, toolchain and build (several hours)
+linux/package/docker-package.sh      # linux/build/release/sora-browser_<version>_linux_x86_64.*
+```
+
+The build stays in `linux/build`. Running `docker-build.sh` again keeps the sources and patches
+(the `.downloaded.stamp` and `.patched.stamp` files in `linux/build/src`) and resumes the build.
+
+## GitHub Actions
+
+[`build-linux`](../.github/workflows/build-linux.yml) runs on every pushed tag and on demand.
+It splits the build into chained jobs of up to 5 hours each, passing the build tree on as an
+artifact. On a tag, it adds the AppImage, its `.zsync` file and the `.tar.xz` to that tag's
+release.
+
+## Updating
+
+When ungoogled-chromium moves to a new Chromium version, compare `patches/`, `scripts/`,
+`docker/` and `flags.linux.gn` with the portablelinux commit for that version and bring over its
+changes. Then check that the Sora patches still apply to the Linux series:
+
+```sh
+python3 sora/tools/check_patches.py --linux
+```
+
+`check_patches.py` needs patch files with LF line endings, so run it from a Linux checkout.

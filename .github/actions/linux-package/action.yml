@@ -1,0 +1,50 @@
+name: Package AppImage
+description: Package Sora as AppImage and tar.xz, upload artifacts
+
+runs:
+  using: composite
+  steps:
+    - uses: docker/setup-buildx-action@v3
+
+    - name: Download build cache
+      uses: actions/download-artifact@v4
+      with:
+        name: build-cache-${{ env.ARCH }}
+        path: linux/cache/
+
+    - name: Import build cache
+      shell: bash
+      run: bash ./linux/ci/import-cache.sh
+
+    - name: Package as AppImage with Docker
+      shell: bash
+      run: bash ./linux/package/docker-package.sh
+
+    - name: List build artifacts
+      shell: bash
+      run: ls -la linux/build/release
+
+    - name: Get version info
+      id: version
+      shell: bash
+      run: |
+        chromium_version=$(cat ungoogled-chromium/chromium_version.txt)
+        ungoogled_revision=$(cat ungoogled-chromium/revision.txt)
+        sora_revision=$(cat revision.txt)
+        echo "version=${chromium_version}-${ungoogled_revision}.${sora_revision}" >> $GITHUB_OUTPUT
+
+    - name: Upload AppImage artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: sora-browser_${{ steps.version.outputs.version }}_linux_${{ env.ARCH }}-AppImage
+        path: linux/build/release/sora-browser_${{ steps.version.outputs.version }}_linux_${{ env.ARCH }}.AppImage*
+        if-no-files-found: error
+        compression-level: 0
+
+    - name: Upload tar.xz artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: sora-browser_${{ steps.version.outputs.version }}_linux_${{ env.ARCH }}-tar
+        path: linux/build/release/sora-browser_${{ steps.version.outputs.version }}_linux_${{ env.ARCH }}.tar.xz
+        if-no-files-found: error
+        compression-level: 0

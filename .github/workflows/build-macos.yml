@@ -1,0 +1,48 @@
+name: build-macos
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - '*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-macos-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        # Both on Apple Silicon runners; x86_64 is cross-compiled (mac/retrieve_and_unpack_resource.py)
+        arch: [arm64, x86_64]
+      fail-fast: false
+    uses: ./.github/workflows/build-macos-steps.yml
+    secrets: inherit
+    with:
+      arch: ${{ matrix.arch }}
+      os: macos-26
+
+  release:
+    name: Upload to the release
+    needs: build
+    if: ${{ github.ref_type == 'tag' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: sora-browser_*_macos_*.dmg
+          path: release
+          merge-multiple: true
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.ref_name }}
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          files: |
+            release/release_asset/sora-browser_*_macos_*.dmg
+            release/sora-browser_*_macos_*.dmg.hashes.md

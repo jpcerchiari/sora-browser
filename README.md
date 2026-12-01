@@ -120,6 +120,12 @@ The build can also run on GitHub Actions through the
 [`build-x64`](.github/workflows/build-x64.yml) workflow. It splits compilation into chained
 stages to stay within the runners' time limit and publishes the result as an artifact.
 
+Linux builds (a portable `.tar.xz` and an `.AppImage`) run in Docker, locally or through the
+[`build-linux`](.github/workflows/build-linux.yml) workflow. See [`linux/README.md`](linux/README.md).
+
+macOS builds (a `.dmg` for Apple Silicon and one for Intel) run on a Mac with Xcode or through the
+[`build-macos`](.github/workflows/build-macos.yml) workflow. See [`mac/README.md`](mac/README.md).
+
 To write or change a patch without downloading Chromium's full source, see the
 [development guide](sora/README.md#writing-a-patch-without-the-chromium-tree).
 
@@ -131,6 +137,8 @@ To write or change a patch without downloading Chromium's full source, see the
 | [`sora/`](sora/) | Project decisions, the Zen specification and the development guide. |
 | [`sora/tools/`](sora/tools/) | Tools to build partial source trees, check patches, replace strings and render icons. |
 | [`sora/branding/`](sora/branding/) | Sora's icon as SVG and the files generated for the build. |
+| [`linux/`](linux/) | Linux packaging: Docker images, build scripts and Linux-only patches. |
+| [`mac/`](mac/) | macOS packaging: build, signing and CI scripts and macOS-only patches. |
 | [`roadmap/`](roadmap/) | What is done and what is left. |
 | [`ungoogled-chromium/`](ungoogled-chromium/) | ungoogled-chromium, as a submodule. |
 
@@ -155,8 +163,11 @@ Sora focused on the interface.
 <details>
 <summary><strong>Will there be Linux and macOS builds?</strong></summary>
 
-Windows comes first. The interface patches are largely platform-independent, but other
-platforms will only be considered after the first stable build.
+Yes. Linux gets a portable `.tar.xz` and an `.AppImage` for x86_64
+([`build-linux`](.github/workflows/build-linux.yml)), and macOS gets a `.dmg` for Apple Silicon
+and one for Intel ([`build-macos`](.github/workflows/build-macos.yml)). The macOS app is not
+notarized by Apple, so the first launch needs **Open Anyway** in System Settings
+([`mac/README.md`](mac/README.md)). kAIri and the built-in updater are Windows-only for now.
 </details>
 
 ## Contributing

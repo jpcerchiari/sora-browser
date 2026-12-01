@@ -1,0 +1,261 @@
+diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+@@ -1468,6 +1468,8 @@
+     AppendSearchProvider();
+   }
+ 
++#if BUILDFLAG(IS_WIN)
++  // Sora: kAIri, and the Fischipedia pref it registers, only exist on Windows
+   if (!params_.selection_text.empty() &&
+       !browser_context_->IsOffTheRecord()) {
+     menu_model_.AddItemWithStringId(IDC_SORA_KAIRI,
+@@ -1481,6 +1483,7 @@
+     menu_model_.AddItemWithStringId(kSoraSearchFischipediaCommandId,
+                                     IDS_SORA_CONTENT_CONTEXT_FISCHIPEDIA);
+   }
++#endif
+ 
+   if (show_glic && glic_below_search) {
+     MaybeAppendOpenGlicItem(/*add_separator=*/false);
+@@ -4358,7 +4361,7 @@
+       break;
+ 
+     case kSoraSearchFischipediaCommandId:
+-#if !BUILDFLAG(IS_ANDROID)
++#if BUILDFLAG(IS_WIN)
+       if (BrowserWindowInterface* browser = GetBrowser()) {
+         if (BrowserWebContentsDelegate* delegate =
+                 BrowserWebContentsDelegate::From(browser)) {
+@@ -4370,7 +4373,7 @@
+                   gfx::Vector2d(params_.x, params_.y));
+         }
+       }
+-#endif  // !BUILDFLAG(IS_ANDROID)
++#endif  // BUILDFLAG(IS_WIN)
+       break;
+ 
+     case IDC_SORA_KAIRI:
+diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
+--- a/chrome/browser/sora/BUILD.gn
++++ b/chrome/browser/sora/BUILD.gn
+@@ -73,35 +73,34 @@
+   ]
+ }
+ 
+-source_set("updater") {
+-  sources = [
+-    "sora_updater.cc",
+-    "sora_updater.h",
+-  ]
+-  deps = [
+-    ":update_signature",
+-    "//base",
+-    "//chrome/app:generated_resources",
+-    "//chrome/browser:browser_process",
+-    "//chrome/common",
+-    "//chrome/install_static:install_static_util",
+-    "//chrome/installer/util:with_no_strings",
+-    "//components/prefs",
+-    "//crypto",
+-    "//net",
+-    "//services/network/public/cpp",
+-    "//ui/base",
+-    "//url",
+-  ]
++# Sora: the updater installs Windows packages (//chrome/install_static and
++# //chrome/installer only exist on Windows)
++if (is_win) {
++  source_set("updater") {
++    sources = [
++      "sora_updater.cc",
++      "sora_updater.h",
++    ]
++    deps = [
++      ":update_signature",
++      "//base",
++      "//chrome/app:generated_resources",
++      "//chrome/browser:browser_process",
++      "//chrome/common",
++      "//chrome/install_static:install_static_util",
++      "//chrome/installer/util:with_no_strings",
++      "//components/prefs",
++      "//crypto",
++      "//net",
++      "//services/network/public/cpp",
++      "//ui/base",
++      "//url",
++    ]
++  }
+ }
+ 
+ test("sora_unittests") {
+   sources = [
+-    "kairi/kairi_agent_unittest.cc",
+-    "kairi/kairi_commands_unittest.cc",
+-    "kairi/kairi_fischipedia_unittest.cc",
+-    "kairi/kairi_routines_unittest.cc",
+-    "kairi/kairi_mcp_unittest.cc",
+     "sora_bangs_unittest.cc",
+     "sora_settings_backup_unittest.cc",
+     "sora_update_signature_unittest.cc",
+@@ -112,11 +111,23 @@
+     ":update_signature",
+     ":url_cleaner",
+     "//components/prefs:test_support",
+-    "//chrome/browser/sora/kairi:agent",
+-    "//chrome/browser/sora/kairi:mcp",
+     "//components/omnibox/browser:sora_bangs",
+     "//base/test:run_all_unittests",
+     "//testing/gtest",
+     "//url",
+   ]
++  if (is_win) {
++    # Sora: kAIri only runs on Windows (chrome/browser/sora/kairi)
++    sources += [
++      "kairi/kairi_agent_unittest.cc",
++      "kairi/kairi_commands_unittest.cc",
++      "kairi/kairi_fischipedia_unittest.cc",
++      "kairi/kairi_routines_unittest.cc",
++      "kairi/kairi_mcp_unittest.cc",
++    ]
++    deps += [
++      "//chrome/browser/sora/kairi:agent",
++      "//chrome/browser/sora/kairi:mcp",
++    ]
++  }
+ }
+diff --git a/chrome/browser/ui/views/BUILD.gn b/chrome/browser/ui/views/BUILD.gn
+--- a/chrome/browser/ui/views/BUILD.gn
++++ b/chrome/browser/ui/views/BUILD.gn
+@@ -1299,7 +1299,6 @@
+     "//chrome/browser/ui:browser_commands",
+     "//chrome/browser/ui:sora_kairi_host",
+     "//chrome/browser/ui/browser_window",
+-    "//chrome/browser/ui/views/sora_kairi",
+     "//ui/base/accelerators/global_accelerator_listener",
+     "//build:branding_buildflags",
+     "//chrome/app:generated_resources",
+@@ -1326,6 +1325,10 @@
+     "//ui/base:features",
+     "//ui/display",
+   ]
++  if (is_win) {
++    # Sora: kAIri only runs on Windows (chrome/browser/sora/kairi)
++    deps += [ "//chrome/browser/ui/views/sora_kairi" ]
++  }
+   if (is_chromeos) {
+     deps += [ "//ui/wm" ]
+   }
+diff --git a/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc b/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc
+--- a/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc
++++ b/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc
+@@ -25,7 +25,9 @@
+ #include "chrome/browser/ui/views/relaunch_notification/relaunch_notification_controller.h"
+ #include "chrome/browser/ui/sora_kairi_host.h"
+ #include "chrome/browser/ui/views/sora_global_hotkey.h"
++#if BUILDFLAG(IS_WIN)
+ #include "chrome/browser/ui/views/sora_kairi/sora_kairi_bar.h"
++#endif
+ #include "chrome/common/chrome_paths.h"
+ #include "chrome/grit/generated_resources.h"
+ #include "components/constrained_window/constrained_window_views.h"
+@@ -201,8 +203,10 @@
+   infobars::RegisterInfoBars();
+ 
+   sora_global_hotkey_ = std::make_unique<sora::GlobalHotkey>();
++#if BUILDFLAG(IS_WIN)
+   sora::GetKairiToggleHandler() = base::BindRepeating(&SoraKairiBar::Toggle);
+   sora::GetKairiChatHandler() = base::BindRepeating(&SoraKairiBar::ShowChat);
++#endif
+ }
+ 
+ void ChromeBrowserMainExtraPartsViews::PostMainMessageLoopRun() {
+diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
+--- a/chrome/browser/ui/views/frame/BUILD.gn
++++ b/chrome/browser/ui/views/frame/BUILD.gn
+@@ -570,8 +570,6 @@
+     ":top_container_view",
+     "//chrome/app:generated_resources",
+ 
+-    "//chrome/browser/sora/kairi",
+-    "//chrome/browser/ui/views/sora_kairi",
+     "//chrome/browser/ui:browser_actions",
+     "//chrome/browser/ui:browser_element_identifiers",
+     "//chrome/browser/ui:layout_constants",
+@@ -592,6 +590,13 @@
+     "//ui/compositor",
+     "//ui/display",
+   ]
++  if (is_win) {
++    # Sora: kAIri only runs on Windows (chrome/browser/sora/kairi)
++    deps += [
++      "//chrome/browser/sora/kairi",
++      "//chrome/browser/ui/views/sora_kairi",
++    ]
++  }
+ }
+ 
+ source_set("app_menu_button_observer") {
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+@@ -57,10 +57,12 @@
+ #include "chrome/browser/ui/views/tabs/common/unpinned_tab_container_view.h"
+ #include "chrome/browser/ui/views/tabs/shared/drop_arrow.h"
+ #include "chrome/browser/ui/views/tabs/shared/new_tab_button.h"
++#if BUILDFLAG(IS_WIN)
+ #include "chrome/browser/sora/kairi/kairi_agent_tabs.h"
+ #include "chrome/browser/sora/kairi/kairi_service.h"
+ #include "chrome/browser/sora/kairi/kairi_service_factory.h"
+ #include "chrome/browser/ui/views/sora_kairi/sora_kairi_bar.h"
++#endif
+ #include "chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h"
+ #include "base/scoped_observation.h"
+ #include "ui/views/border.h"
+@@ -120,6 +122,7 @@
+ 
+ namespace {
+ 
++#if BUILDFLAG(IS_WIN)
+ class SoraKairiTabsRow : public views::LabelButton,
+                          public kairi::KairiService::Observer {
+   METADATA_HEADER(SoraKairiTabsRow, views::LabelButton)
+@@ -167,6 +170,7 @@
+ 
+ BEGIN_METADATA(SoraKairiTabsRow)
+ END_METADATA
++#endif  // BUILDFLAG(IS_WIN)
+ constexpr int kResizeAreaWidth = 5;
+ constexpr int kCollapsedResizeAreaWidth = 2;
+ constexpr int kKeyboardResizeWidth = 50;
+@@ -528,6 +532,7 @@
+           .WithWeight(1));
+   sora_workspace_creator_->SetVisible(false);
+ 
++#if BUILDFLAG(IS_WIN)
+   if (kairi::KairiService* const kairi_service =
+           kairi::KairiServiceFactory::GetForProfile(
+               browser_view->browser()->GetProfile())) {
+@@ -538,6 +543,7 @@
+     sora_kairi_tabs_row_->SetProperty(
+         views::kMarginsKey, gfx::Insets::VH(0, region_horizontal_padding));
+   }
++#endif
+ 
+   gemini_button_ =
+       content_area_view_->AddChildView(std::make_unique<views::View>());
+@@ -1371,11 +1377,13 @@
+   sora_new_tab_row_->SetVisible(show_rows);
+   sora_workspace_indicator_->SetVisible(
+       show_rows && sora_workspace_indicator_->HasWorkspace());
++#if BUILDFLAG(IS_WIN)
+   if (sora_kairi_tabs_row_) {
+     sora_kairi_tabs_row_->SetVisible(
+         !collapsed &&
+         static_cast<SoraKairiTabsRow*>(sora_kairi_tabs_row_.get())->HasTabs());
+   }
++#endif
+ }
+ 
+ void VerticalTabStripRegionView::OnSoraWorkspacesChanged() {

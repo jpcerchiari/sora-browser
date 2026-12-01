@@ -1,0 +1,14 @@
+# Sora: BRANDING already sets MAC_BUNDLE_ID=org.sorabrowser.Sora (patches/sora/branding.patch);
+# only keep the chromium:// URL scheme for that identifier.
+--- a/build/apple/tweak_info_plist.py
++++ b/build/apple/tweak_info_plist.py
+@@ -295,7 +295,8 @@ def _SetDirectLaunchUrlScheme(plist, bun
+         # in chrome/browser/shell_integration_mac.mm.
+         # Note: chrome/installer/mac/signing/modification.py handles removing
+         # this scheme for non-stable channels during signing.
+-    elif bundle_identifier == 'org.chromium.Chromium':
++    elif bundle_identifier in ('org.chromium.Chromium',
++                               'org.sorabrowser.Sora'):
+         scheme = 'chromium'
+ 
+     url_types = plist.get('CFBundleURLTypes')

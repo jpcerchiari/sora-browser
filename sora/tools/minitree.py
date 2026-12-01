@@ -32,10 +32,23 @@ def series(patches_dir):
     return [patches_dir / l.strip() for l in lines if l.strip() and not l.lstrip().startswith("#")]
 
 
+def full_series():
+    """A série na ordem do build. Com SORA_PLATFORM=linux ou mac, a de sora/tools/apply_sora.sh:
+    os patches do ungoogled, os da plataforma (linux/patches ou mac/patches), os sora/ de
+    patches/series (sem os do Windows) e os ajustes de patches/non-windows."""
+    ungoogled = series(REPO / "ungoogled-chromium" / "patches")
+    ours = series(REPO / "patches")
+    platform = os.environ.get("SORA_PLATFORM")
+    if platform not in ("linux", "mac"):
+        return ungoogled + ours
+    sora = [p for p in ours if p.relative_to(REPO / "patches").parts[0] == "sora"]
+    return ungoogled + series(REPO / platform / "patches") + sora + series(REPO / "patches" / "non-windows")
+
+
 def created_by_series():
     """Files that some patch in the series creates (diff from /dev/null)."""
     created = set()
-    for patch in series(REPO / "ungoogled-chromium" / "patches") + series(REPO / "patches"):
+    for patch in full_series():
         text = patch.read_text(encoding="utf-8", errors="replace")
         created.update(re.findall(r"^--- /dev/null\n\+\+\+ b/(\S+)", text, re.M))
     return created
@@ -90,7 +103,7 @@ def main():
     git(args.dest, "init", "-q")
     upto = (REPO / "patches" / args.upto).resolve() if args.upto else None
     applied = []
-    for patch in series(REPO / "ungoogled-chromium" / "patches") + series(REPO / "patches"):
+    for patch in full_series():
         if patch.resolve() == upto:
             break
         text = patch.read_text(encoding="utf-8", errors="replace")
