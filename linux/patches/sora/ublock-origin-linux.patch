@@ -1,0 +1,15 @@
+diff --git a/chrome/BUILD.gn b/chrome/BUILD.gn
+--- a/chrome/BUILD.gn
++++ b/chrome/BUILD.gn
+@@ -329,7 +329,10 @@
+         "//chrome/common:buildflags",
+       ]
+ 
+-      data_deps += [ "//components/crash/core/app:chrome_crashpad_handler" ]
++      data_deps += [
++        "//components/crash/core/app:chrome_crashpad_handler",
++        "//third_party/sora:ublock_origin",
++      ]
+ 
+       ldflags = []
+ 

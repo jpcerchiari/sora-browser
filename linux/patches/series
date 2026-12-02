@@ -7,3 +7,4 @@ ungoogled-chromium/portablelinux/chromium-155-use-system-esbuild.patch
 ungoogled-chromium/portablelinux/chromium-157-typescript.patch
 ungoogled-chromium/portablelinux/chromium-157-crubit-backport.patch
 ungoogled-chromium/portablelinux/chromium-158-isolatedDeclarations.patch
+sora/ublock-origin-linux.patch
