@@ -47,6 +47,13 @@ warning() {
 # See https://github.com/ungoogled-software/ungoogled-chromium-macos/issues/17
 xattr -cs "$_app"
 
+# Sora: uBlock Origin is a component extension read from the framework's Resources
+# (the ublock_origin GN target is only a Windows data dependency)
+_ublock_key="$(grep -o '"MII[A-Za-z0-9+/=]*"' "$_src_dir/third_party/sora/BUILD.gn" | tr -d '"')"
+[[ -n "$_ublock_key" ]] || { error "uBlock Origin key not found in third_party/sora/BUILD.gn"; exit 1; }
+python3 "$_src_dir/third_party/sora/stage_extension.py" \
+  "$_src_dir/third_party/sora/ublock_origin" "$_framework/Resources/ublock_origin" "$_ublock_key"
+
 # Sign the binary
 sign --identifier chrome_crashpad_handler --options=restrict,library,runtime,kill "$_helpers/chrome_crashpad_handler"
 sign --identifier "$_bundle_id.helper" --options restrict,library,runtime,kill "$_helpers/$_name Helper.app"

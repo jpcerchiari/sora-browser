@@ -1,0 +1,27 @@
+diff --git a/chrome/browser/extensions/component_loader.cc b/chrome/browser/extensions/component_loader.cc
+--- a/chrome/browser/extensions/component_loader.cc
++++ b/chrome/browser/extensions/component_loader.cc
+@@ -71,6 +71,10 @@
+ #include "ui/base/l10n/l10n_util.h"
+ #include "ui/base/resource/resource_bundle.h"
+ 
++#if BUILDFLAG(IS_MAC)
++#include "base/apple/bundle_locations.h"
++#endif
++
+ #if BUILDFLAG(IS_CHROMEOS)
+ #include "ash/constants/ash_extension_constants.h"
+ #include "ash/constants/ash_features.h"
+@@ -820,6 +824,12 @@
+     return;
+   }
+   dir = dir.AppendASCII("resources").AppendASCII("ublock_origin");
++#if BUILDFLAG(IS_MAC)
++  // The app bundle keeps resources in the framework's Resources directory.
++  dir = base::apple::FrameworkBundlePath()
++            .AppendASCII("Resources")
++            .AppendASCII("ublock_origin");
++#endif
+   sora_ublock_loading_ = true;
+   GetExtensionFileTaskRunner()->PostTaskAndReplyWithResult(
+       FROM_HERE,
