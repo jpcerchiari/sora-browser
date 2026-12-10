@@ -1,0 +1,33 @@
+diff --git a/chrome/browser/sora/sora_updater.cc b/chrome/browser/sora/sora_updater.cc
+--- a/chrome/browser/sora/sora_updater.cc
++++ b/chrome/browser/sora/sora_updater.cc
+@@ -178,6 +178,9 @@
+   first_check_timer_.Start(
+       FROM_HERE, kFirstCheckDelay,
+       base::BindOnce(&Updater::MaybeAutoCheck, base::Unretained(this)));
++  if (check_requested_) {
++    CheckNow();
++  }
+ }
+ 
+ void Updater::MaybeAutoCheck() {
+@@ -187,6 +190,8 @@
+ }
+ 
+ void Updater::CheckNow() {
++  // About can open before the installation check answers; run it then.
++  check_requested_ = !installed_;
+   if (!installed_ || state_ == State::kChecking ||
+       state_ == State::kDownloading || state_ == State::kInstalling ||
+       state_ == State::kReady) {
+diff --git a/chrome/browser/sora/sora_updater.h b/chrome/browser/sora/sora_updater.h
+--- a/chrome/browser/sora/sora_updater.h
++++ b/chrome/browser/sora/sora_updater.h
+@@ -71,6 +71,7 @@
+   State state_ = State::kUnsupported;
+   bool installed_ = false;
+   bool start_requested_ = false;
++  bool check_requested_ = false;
+   int progress_ = 0;
+   int64_t size_ = 0;
+   base::Version version_;

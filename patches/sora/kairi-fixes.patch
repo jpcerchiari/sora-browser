@@ -1,0 +1,159 @@
+diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resources/sora_kairi/app.ts
+--- a/chrome/browser/resources/sora_kairi/app.ts
++++ b/chrome/browser/resources/sora_kairi/app.ts
+@@ -3,7 +3,10 @@
+ // found in the LICENSE file.
+ 
+ 
++import '/strings.m.js';
++
+ import {WebUiListenerMixinLit} from 'chrome://resources/cr_elements/web_ui_listener_mixin_lit.js';
++import {loadTimeData} from 'chrome://resources/js/load_time_data.js';
+ import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ 
+ import {getCss} from './app.css.js';
+@@ -30,12 +33,12 @@
+ }
+ 
+ const BUILT_IN_COMMANDS: CommandChoice[] = [
+-  {id: 'improve', index: -1, label: '$i18n{cmdImprove}', replaces: true},
+-  {id: 'fix', index: -1, label: '$i18n{cmdFix}', replaces: true},
+-  {id: 'translate', index: -1, label: '$i18n{cmdTranslate}', replaces: true},
+-  {id: 'summarize', index: -1, label: '$i18n{cmdSummarize}', replaces: false},
+-  {id: 'fisch', index: -1, label: '$i18n{cmdFisch}', replaces: false},
+-  {id: 'explain', index: -1, label: '$i18n{cmdExplain}', replaces: false},
++  {id: 'improve', index: -1, label: loadTimeData.getString('cmdImprove'), replaces: true},
++  {id: 'fix', index: -1, label: loadTimeData.getString('cmdFix'), replaces: true},
++  {id: 'translate', index: -1, label: loadTimeData.getString('cmdTranslate'), replaces: true},
++  {id: 'summarize', index: -1, label: loadTimeData.getString('cmdSummarize'), replaces: false},
++  {id: 'fisch', index: -1, label: loadTimeData.getString('cmdFisch'), replaces: false},
++  {id: 'explain', index: -1, label: loadTimeData.getString('cmdExplain'), replaces: false},
+ ];
+ 
+ function readMode(): Mode {
+@@ -633,7 +636,7 @@
+   }
+ 
+   protected memorySaveLabel_(): string {
+-    return this.memorySaved_ ? '$i18n{memorySaved}' : '$i18n{memorySave}';
++    return this.memorySaved_ ? loadTimeData.getString('memorySaved') : loadTimeData.getString('memorySave');
+   }
+ 
+   protected onGetToKnowMeClick_() {
+@@ -644,11 +647,11 @@
+   protected approvalAction_(): string {
+     switch (this.approval_?.action) {
+       case 'submit':
+-        return '$i18n{approvalSubmit}';
++        return loadTimeData.getString('approvalSubmit');
+       case 'hide':
+-        return '$i18n{approvalHide}';
++        return loadTimeData.getString('approvalHide');
+       default:
+-        return '$i18n{approvalClick}';
++        return loadTimeData.getString('approvalClick');
+     }
+   }
+ 
+@@ -738,7 +741,7 @@
+   }
+ 
+   protected agentStatusLabel_(agent: Agent): string {
+-    return agent.installed ? '$i18n{installed}' : '$i18n{notInstalled}';
++    return agent.installed ? loadTimeData.getString('installed') : loadTimeData.getString('notInstalled');
+   }
+ 
+   protected useClass_(agent: Agent): string {
+@@ -746,7 +749,7 @@
+   }
+ 
+   protected useLabel_(agent: Agent): string {
+-    return this.isCurrentAgent_(agent) ? '$i18n{inUse}' : '$i18n{use}';
++    return this.isCurrentAgent_(agent) ? loadTimeData.getString('inUse') : loadTimeData.getString('use');
+   }
+ 
+   protected isChatView_(): boolean {
+@@ -789,11 +792,11 @@
+   }
+ 
+   protected copyLabel_(): string {
+-    return this.copied_ ? '$i18n{copied}' : '$i18n{copy}';
++    return this.copied_ ? loadTimeData.getString('copied') : loadTimeData.getString('copy');
+   }
+ 
+   protected placeholder_(): string {
+-    return this.state_?.page ? '$i18n{askPage}' : '$i18n{askAnything}';
++    return this.state_?.page ? loadTimeData.getString('askPage') : loadTimeData.getString('askAnything');
+   }
+ 
+   protected inputRows_(): number {
+@@ -805,11 +808,11 @@
+   }
+ 
+   protected sendLabel_(): string {
+-    return this.isRunning_() ? '$i18n{stop}' : '↵';
++    return this.isRunning_() ? loadTimeData.getString('stop') : '↵';
+   }
+ 
+   protected sendTitle_(): string {
+-    return this.isRunning_() ? '$i18n{stop}' : '$i18n{send}';
++    return this.isRunning_() ? loadTimeData.getString('stop') : loadTimeData.getString('send');
+   }
+ 
+ 
+diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/kairi/kairi_tab_tools.cc
+--- a/chrome/browser/sora/kairi/kairi_tab_tools.cc
++++ b/chrome/browser/sora/kairi/kairi_tab_tools.cc
+@@ -226,6 +226,14 @@
+   return 'ok';
+ })($1, $2, $3))JS";
+ 
++constexpr char kClickScript[] = R"JS(((ref) => {
++  const kairi = globalThis.__soraKairi;
++  const el = kairi && kairi.refs.get(ref);
++  if (!el || !el.isConnected) return 'missing';
++  el.click();
++  return 'ok';
++})($1))JS";
++
+ constexpr char kSelectScript[] = R"JS(((ref, value) => {
+   const kairi = globalThis.__soraKairi;
+   const el = kairi && kairi.refs.get(ref);
+@@ -771,6 +779,22 @@
+   const std::string ref = *context.arguments.FindString("ref");
+ 
+   if (context.tool == "click") {
++    // A hidden tab (kAIri's background tabs) drops forwarded mouse input, so
++    // click through the DOM there.
++    if (contents->GetVisibility() != content::Visibility::VISIBLE) {
++      RunScript(contents, Script(kClickScript, {Quote(ref)}),
++                base::BindOnce(
++                    [](base::OnceCallback<void(McpToolResult)> done,
++                       base::Value result) {
++                      std::move(done).Run(
++                          result.is_string() && result.GetString() == "ok"
++                              ? Text("Clicked.")
++                              : Failure("That ref is gone. Take a new "
++                                        "snapshot."));
++                    },
++                    std::move(context.done)));
++      return;
++    }
+     Click(contents, point);
+     std::move(context.done).Run(Text("Clicked."));
+     return;
+diff --git a/chrome/browser/sora/kairi/kairi_agent.cc b/chrome/browser/sora/kairi/kairi_agent.cc
+--- a/chrome/browser/sora/kairi/kairi_agent.cc
++++ b/chrome/browser/sora/kairi/kairi_agent.cc
+@@ -225,7 +225,10 @@
+                      key + ".bearer_token_env_var=\"" +
+                          std::string(kMcpTokenEnvVar) + "\"",
+                      "-c", key + ".tool_timeout_sec=" +
+-                               base::NumberToString(kMcpToolTimeoutSeconds)});
++                               base::NumberToString(kMcpToolTimeoutSeconds),
++                     // codex exec can't ask, so it would decline every Sora
++                     // tool; Sora's own approval card gates sensitive actions.
++                     "-c", key + ".default_tools_approval_mode=\"approve\""});
+       }
+       if (!request.resume_session.empty()) {
+         args.insert(args.end(), {"resume", request.resume_session});

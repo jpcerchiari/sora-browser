@@ -1,0 +1,17 @@
+diff --git a/chrome/browser/ui/color/sora_color_mixer.cc b/chrome/browser/ui/color/sora_color_mixer.cc
+--- a/chrome/browser/ui/color/sora_color_mixer.cc
++++ b/chrome/browser/ui/color/sora_color_mixer.cc
+@@ -207,9 +207,11 @@
+   if (key.user_color && key.user_color != system_accent) {
+     return {SkColorSetA(*key.user_color, SK_AlphaOPAQUE)};
+   }
++  // With no color picked, follow the Windows accent color.
+   const ui::ColorTransform accent =
+-      key.user_color ? ui::ColorTransform(*key.user_color)
+-                     : ui::ColorTransform(ui::kColorSysPrimary);
++      key.user_color  ? ui::ColorTransform(*key.user_color)
++      : system_accent ? ui::ColorTransform(*system_accent)
++                      : ui::ColorTransform(ui::kColorSysPrimary);
+   return DeriveAccent(accent, AccentStep::kDominantFromSystemAccent, dark);
+ }
+ 

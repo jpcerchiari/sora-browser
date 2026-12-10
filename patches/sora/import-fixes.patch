@@ -1,0 +1,13 @@
+diff --git a/chrome/browser/importer/importer_list.cc b/chrome/browser/importer/importer_list.cc
+--- a/chrome/browser/importer/importer_list.cc
++++ b/chrome/browser/importer/importer_list.cc
+@@ -212,7 +212,8 @@
+     zen.profile = detail.name;
+     zen.importer_type = user_data_importer::TYPE_FIREFOX;
+     zen.source_path = detail.path;
+-    zen.app_path = app_dir.DirName();
++    // LastPlatformDir is already the install dir, where nss3.dll lives.
++    zen.app_path = app_dir;
+     zen.services_supported =
+         user_data_importer::HISTORY | user_data_importer::FAVORITES |
+         user_data_importer::AUTOFILL_FORM_DATA | user_data_importer::PASSWORDS;
