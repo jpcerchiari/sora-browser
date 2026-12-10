@@ -1,17 +1,17 @@
-diff --git a/chrome/browser/ui/color/sora_color_mixer.cc b/chrome/browser/ui/color/sora_color_mixer.cc
---- a/chrome/browser/ui/color/sora_color_mixer.cc
-+++ b/chrome/browser/ui/color/sora_color_mixer.cc
-@@ -207,9 +207,11 @@
-   if (key.user_color && key.user_color != system_accent) {
-     return {SkColorSetA(*key.user_color, SK_AlphaOPAQUE)};
-   }
-+  // With no color picked, follow the Windows accent color.
-   const ui::ColorTransform accent =
--      key.user_color ? ui::ColorTransform(*key.user_color)
--                     : ui::ColorTransform(ui::kColorSysPrimary);
-+      key.user_color  ? ui::ColorTransform(*key.user_color)
-+      : system_accent ? ui::ColorTransform(*system_accent)
-+                      : ui::ColorTransform(ui::kColorSysPrimary);
-   return DeriveAccent(accent, AccentStep::kDominantFromSystemAccent, dark);
- }
+diff --git a/chrome/browser/ui/views/frame/browser_widget.cc b/chrome/browser/ui/views/frame/browser_widget.cc
+--- a/chrome/browser/ui/views/frame/browser_widget.cc
++++ b/chrome/browser/ui/views/frame/browser_widget.cc
+@@ -504,6 +504,13 @@
  
+ ui::ColorProviderKey BrowserWidget::GetColorProviderKey() const {
+   auto key = Widget::GetColorProviderKey();
++  // Widget applies the workspace color override; an unthemed (grey)
++  // workspace keeps the system accent instead.
++  if (user_color_override().has_value() &&
++      !HasSoraWorkspaceTheme(*this, browser_view_->browser())) {
++    key.user_color =
++        GetNativeTheme()->GetColorProviderKey(GetCustomTheme()).user_color;
++  }
+ 
+   Profile* profile = browser_view_->browser()->GetProfile();
+   const auto* theme_service = ThemeServiceFactory::GetForProfile(profile);
