@@ -119,13 +119,14 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
  constexpr char kSelectScript[] = R"JS(((ref, value) => {
    const kairi = globalThis.__soraKairi;
    const el = kairi && kairi.refs.get(ref);
-@@ -771,6 +779,22 @@
+@@ -771,6 +779,23 @@
    const std::string ref = *context.arguments.FindString("ref");
  
    if (context.tool == "click") {
-+    // A hidden tab (kAIri's background tabs) drops forwarded mouse input, so
-+    // click through the DOM there.
-+    if (contents->GetVisibility() != content::Visibility::VISIBLE) {
++    // kAIri's own tabs have no window and hidden tabs drop forwarded mouse
++    // input, so click through the DOM there.
++    if (!tabs::TabInterface::MaybeGetFromContents(contents) ||
++        contents->GetVisibility() != content::Visibility::VISIBLE) {
 +      RunScript(contents, Script(kClickScript, {Quote(ref)}),
 +                base::BindOnce(
 +                    [](base::OnceCallback<void(McpToolResult)> done,
