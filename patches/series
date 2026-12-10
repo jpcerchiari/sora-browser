@@ -97,3 +97,4 @@ sora/settings-backup.patch
 sora/kairi-fixes.patch
 sora/updater-fixes.patch
 sora/theme-fixes.patch
+sora/import-fixes.patch

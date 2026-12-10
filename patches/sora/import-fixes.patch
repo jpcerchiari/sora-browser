@@ -1,0 +1,57 @@
+diff --git a/chrome/browser/ui/webui/settings/import_data_handler.cc b/chrome/browser/ui/webui/settings/import_data_handler.cc
+--- a/chrome/browser/ui/webui/settings/import_data_handler.cc
++++ b/chrome/browser/ui/webui/settings/import_data_handler.cc
+@@ -30,6 +30,8 @@
+ #include "chrome/browser/ui/select_file_policy/chrome_select_file_policy.h"
+ #include "chrome/browser/ui/webui/settings/sora_zen_spaces_importer.h"
+ #include "chrome/common/pref_names.h"
++#include "components/password_manager/core/common/password_manager_pref_names.h"
++#include "components/prefs/pref_service.h"
+ #include "content/public/browser/browser_thread.h"
+ #include "content/public/browser/web_ui.h"
+ #include "ui/shell_dialogs/selected_file_info.h"
+@@ -153,7 +155,8 @@
+   if (*type_dict.FindBool(prefs::kImportDialogHistory)) {
+     selected_items |= user_data_importer::HISTORY;
+   }
+-  if (*type_dict.FindBool(prefs::kImportDialogSavedPasswords)) {
++  if (*type_dict.FindBool(prefs::kImportDialogSavedPasswords) &&
++      PasswordsEnabled()) {
+     selected_items |= user_data_importer::PASSWORDS;
+   }
+   if (*type_dict.FindBool(prefs::kImportDialogSearchEngine)) {
+@@ -215,6 +218,13 @@
+       browser->GetWindow()->GetNativeWindow(), nullptr);
+ }
+ 
++// The profile writer drops imported passwords while the password manager is
++// off, so don't offer them.
++bool ImportDataHandler::PasswordsEnabled() {
++  return Profile::FromWebUI(web_ui())->GetPrefs()->GetBoolean(
++      password_manager::prefs::kCredentialsEnableService);
++}
++
+ void ImportDataHandler::SendBrowserProfileData(const std::string& callback_id) {
+   DCHECK_CURRENTLY_ON(BrowserThread::UI);
+   importer_list_loaded_ = true;
+@@ -234,7 +244,8 @@
+     browser_profile.Set(
+         "favorites", (browser_services & user_data_importer::FAVORITES) != 0);
+     browser_profile.Set(
+-        "passwords", (browser_services & user_data_importer::PASSWORDS) != 0);
++        "passwords", (browser_services & user_data_importer::PASSWORDS) != 0 &&
++                         PasswordsEnabled());
+     browser_profile.Set(
+         "search", (browser_services & user_data_importer::SEARCH_ENGINES) != 0);
+     browser_profile.Set(
+diff --git a/chrome/browser/ui/webui/settings/import_data_handler.h b/chrome/browser/ui/webui/settings/import_data_handler.h
+--- a/chrome/browser/ui/webui/settings/import_data_handler.h
++++ b/chrome/browser/ui/webui/settings/import_data_handler.h
+@@ -54,6 +54,7 @@
+   void HandleImportFromBookmarksFile(const base::ListValue& args);
+ 
+   void SendBrowserProfileData(const std::string& callback_id);
++  bool PasswordsEnabled();
+ 
+   // importer::ImporterProgressObserver:
+   void ImportStarted() override;
