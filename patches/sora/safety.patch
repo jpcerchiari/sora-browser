@@ -578,7 +578,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
 +        !!el.closest('[role=search], search') ||
 +        [el.name, el.id, el.getAttribute('placeholder'),
 +         el.getAttribute('aria-label')].some(
-+            (t) => /search|busca|pesquis|procur|^q$/i.test(t || '')),
++            (t) => /search|busca|pesquis|procur|^q(?!.)/i.test(t || '')),
    });
  })($1))JS";
  
