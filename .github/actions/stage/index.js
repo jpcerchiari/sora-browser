@@ -30,7 +30,7 @@ async function run() {
         await io.rmRF('C:\\ungoogled-chromium-windows\\build\\artifacts.zip');
     }
 
-    const args = ['build.py', '--ci', '-j', '2']
+    const args = ['build.py', '--ci', '-j', '4']
     if (x86)
         args.push('--x86')
     if (arm)
@@ -45,7 +45,9 @@ async function run() {
     });
     if (retCode === 0) {
         core.setOutput('finished', true);
-        const globber = await glob.create('C:\\ungoogled-chromium-windows\\build\\sora-browser*',
+        const globber = await glob.create('C:\\ungoogled-chromium-windows\\build\\sora-browser*\n' +
+            // The tests drive the browser with it.
+            'C:\\ungoogled-chromium-windows\\build\\src\\out\\Default\\chromedriver.exe',
             {matchDirectories: false});
         let packageList = await globber.glob();
         const finalArtifactName = x86 ? 'chromium-x86' : (arm ? 'chromium-arm' : 'chromium');

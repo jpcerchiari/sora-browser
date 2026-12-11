@@ -1,9 +1,7 @@
+# Builds and tests any branch, and publishes nothing: release.yml does that.
 name: build-arm
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - '*'
 
 permissions:
   contents: read

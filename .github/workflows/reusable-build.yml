@@ -6,6 +6,11 @@ on:
         type: string
         required: false
         default: '3.12'
+      # The commit to build. Empty: the one the workflow runs on.
+      ref:
+        type: string
+        required: false
+        default: ''
       x86:
         type: boolean
         required: false
@@ -22,6 +27,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
+          ref: ${{ inputs.ref }}
       - name: Prepare
         uses: ./.github/actions/prepare
         with:
@@ -43,6 +49,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
+          ref: ${{ inputs.ref }}
       - name: Prepare
         uses: ./.github/actions/prepare
         with:
@@ -64,6 +71,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
+          ref: ${{ inputs.ref }}
       - name: Prepare
         uses: ./.github/actions/prepare
         with:
@@ -85,6 +93,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
+          ref: ${{ inputs.ref }}
       - name: Prepare
         uses: ./.github/actions/prepare
         with:
@@ -106,6 +115,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
+          ref: ${{ inputs.ref }}
       - name: Prepare
         uses: ./.github/actions/prepare
         with:
@@ -127,6 +137,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
+          ref: ${{ inputs.ref }}
       - name: Prepare
         uses: ./.github/actions/prepare
         with:
@@ -148,6 +159,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
+          ref: ${{ inputs.ref }}
       - name: Prepare
         uses: ./.github/actions/prepare
         with:
@@ -169,6 +181,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
+          ref: ${{ inputs.ref }}
       - name: Prepare
         uses: ./.github/actions/prepare
         with:
@@ -190,6 +203,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
+          ref: ${{ inputs.ref }}
       - name: Prepare
         uses: ./.github/actions/prepare
         with:
@@ -211,6 +225,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
+          ref: ${{ inputs.ref }}
       - name: Prepare
         uses: ./.github/actions/prepare
         with:
@@ -232,6 +247,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
+          ref: ${{ inputs.ref }}
       - name: Prepare
         uses: ./.github/actions/prepare
         with:
@@ -253,6 +269,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
+          ref: ${{ inputs.ref }}
       - name: Prepare
         uses: ./.github/actions/prepare
         with:
@@ -274,6 +291,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
+          ref: ${{ inputs.ref }}
       - name: Prepare
         uses: ./.github/actions/prepare
         with:
@@ -295,6 +313,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
+          ref: ${{ inputs.ref }}
       - name: Prepare
         uses: ./.github/actions/prepare
         with:
@@ -316,6 +335,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
+          ref: ${{ inputs.ref }}
       - name: Prepare
         uses: ./.github/actions/prepare
         with:
@@ -337,6 +357,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
+          ref: ${{ inputs.ref }}
       - name: Prepare
         uses: ./.github/actions/prepare
         with:
@@ -361,3 +382,36 @@ jobs:
             echo "Build did not finish after 16 stages."
             exit 1
           fi
+
+  # Nobody looks at a build before people get it, so it has to prove itself here,
+  # on a clean Windows: it installs over the latest release and is opened and used.
+  test:
+    needs: complete
+    runs-on: ${{ inputs.arm && 'windows-11-arm' || 'windows-2022' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ inputs.python-version }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.x86 && 'chromium-x86' || inputs.arm && 'chromium-arm' || 'chromium' }}
+          path: new
+      - name: Install, update and use it
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CPU: ${{ inputs.x86 && 'x86' || inputs.arm && 'arm64' || 'x64' }}
+          PYTHONUTF8: 1
+        run: |
+          set -euo pipefail
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern "*_installer_$CPU.exe" --dir old || mkdir -p old
+          previous="$(find old -name '*.exe')"
+          python sora/tools/smoke_test.py \
+            --driver "$(find new -name chromedriver.exe)" \
+            --installer "$(find new -name "*_installer_$CPU.exe")" \
+            ${previous:+--previous "$previous"}

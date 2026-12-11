@@ -1,0 +1,203 @@
+# Keeps Sora on the newest Chromium without anyone's help. Every day it looks for a
+# new ungoogled-chromium-windows, brings it in, builds, tests and publishes it;
+# installed copies then update by themselves. It opens an issue when it can't.
+# Pushing a tag publishes that commit the same way. See sora/RELEASING.md.
+name: release
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  push:
+    tags:
+      - '[0-9]*'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish it if it passes. Without this, it only builds and tests.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: ${{ github.repository == 'jpcerchiari/sora-browser' }}
+    runs-on: ubuntu-latest
+    # Two runs must not bring in the same version.
+    concurrency: release-prepare
+    permissions:
+      contents: write
+    outputs:
+      ref: ${{ steps.prepare.outputs.ref }}
+      tag: ${{ steps.prepare.outputs.tag }}
+      publish: ${{ steps.prepare.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          submodules: true
+      - name: Bring in the new Chromium
+        id: prepare
+        env:
+          PYTHONUTF8: 1
+          HAS_KEY: ${{ secrets.SORA_UPDATE_KEY != '' }}
+          PUBLISH: ${{ github.event_name != 'workflow_dispatch' || inputs.publish }}
+        run: |
+          set -euo pipefail
+          echo "publish=$PUBLISH" >> "$GITHUB_OUTPUT"
+          if [ "$PUBLISH" = true ] && [ "$HAS_KEY" != true ]; then
+            # Said now, not after a day of building.
+            echo "::error::The SORA_UPDATE_KEY secret is missing: see sora/RELEASING.md"
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            revision="$(cat ungoogled-chromium/chromium_version.txt)-$(cat ungoogled-chromium/revision.txt).$(cat revision.txt)"
+            if [ "$GITHUB_REF_NAME" != "$revision" ]; then
+              echo "::error::The tag should be $revision"
+              exit 1
+            fi
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+            echo "ref=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 sora/tools/update_upstream.py 2>&1 | tee update.log
+          tag="$(sed -n 's/^tag=//p' update.log)"
+          if [ -z "$tag" ]; then
+            exit 0
+          fi
+          if [ "$PUBLISH" = true ]; then
+            # The branch stays if the build fails, so the next days don't repeat it:
+            # delete the branch to try again.
+            branch="auto/$tag"
+            if git ls-remote --exit-code origin "refs/heads/$branch" > /dev/null; then
+              echo "$branch was already tried"
+              exit 0
+            fi
+          else
+            branch="try/$tag"
+          fi
+          git push --force origin "HEAD:refs/heads/$branch"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "ref=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Keep what went wrong
+        if: ${{ failure() }}
+        run: |
+          {
+            echo '```'
+            grep -vE '^ok ' update.log | tail -c 20000
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY" || true
+
+  x64:
+    needs: prepare
+    if: ${{ needs.prepare.outputs.ref != '' }}
+    uses: ./.github/workflows/reusable-build.yml
+    with:
+      ref: ${{ needs.prepare.outputs.ref }}
+  publish-x64:
+    needs: [prepare, x64]
+    if: ${{ needs.prepare.outputs.publish == 'true' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      artifact: chromium
+      ref: ${{ needs.prepare.outputs.ref }}
+      tag: ${{ needs.prepare.outputs.tag }}
+    secrets:
+      SORA_UPDATE_KEY: ${{ secrets.SORA_UPDATE_KEY }}
+
+  x86:
+    needs: prepare
+    if: ${{ needs.prepare.outputs.ref != '' }}
+    uses: ./.github/workflows/reusable-build.yml
+    with:
+      x86: true
+      ref: ${{ needs.prepare.outputs.ref }}
+  publish-x86:
+    needs: [prepare, x86]
+    if: ${{ needs.prepare.outputs.publish == 'true' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      artifact: chromium-x86
+      ref: ${{ needs.prepare.outputs.ref }}
+      tag: ${{ needs.prepare.outputs.tag }}
+    secrets:
+      SORA_UPDATE_KEY: ${{ secrets.SORA_UPDATE_KEY }}
+
+  arm:
+    needs: prepare
+    if: ${{ needs.prepare.outputs.ref != '' }}
+    uses: ./.github/workflows/reusable-build.yml
+    with:
+      arm: true
+      ref: ${{ needs.prepare.outputs.ref }}
+  publish-arm:
+    needs: [prepare, arm]
+    if: ${{ needs.prepare.outputs.publish == 'true' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      artifact: chromium-arm
+      ref: ${{ needs.prepare.outputs.ref }}
+      tag: ${{ needs.prepare.outputs.tag }}
+    secrets:
+      SORA_UPDATE_KEY: ${{ secrets.SORA_UPDATE_KEY }}
+
+  # What people have is what main has.
+  main:
+    needs: [prepare, publish-x64]
+    if: ${{ github.ref_type != 'tag' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: main
+      - name: Merge the update
+        env:
+          REF: ${{ needs.prepare.outputs.ref }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git merge --no-edit "$REF"
+          git push origin HEAD:main
+          git push origin --delete "refs/heads/auto/$TAG"
+
+  report:
+    needs: [prepare, x64, publish-x64, x86, publish-x86, arm, publish-arm, main]
+    if: ${{ failure() && github.repository == 'jpcerchiari/sora-browser' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULTS: ${{ toJSON(needs) }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          set -euo pipefail
+          theirs="$(git ls-remote --tags --refs https://github.com/ungoogled-software/ungoogled-chromium-windows.git \
+            | sed 's|.*refs/tags/||' | grep -E '^[0-9.]+-[0-9.]+$' | sort -V | tail -1)"
+          title="Automatic update failed: ${TAG:-$theirs}"
+          failed="$(jq -r '[to_entries[] | select(.value.result == "failure") | .key] | join(", ")' <<< "$RESULTS")"
+          # Once per version, or it would come back every day.
+          if [ -n "$(gh issue list --state all --search "\"$title\" in:title" --json number --jq '.[].number')" ]; then
+            exit 0
+          fi
+          gh issue create --title "$title" --assignee "$GITHUB_REPOSITORY_OWNER" --body "What failed: $failed. People stay without this version's security fixes until it's fixed.
+
+          - $RUN says why.
+          - sora/RELEASING.md says what to do."

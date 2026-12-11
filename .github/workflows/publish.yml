@@ -1,0 +1,60 @@
+# Signs a tested build and puts it in the release. Apart from the build, so only this
+# sees the key and can write to the repository.
+name: publish
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        type: string
+        required: true
+      ref:
+        type: string
+        required: true
+      tag:
+        type: string
+        required: true
+    secrets:
+      SORA_UPDATE_KEY:
+        required: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          ref: ${{ inputs.ref }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.artifact }}
+          path: new
+      # Installed copies only take updates signed with this key (sora/RELEASING.md).
+      - name: Sign the update
+        env:
+          SORA_UPDATE_KEY: ${{ secrets.SORA_UPDATE_KEY }}
+        run: |
+          if [ -z "$SORA_UPDATE_KEY" ]; then
+            echo "::error::The SORA_UPDATE_KEY secret is missing: see sora/RELEASING.md"
+            exit 1
+          fi
+          python3 sora/tools/sign_update.py sign --tag "$TAG" new/sora-browser_*_installer_*.exe
+      # Installed copies look in the latest release. It only becomes the latest with
+      # the x64 build: most people would be left without updates by the others alone.
+      - name: Publish
+        run: |
+          set -euo pipefail
+          chromium="$(cat ungoogled-chromium/chromium_version.txt)"
+          gh release view "$TAG" > /dev/null 2>&1 ||
+            gh release create "$TAG" --target "$(git rev-parse HEAD)" --title "$TAG" --latest=false \
+              --notes "Chromium $chromium, with its security fixes. Installed copies update by themselves." ||
+            gh release view "$TAG" > /dev/null  # Another build created it meanwhile.
+          gh release upload "$TAG" --clobber new/sora-browser_* new/update*.json
+          if [ -f new/update.json ]; then
+            gh release edit "$TAG" --latest
+          fi

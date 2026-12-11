@@ -1,34 +1,45 @@
 # Releasing Sora
 
 Sora has no Safe Browsing and runs web pages, so the rule that matters most is: **a Chromium
-security fix reaches users within days**. `check-upstream` opens an issue when
-ungoogled-chromium-windows has a newer Chromium than ours.
+security fix reaches users within days**. That runs by itself, on GitHub Actions.
 
-## Updating Chromium
+## What happens every day
 
-1. Merge the new ungoogled-chromium-windows tag (it brings the submodule, `downloads.ini` and the
-   Windows patches), then set `revision.txt` back to 1:
+`release` (`.github/workflows/release.yml`):
 
-   ```
-   git fetch https://github.com/ungoogled-software/ungoogled-chromium-windows.git refs/tags/<tag>:refs/upstream/new
-   git merge refs/upstream/new
-   ```
+1. **Looks** for an ungoogled-chromium-windows release with a newer Chromium and brings its changes
+   in (`sora/tools/update_upstream.py`). Ours in `.github`, `README.md` and `revision.txt` stay.
+2. **Checks** that every Sora patch still applies.
+3. **Builds** x64, x86 and ARM64.
+4. **Tests** each on a clean Windows (`sora/tools/smoke_test.py`): it installs over the latest
+   release, keeps the profile, opens the web and Sora's own pages, uBlock Origin blocks, it can look
+   for updates, and it uninstalls.
+5. **Publishes** what passed, signed. Installed copies then update by themselves.
+6. **Merges** the update into `main`, so whatever is in `main` ships with the next Chromium.
 
-2. `python sora/tools/check_patches.py` lists the Sora patches that no longer apply. Fix those.
-3. Build, then run `sora_unittests` and `sora_browsertests` (see `sora/README.md`).
-4. Go through [`docs/roteiro-de-testes.md`](../docs/roteiro-de-testes.md): installing, updating
-   from the previous release with a real profile, and everyday sites at least.
+When a step fails it opens an issue and publishes nothing for that build. The usual reason is a new
+**major** version of Chromium, which moves code that Sora's patches change. Versions inside the same
+major, which carry most of the security fixes, seldom do.
 
-## Publishing
+## Fixing a failed update
 
-1. On the same Chromium, raise `revision.txt`: the updater only installs a higher version, which
-   `sora/tools/sora_version.py` makes from it.
-2. Push a tag `<chromium>-<ungoogled revision>.<revision.txt>`, such as `159.0.8154.58-1.1`.
-3. `publish-release` waits for the three Windows builds, signs `update.json`, `update-x86.json` and
-   `update-arm64.json`, and publishes them with the installers. Every installed Sora looks for them
-   in the **latest** release, so never mark as latest a release without them.
-4. Check that https://github.com/jpcerchiari/sora-browser/releases/latest/download/update.json
-   opens, and that an installed older Sora updates.
+1. `python sora/tools/update_upstream.py` on a new branch stops with the update in the working tree
+   and lists the patches that no longer apply. Fix those, and commit.
+2. Run `build-x64` on the branch: it builds and tests, and publishes nothing. If the compiler
+   stopped it, that shows where.
+3. Merge into `main`, and push the tag `<chromium>-<ungoogled revision>.<revision.txt>`, such as
+   `159.0.8154.58-1.1`. `release` builds, tests and publishes that commit.
+
+`release` tries each version once. To repeat one that failed for another reason, delete its
+`auto/<tag>` branch and run the workflow again.
+
+## Releasing a change of Sora's
+
+On the same Chromium, raise `revision.txt` (the updater only installs a higher version, which
+`sora/tools/sora_version.py` makes from it), merge, and push the tag.
+
+Every installed Sora looks for `update.json` in the **latest** release: never mark as latest one
+without it. Linux and macOS are still built and published by hand.
 
 ### The update key
 
@@ -37,8 +48,8 @@ copies only trust this key, so without it they never update again, and whoever h
 update to everyone.
 
 The workflow reads it from the `SORA_UPDATE_KEY` Actions secret (Settings > Secrets and variables >
-Actions, with the file's content). To keep the key off GitHub, sign on your own machine instead and
-upload the manifests to the release:
+Actions, with the file's content). Without it nothing is published. To
+sign on your own machine instead, for a release made by hand:
 
 ```
 python sora/tools/sign_update.py sign sora-browser_<tag>_installer_x64.exe
@@ -54,6 +65,6 @@ from the update key, and needs an account in the maintainer's name:
 - **An OV certificate** from a certificate authority: paid, with the key on a token or in the cloud.
 - Azure Artifact Signing takes individuals only from the United States and Canada.
 
-Once there is one, sign in `publish-release` **before** "Sign the updates": signing changes the
+Once there is one, sign in `publish.yml` **before** "Sign the update": signing changes the
 file, and `update.json` carries its hash. Programs inside the installer (`chrome.exe`, `setup.exe`)
 must be signed during the build, before `mini_installer` packs them.

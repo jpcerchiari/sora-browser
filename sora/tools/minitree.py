@@ -76,7 +76,9 @@ def fetch(version, path):
                 data = base64.b64decode(resp.read())
             break
         except urllib.error.HTTPError as err:
-            if err.code != 429 or attempt == 4:
+            if err.code == 404:
+                return None
+            if err.code not in (429, 500, 502, 503) or attempt == 4:
                 sys.exit(f"{path}: {err.code} em {url}")
             time.sleep(10 * (attempt + 1))
     cached.parent.mkdir(parents=True, exist_ok=True)
@@ -103,9 +105,13 @@ def main():
     for path in args.files:
         if path in created:
             continue  # an earlier patch creates it; `git apply` below does that
+        data = fetch(version, path)
+        if data is None:
+            print(f"{path}: não existe no Chromium {version}", file=sys.stderr)
+            continue
         target = args.dest / path
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(fetch(version, path))
+        target.write_bytes(data)
 
     git(args.dest, "init", "-q")
     upto = (REPO / "patches" / args.upto).resolve() if args.upto else None
