@@ -1,7 +1,7 @@
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -11071,4 +11071,9 @@
+@@ -9764,4 +9764,9 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="3391031795074996627">Não foi possível baixar a atualização. Tente mais tarde.</translation>
  <translation id="353943766618714663">A atualização baixada não tem a assinatura do Sora, então foi apagada.</translation>
  <translation id="7376561199862781063">Não foi possível instalar a atualização. Baixe-a na página de versões do Sora.</translation>
@@ -11,6 +11,7 @@ diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/res
 +<translation id="2213310499638110123">Configurações importadas: <ph name="COUNT"/>.</translation>
 +<translation id="1133110219217604366">Não deu certo. Confira se é um arquivo de configurações do Sora e tente de novo.</translation>
  </translationbundle>
+\ No newline at end of file
 diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 --- a/chrome/app/sora_strings.grdp
 +++ b/chrome/app/sora_strings.grdp
@@ -43,7 +44,7 @@ diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
-@@ -250,6 +250,21 @@
+@@ -249,6 +249,21 @@ export function getHtml(this: SettingsAppearancePageElement) {
  
      <settings-sora-sites class="hr"></settings-sora-sites>
  
@@ -68,7 +69,7 @@ diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.h
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
-@@ -22,6 +22,7 @@
+@@ -22,6 +22,7 @@ import type {BrowserProxy as CustomizeColorSchemeModeBrowserProxy} from 'chrome:
  import {HelpBubbleMixinLit} from 'chrome://resources/cr_components/help_bubble/help_bubble_mixin_lit.js';
  import {I18nMixinLit} from 'chrome://resources/cr_elements/i18n_mixin_lit.js';
  import {assert, assertNotReached} from 'chrome://resources/js/assert.js';
@@ -76,7 +77,7 @@ diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.t
  import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
  import type {PropertyValues} from 'chrome://resources/lit/v3_0/lit.rollup.js';
  
-@@ -163,6 +164,7 @@
+@@ -163,6 +164,7 @@ export class SettingsAppearancePageElement extends
        selectedColorSchemeMode_: {type: Number},
        fontSizeOptions_: {type: Array},
        soraArchiveOptions_: {type: Array},
@@ -84,11 +85,10 @@ diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.t
        pageZoomLevels_: {type: Array},
        themeSublabel_: {type: String},
        themeUrl_: {type: String},
-@@ -283,6 +285,31 @@
-     {value: 24, name: loadTimeData.getString('soraArchiveDay')},
+@@ -292,6 +294,31 @@ export class SettingsAppearancePageElement extends
      {value: 168, name: loadTimeData.getString('soraArchiveWeek')},
    ];
-+
+ 
 +  protected accessor soraBackupStatus_: string = '';
 +
 +  protected async onSoraExportClick_() {
@@ -113,13 +113,14 @@ diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.t
 +        break;
 +    }
 +  }
- 
++
    protected accessor sidePanelAlignmentOptions_: DropdownMenuOptionList = [
      {value: 'false', name: loadTimeData.getString('uiFeatureAlignLeft')},
+     {value: 'true', name: loadTimeData.getString('uiFeatureAlignRight')},
 diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
 --- a/chrome/browser/sora/BUILD.gn
 +++ b/chrome/browser/sora/BUILD.gn
-@@ -44,9 +44,32 @@
+@@ -44,18 +44,42 @@ source_set("tab_archive") {
      "//components/keyed_service/core",
      "//components/pref_registry",
      "//components/prefs",
@@ -127,9 +128,9 @@ diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
      "//components/tabs:public",
      "//content/public/browser",
      "//url",
-+  ]
-+}
-+
+   ]
+ }
+ 
 +source_set("settings_backup") {
 +  sources = [
 +    "sora_settings_backup.cc",
@@ -149,10 +150,12 @@ diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
 +  deps = [
 +    "//base",
 +    "//third_party/boringssl",
-   ]
- }
- 
-@@ -56,6 +79,7 @@
++  ]
++}
++
+ source_set("updater") {
+   sources = [
+     "sora_updater.cc",
      "sora_updater.h",
    ]
    deps = [
@@ -160,7 +163,7 @@ diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
      "//base",
      "//chrome/app:generated_resources",
      "//chrome/browser:browser_process",
-@@ -66,7 +90,6 @@
+@@ -66,7 +90,6 @@ source_set("updater") {
      "//crypto",
      "//net",
      "//services/network/public/cpp",
@@ -168,7 +171,7 @@ diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
      "//ui/base",
      "//url",
    ]
-@@ -80,10 +103,15 @@
+@@ -80,10 +103,15 @@ test("sora_unittests") {
      "kairi/kairi_routines_unittest.cc",
      "kairi/kairi_mcp_unittest.cc",
      "sora_bangs_unittest.cc",
@@ -184,70 +187,6 @@ diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
      "//chrome/browser/sora/kairi:agent",
      "//chrome/browser/sora/kairi:mcp",
      "//components/omnibox/browser:sora_bangs",
-diff --git a/chrome/browser/ui/webui/settings/BUILD.gn b/chrome/browser/ui/webui/settings/BUILD.gn
---- a/chrome/browser/ui/webui/settings/BUILD.gn
-+++ b/chrome/browser/ui/webui/settings/BUILD.gn
-@@ -18,6 +18,7 @@
-     "custom_home_pages_table_model.h",
-     "device_tab_visibility_handler.h",
-     "dictation_handler.h",
-+    "sora_backup_handler.h",
-     "sora_shortcuts_handler.h",
-     "downloads_handler.h",
-     "font_handler.h",
-@@ -152,6 +153,7 @@
-     "custom_home_pages_table_model.cc",
-     "device_tab_visibility_handler.cc",
-     "dictation_handler.cc",
-+    "sora_backup_handler.cc",
-     "sora_shortcuts_handler.cc",
-     "downloads_handler.cc",
-     "font_handler.cc",
-@@ -388,7 +390,8 @@
- 
-+  deps += [ "//chrome/browser/sora:settings_backup" ]
-   if (is_win) {
-     sources += [ "settings_utils_win.cc" ]
-     deps += [ "//chrome/browser/win" ]
-   }
- 
-   if (is_linux) {
-diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
---- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
-+++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
-@@ -639,6 +639,13 @@
-       {"soraSitesDeleted", IDS_SORA_SETTINGS_SITES_DELETED},
-       {"soraSitesRestore", IDS_SORA_SETTINGS_SITES_RESTORE},
-       {"soraSitesReset", IDS_SORA_SETTINGS_SITES_RESET},
-+      {"soraBackupTitle", IDS_SORA_SETTINGS_BACKUP_TITLE},
-+      {"soraBackupDescription", IDS_SORA_SETTINGS_BACKUP_DESCRIPTION},
-+      {"soraBackupExport", IDS_SORA_SETTINGS_BACKUP_EXPORT},
-+      {"soraBackupImport", IDS_SORA_SETTINGS_BACKUP_IMPORT},
-+      {"soraBackupExported", IDS_SORA_SETTINGS_BACKUP_EXPORTED},
-+      {"soraBackupImported", IDS_SORA_SETTINGS_BACKUP_IMPORTED},
-+      {"soraBackupError", IDS_SORA_SETTINGS_BACKUP_ERROR},
-       {"soraArchiveTitle", IDS_SORA_SETTINGS_ARCHIVE_TITLE},
-       {"soraArchiveDescription", IDS_SORA_SETTINGS_ARCHIVE_DESCRIPTION},
-       {"soraArchiveNever", IDS_SORA_SETTINGS_ARCHIVE_NEVER},
-diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui/webui/settings/settings_ui.cc
---- a/chrome/browser/ui/webui/settings/settings_ui.cc
-+++ b/chrome/browser/ui/webui/settings/settings_ui.cc
-@@ -95,6 +95,7 @@
- #include "chrome/browser/ui/webui/settings/settings_telemetry_handler.h"
- #include "chrome/browser/ui/webui/settings/shared_settings_localized_strings_provider.h"
- #include "chrome/browser/ui/webui/settings/site_settings_handler.h"
-+#include "chrome/browser/ui/webui/settings/sora_backup_handler.h"
- #include "chrome/browser/ui/webui/settings/sora_shortcuts_handler.h"
- #include "chrome/browser/ui/webui/theme_source.h"
- #include "chrome/browser/universal_optout/universal_optout_service_factory.h"
-@@ -267,6 +268,7 @@
-   }
-   AddSettingsPageUIHandler(std::make_unique<DictationHandler>());
-   AddSettingsPageUIHandler(std::make_unique<SoraShortcutsHandler>());
-+  AddSettingsPageUIHandler(std::make_unique<SoraBackupHandler>());
-   AddSettingsPageUIHandler(std::make_unique<DownloadsHandler>(profile));
-   AddSettingsPageUIHandler(std::make_unique<ExtensionControlHandler>());
-   AddSettingsPageUIHandler(std::make_unique<FontHandler>(profile));
 diff --git a/chrome/browser/sora/sora_settings_backup.cc b/chrome/browser/sora/sora_settings_backup.cc
 new file mode 100644
 --- /dev/null
@@ -447,6 +386,69 @@ new file mode 100644
 +
 +}  // namespace
 +}  // namespace sora
+diff --git a/chrome/browser/ui/webui/settings/BUILD.gn b/chrome/browser/ui/webui/settings/BUILD.gn
+--- a/chrome/browser/ui/webui/settings/BUILD.gn
++++ b/chrome/browser/ui/webui/settings/BUILD.gn
+@@ -31,6 +31,7 @@ source_set("settings") {
+     "custom_home_pages_table_model.h",
+     "device_tab_visibility_handler.h",
+     "dictation_handler.h",
++    "sora_backup_handler.h",
+     "sora_shortcuts_handler.h",
+     "downloads_handler.h",
+     "font_handler.h",
+@@ -167,6 +168,7 @@ source_set("impl") {
+     "custom_home_pages_table_model.cc",
+     "device_tab_visibility_handler.cc",
+     "dictation_handler.cc",
++    "sora_backup_handler.cc",
+     "sora_shortcuts_handler.cc",
+     "downloads_handler.cc",
+     "font_handler.cc",
+@@ -403,6 +405,7 @@ source_set("impl") {
+     ]
+   }
+ 
++  deps += [ "//chrome/browser/sora:settings_backup" ]
+   if (is_win) {
+     sources += [ "settings_utils_win.cc" ]
+     deps += [ "//chrome/browser/win" ]
+diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -615,6 +615,13 @@ void AddAppearanceStrings(content::WebUIDataSource* html_source,
+       {"soraSitesDeleted", IDS_SORA_SETTINGS_SITES_DELETED},
+       {"soraSitesRestore", IDS_SORA_SETTINGS_SITES_RESTORE},
+       {"soraSitesReset", IDS_SORA_SETTINGS_SITES_RESET},
++      {"soraBackupTitle", IDS_SORA_SETTINGS_BACKUP_TITLE},
++      {"soraBackupDescription", IDS_SORA_SETTINGS_BACKUP_DESCRIPTION},
++      {"soraBackupExport", IDS_SORA_SETTINGS_BACKUP_EXPORT},
++      {"soraBackupImport", IDS_SORA_SETTINGS_BACKUP_IMPORT},
++      {"soraBackupExported", IDS_SORA_SETTINGS_BACKUP_EXPORTED},
++      {"soraBackupImported", IDS_SORA_SETTINGS_BACKUP_IMPORTED},
++      {"soraBackupError", IDS_SORA_SETTINGS_BACKUP_ERROR},
+       {"soraArchiveTitle", IDS_SORA_SETTINGS_ARCHIVE_TITLE},
+       {"soraArchiveDescription", IDS_SORA_SETTINGS_ARCHIVE_DESCRIPTION},
+       {"soraArchiveNever", IDS_SORA_SETTINGS_ARCHIVE_NEVER},
+diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui/webui/settings/settings_ui.cc
+--- a/chrome/browser/ui/webui/settings/settings_ui.cc
++++ b/chrome/browser/ui/webui/settings/settings_ui.cc
+@@ -99,6 +99,7 @@
+ #include "chrome/browser/ui/webui/settings/settings_telemetry_handler.h"
+ #include "chrome/browser/ui/webui/settings/shared_settings_localized_strings_provider.h"
+ #include "chrome/browser/ui/webui/settings/site_settings_handler.h"
++#include "chrome/browser/ui/webui/settings/sora_backup_handler.h"
+ #include "chrome/browser/ui/webui/settings/sora_shortcuts_handler.h"
+ #include "chrome/browser/ui/webui/theme_source.h"
+ #include "chrome/browser/universal_optout/universal_optout_service_factory.h"
+@@ -285,6 +286,7 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
+   }
+   AddSettingsPageUIHandler(std::make_unique<DictationHandler>());
+   AddSettingsPageUIHandler(std::make_unique<SoraShortcutsHandler>());
++  AddSettingsPageUIHandler(std::make_unique<SoraBackupHandler>());
+   AddSettingsPageUIHandler(std::make_unique<DownloadsHandler>(profile));
+   AddSettingsPageUIHandler(std::make_unique<ExtensionControlHandler>());
+   AddSettingsPageUIHandler(std::make_unique<FontHandler>(profile));
 diff --git a/chrome/browser/ui/webui/settings/sora_backup_handler.cc b/chrome/browser/ui/webui/settings/sora_backup_handler.cc
 new file mode 100644
 --- /dev/null

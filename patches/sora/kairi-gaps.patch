@@ -1,12 +1,13 @@
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -11042,4 +11042,5 @@
+@@ -9735,4 +9735,5 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="8147346218015664519">Procurar na Fischipedia</translation>
  <translation id="3669418511917230778">Fisch</translation>
  <translation id="2679206576783873383">Mostrar Procurar na Fischipedia no texto selecionado</translation>
 +<translation id="4897918562459357910">Site, como exemplo.com</translation>
  </translationbundle>
+\ No newline at end of file
 diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 --- a/chrome/app/sora_strings.grdp
 +++ b/chrome/app/sora_strings.grdp
@@ -24,7 +25,7 @@ diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resources/sora_kairi/app.css
 --- a/chrome/browser/resources/sora_kairi/app.css
 +++ b/chrome/browser/resources/sora_kairi/app.css
-@@ -857,6 +857,13 @@
+@@ -857,6 +857,13 @@ pre code {
    margin-top: 10px;
  }
  
@@ -41,7 +42,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
 diff --git a/chrome/browser/resources/sora_kairi/app.html.ts b/chrome/browser/resources/sora_kairi/app.html.ts
 --- a/chrome/browser/resources/sora_kairi/app.html.ts
 +++ b/chrome/browser/resources/sora_kairi/app.html.ts
-@@ -185,6 +185,19 @@
+@@ -185,6 +185,19 @@ ${this.mode_ === 'settings' ? html`
              </option>
            </select>
          </div>`)}
@@ -64,7 +65,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.html.ts b/chrome/browser/re
 diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resources/sora_kairi/app.ts
 --- a/chrome/browser/resources/sora_kairi/app.ts
 +++ b/chrome/browser/resources/sora_kairi/app.ts
-@@ -691,6 +691,29 @@
+@@ -691,6 +691,29 @@ export class KairiAppElement extends KairiAppElementBase {
      this.state_ = {...this.state_!, siteModes};
    }
  
@@ -97,7 +98,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
 diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/browser/resources/sora_kairi/browser_proxy.ts
 --- a/chrome/browser/resources/sora_kairi/browser_proxy.ts
 +++ b/chrome/browser/resources/sora_kairi/browser_proxy.ts
-@@ -141,6 +141,10 @@
+@@ -141,6 +141,10 @@ export class KairiBrowserProxy {
      chrome.send('kairiSetSiteMode', [site, mode]);
    }
  
@@ -111,7 +112,7 @@ diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/brows
 diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/kairi/kairi_tab_tools.cc
 --- a/chrome/browser/sora/kairi/kairi_tab_tools.cc
 +++ b/chrome/browser/sora/kairi/kairi_tab_tools.cc
-@@ -61,7 +61,8 @@
+@@ -61,7 +61,8 @@ constexpr char kSnapshotScript[] = R"JS((() => {
    };
    const clean = (text) => (text || '').replace(/\s+/g, ' ').trim();
    const visible = (el) => el.getClientRects().length > 0 &&
@@ -121,7 +122,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
    const ownValue = (el) =>
        ['password', 'checkbox', 'radio'].includes(el.type) ? '' : el.value;
    const label = (el) => clean(el.getAttribute('aria-label') ||
-@@ -106,7 +107,7 @@
+@@ -106,7 +107,7 @@ constexpr char kSnapshotScript[] = R"JS((() => {
      if (tag === 'a') {
        try {
          const url = new URL(el.href);
@@ -130,7 +131,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
              url.pathname + url.search : url.href).slice(0, 100);
        } catch (e) {}
      }
-@@ -114,12 +115,30 @@
+@@ -114,14 +115,32 @@ constexpr char kSnapshotScript[] = R"JS((() => {
    };
    push('# ' + document.title);
    push(location.href);
@@ -144,8 +145,8 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
    for (let el = walker.currentNode; el; el = walker.nextNode()) {
      const tag = el.tagName;
      if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'svg'].includes(tag)) {
-+      continue;
-+    }
+       continue;
+     }
 +    if (tag === 'IFRAME' || tag === 'FRAME') {
 +      if (!visible(el)) continue;
 +      let inner = null;
@@ -160,10 +161,12 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
 +        push('[frame from ' + (from || 'elsewhere') +
 +            ': kAIri cannot reach inside it]');
 +      }
-       continue;
-     }
++      continue;
++    }
      if (interactive(el)) {
-@@ -136,6 +155,8 @@
+       if (!visible(el)) continue;
+       const ref = 'e' + kairi.next++;
+@@ -136,6 +155,8 @@ constexpr char kSnapshotScript[] = R"JS((() => {
        push(/^H[1-6]$/.test(tag) ? '#'.repeat(+tag[1]) + ' ' + text : text);
      }
    }
@@ -172,7 +175,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
    if (size >= MAX) lines.push('[... the page goes on; scroll and snapshot]');
    return lines.join('\n');
  })())JS";
-@@ -146,12 +167,23 @@
+@@ -146,12 +167,23 @@ constexpr char kElementScript[] = R"JS(((ref) => {
    if (!el || !el.isConnected) return JSON.stringify({found: false});
    el.scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'});
    const rect = el.getBoundingClientRect();
@@ -198,7 +201,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
      dpr: devicePixelRatio,
      tag: el.tagName.toLowerCase(),
      type: (el.getAttribute('type') || '').toLowerCase(),
-@@ -168,20 +200,21 @@
+@@ -168,20 +200,21 @@ constexpr char kTypeScript[] = R"JS(((ref, text, clear) => {
    const el = kairi && kairi.refs.get(ref);
    if (!el || !el.isConnected) return 'missing';
    if (el.type === 'password') return 'password';
@@ -235,12 +238,10 @@ diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/b
  #include "url/gurl.h"
  
  namespace {
-@@ -78,6 +79,24 @@
-   return contents && contents->GetLastCommittedURL().SchemeIsHTTPOrHTTPS() &&
-          !contents->WasDiscarded() &&
+@@ -80,6 +81,24 @@ bool IsReadable(content::WebContents* contents) {
           contents->GetPrimaryMainFrame()->IsRenderFrameLive();
-+}
-+
+ }
+ 
 +std::string SiteFromInput(std::string_view input) {
 +  std::string text(base::TrimWhitespaceASCII(input, base::TRIM_ALL));
 +  if (text.find("://") == std::string::npos) {
@@ -257,10 +258,12 @@ diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/b
 +    host.erase(0, 4);
 +  }
 +  return host;
- }
- 
++}
++
  base::DictValue DescribeTab(content::WebContents* contents) {
-@@ -118,6 +137,7 @@
+   base::DictValue tab;
+   tab.Set("title", contents->GetTitle());
+@@ -118,6 +137,7 @@ void SoraKairiHandler::RegisterMessages() {
    add("kairiOpenSettings", &SoraKairiHandler::HandleOpenSettings);
    add("kairiAnswer", &SoraKairiHandler::HandleAnswer);
    add("kairiSetSiteMode", &SoraKairiHandler::HandleSetSiteMode);
@@ -268,7 +271,7 @@ diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/b
    add("kairiRunCommand", &SoraKairiHandler::HandleRunCommand);
    add("kairiReplaceSelection", &SoraKairiHandler::HandleReplaceSelection);
    add("kairiSetCommands", &SoraKairiHandler::HandleSetCommands);
-@@ -169,7 +189,10 @@
+@@ -169,7 +189,10 @@ void SoraKairiHandler::HandleGetState(const base::ListValue& args) {
    }
    content::WebContents* const page = GetPage();
    if (IsReadable(page) && !GetSelection(page).empty()) {
@@ -280,7 +283,7 @@ diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/b
          base::UTF8ToUTF16(std::string_view(kEditableScript)),
          base::BindOnce(
              [](base::WeakPtr<SoraKairiHandler> handler, base::Value id,
-@@ -546,6 +569,22 @@
+@@ -546,6 +569,22 @@ void SoraKairiHandler::HandleSetSiteMode(const base::ListValue& args) {
                          kairi::SiteModeFromId(args[1].GetString()));
  }
  
@@ -306,7 +309,7 @@ diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/b
 diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
 --- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
 +++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
-@@ -56,6 +56,7 @@
+@@ -56,6 +56,7 @@ class SoraKairiHandler : public content::WebUIMessageHandler,
    void HandleOpenSettings(const base::ListValue& args);
    void HandleAnswer(const base::ListValue& args);
    void HandleSetSiteMode(const base::ListValue& args);
@@ -317,7 +320,7 @@ diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h b/chrome/br
 diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
 --- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
 +++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
-@@ -78,6 +78,8 @@
+@@ -78,6 +78,8 @@ SoraKairiUI::SoraKairiUI(content::WebUI* web_ui)
        {"modeAsk", IDS_SORA_KAIRI_MODE_ASK},
        {"modeAuto", IDS_SORA_KAIRI_MODE_AUTO},
        {"modeBlock", IDS_SORA_KAIRI_MODE_BLOCK},

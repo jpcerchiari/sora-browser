@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 --- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 +++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
-@@ -495,8 +495,13 @@
+@@ -512,8 +512,13 @@ BrowserViewTabbedLayoutImpl::CalculateHorizontalLayout(
        //
        // Subtract everything that must go to the right of the vertical tabstrip
        // from the available width.
@@ -16,7 +16,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
            base::ClampCeil(
                params.trailing_exclusion.ContentWithPadding().width());
        preferred_vertical_tab_strip_width =
-@@ -890,6 +895,12 @@
+@@ -903,6 +908,12 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
    bool clip_content_for_animation = false;
    gfx::Rect unclipped_contents_region = params.visual_client_area;
  
@@ -29,7 +29,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
    // Lay out vertical tab strip if visible.
    int collapsed_vertical_tab_strip_adjustment = 0;
    const VerticalTabStripAnimation& vertical_tab_strip_animation =
-@@ -930,13 +941,30 @@
+@@ -943,13 +954,30 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
          last_vertical_tab_strip_width_ = vertical_tab_strip_width;
        }
  
@@ -67,7 +67,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
  
        if (layout_data_->window_state == WindowState::kFullscreenWithToolbar &&
            layout_data_->separator_info.adjust_for_missing_separator) {
-@@ -1046,7 +1074,7 @@
+@@ -1056,7 +1084,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
  
    // When the tabstrip isn't at the top or in constrained widths, the top
    // container is laid out before all side panels.
@@ -76,7 +76,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
        IsParentedTo(views().top_container, views().browser_view)) {
      auto& top_container_layout =
          layout.AddChild(views().top_container, gfx::Rect());
-@@ -1158,7 +1186,12 @@
+@@ -1168,7 +1196,12 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
    gfx::Insets shadow_overlay_insets;
    if (layout_data_->separator_info.sora_floating_contents) {
      const int margin = MultiContentsView::kSplitViewContentInset;
@@ -107,7 +107,7 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui
  #include "base/containers/fixed_flat_map.h"
  #include "base/feature_list.h"
  #include "base/functional/bind.h"
-@@ -189,6 +192,12 @@
+@@ -189,6 +192,12 @@ DEFINE_UI_CLASS_PROPERTY_KEY(ActionItemEngagedIndicatorStyle,
  
  namespace {
  
@@ -120,7 +120,7 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui
  // Gets the display mode for a given browser.
  ToolbarView::DisplayMode GetDisplayMode(BrowserWindowInterface* browser) {
    // Checked in this order because even tabbed PWAs use the CUSTOM_TAB
-@@ -693,12 +702,20 @@
+@@ -680,6 +689,13 @@ void ToolbarView::Init() {
                                  base::Unretained(this)));
      should_display_vertical_tabs_ =
          vertical_tab_strip_state_controller->ShouldDisplayVerticalTabs();
@@ -132,8 +132,9 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui
 +                },
 +                base::Unretained(this)));
    }
-   if (glic::GlicEnabling::IsProfileEligible(browser_view_->GetProfile())) {
-     UpdateGlicButtonVisibility();
+   // The toolbar is only part of the window caption while the vertical tab strip
+   // is shown, so the WebUI toolbar only needs its draggable regions then.
+@@ -691,6 +707,7 @@ void ToolbarView::Init() {
    }
  
    InitLayout();
@@ -141,25 +142,25 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui
  
    for (auto* button : std::array<views::Button*, 5>{back_, forward_, reload_,
                                                      home_, avatar_}) {
-@@ -739,6 +756,7 @@
-   should_display_vertical_tabs_ = controller->ShouldDisplayVerticalTabs();
+@@ -735,6 +752,7 @@ void ToolbarView::OnVerticalTabStripModeChanged(
+   }
    UpdateGlicButtonVisibility();
    UpdateGlicActorVisibility();
 +  UpdateSoraSidebarMode();
    // Invalidate the layout cache so responsive buttons (forward, home, split,
    // etc) re-evaluate their visibility against the final toolbar width, clearing
    // out any zeroed out state from intermediate layout passes.
-@@ -1429,6 +1447,9 @@
-                                         GetBackForwardButtonSize().height()) +
+@@ -1447,6 +1465,9 @@ gfx::Size ToolbarView::CalculatePreferredSize(
                                 layout_manager_->interior_margin().height();
          size.SetToMin({size.width(), max_height});
-+      }
+       }
 +      if (sora_sidebar_mode_) {
 +        size.set_height(kSoraButtonRowHeight + kSoraLocationRowHeight);
-       }
++      }
    }
    size.set_height(size.height() * size_animation_.GetCurrentValue());
-@@ -1468,6 +1489,9 @@
+   return size;
+@@ -1485,6 +1506,9 @@ gfx::Size ToolbarView::GetMinimumSize() const {
          size.Enlarge(
              default_margin + overflow_button_->GetMinimumSize().width(), 0);
        }
@@ -169,11 +170,10 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui
    }
    size.set_height(size.height() * size_animation_.GetCurrentValue());
    return size;
-@@ -1512,7 +1536,92 @@
+@@ -1529,8 +1553,93 @@ void ToolbarView::Layout(PassKey) {
    // Call super implementation to ensure layout manager and child layouts
    // happen.
    LayoutSuperclass<AccessiblePaneView>(this);
--}
 +
 +  if (sora_sidebar_mode_) {
 +    LayoutSoraSidebarRows();
@@ -258,11 +258,12 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui
 +    }
 +    x += place(view, x) + kSoraButtonGap;
 +  }
-+}
-+
+ }
  
++
  void ToolbarView::OnThemeChanged() {
    views::AccessiblePaneView::OnThemeChanged();
+   if (!initialized_) {
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/views/toolbar/toolbar_view.h
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.h
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.h
@@ -274,7 +275,7 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/
  #include "ui/views/accessible_pane_view.h"
  #include "ui/views/animation/animation_delegate_views.h"
  #include "ui/views/controls/button/menu_button.h"
-@@ -371,6 +372,9 @@
+@@ -354,6 +355,9 @@ class ToolbarView : public views::AccessiblePaneView,
    void OnVerticalTabStripModeChanged(
        tabs::VerticalTabStripStateController* controller);
  
@@ -284,7 +285,7 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/
    void SetForwardButtonVisibility(bool visible);
  
    gfx::Size GetBackForwardButtonSize(bool minimum_size = false) const;
-@@ -497,6 +501,10 @@
+@@ -479,6 +483,10 @@ class ToolbarView : public views::AccessiblePaneView,
    // Subscription for when tab strip mode changes
    base::CallbackListSubscription vertical_tab_subscription_;
  
@@ -292,6 +293,6 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/
 +  bool sora_sidebar_mode_ = false;
 +  std::optional<views::FlexSpecification> sora_saved_location_bar_flex_;
 +
-   // Subscription for when contextual tasks button position should update.
-   base::CallbackListSubscription
-       contextual_tasks_button_position_subscription_;
+   bool should_display_vertical_tabs_ = false;
+   bool should_show_glic_button_ = false;
+   bool should_show_glic_actor_ = false;

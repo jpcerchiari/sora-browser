@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/ui/tabs/sora_zap_controller.cc b/chrome/browser/ui/tabs/sora_zap_controller.cc
 --- a/chrome/browser/ui/tabs/sora_zap_controller.cc
 +++ b/chrome/browser/ui/tabs/sora_zap_controller.cc
-@@ -246,6 +246,11 @@
+@@ -246,6 +246,11 @@ constexpr char kPickerJs[] = R"JS(
      live() {
        return session.slice();
      },
@@ -13,7 +13,7 @@ diff --git a/chrome/browser/ui/tabs/sora_zap_controller.cc b/chrome/browser/ui/t
      take() {
        const out = {
          picked: state.picked.splice(0),
-@@ -261,6 +266,8 @@
+@@ -261,6 +266,8 @@ constexpr char kPickerJs[] = R"JS(
  })($1);
  )JS";
  
@@ -22,7 +22,7 @@ diff --git a/chrome/browser/ui/tabs/sora_zap_controller.cc b/chrome/browser/ui/t
  constexpr char kTakeJs[] =
      "window.__soraZap ? window.__soraZap.take() : null";
  
-@@ -325,6 +332,8 @@
+@@ -325,6 +332,8 @@ void ZapController::RestoreSite() {
    if (!web_contents()) {
      return;
    }

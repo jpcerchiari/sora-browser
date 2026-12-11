@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/ui/startup/infobar_utils.cc b/chrome/browser/ui/startup/infobar_utils.cc
 --- a/chrome/browser/ui/startup/infobar_utils.cc
 +++ b/chrome/browser/ui/startup/infobar_utils.cc
-@@ -307,7 +307,8 @@
+@@ -307,7 +307,8 @@ void AddInfoBarsIfNecessary(BrowserWindowInterface* browser,
  #endif  // BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
  
    // The default browser prompt should only be shown after the first run.
@@ -14,7 +14,7 @@ diff --git a/chrome/browser/ui/startup/infobar_utils.cc b/chrome/browser/ui/star
 diff --git a/components/user_education/common/feature_promo/impl/feature_promo_controller_impl.cc b/components/user_education/common/feature_promo/impl/feature_promo_controller_impl.cc
 --- a/components/user_education/common/feature_promo/impl/feature_promo_controller_impl.cc
 +++ b/components/user_education/common/feature_promo/impl/feature_promo_controller_impl.cc
-@@ -224,12 +224,22 @@
+@@ -224,6 +224,13 @@ FeaturePromoControllerImpl::~FeaturePromoControllerImpl() {
    CHECK(!private_);
  }
  
@@ -28,26 +28,27 @@ diff --git a/components/user_education/common/feature_promo/impl/feature_promo_c
  FeaturePromoResult FeaturePromoControllerImpl::CanShowPromo(
      const FeaturePromoParams& params,
      const UserEducationContextPtr& context) const {
-   auto* const spec = registry()->GetParamsForFeature(*params.feature);
+@@ -231,6 +238,9 @@ FeaturePromoResult FeaturePromoControllerImpl::CanShowPromo(
    if (!spec) {
      return FeaturePromoResult::kError;
-+  }
+   }
 +  if (IsSoraSilencedPromo(*spec)) {
 +    return FeaturePromoResult::kFeatureDisabled;
-   }
++  }
    auto result = private_->queues.CanShow(*spec, params, context);
    if (result &&
-@@ -265,6 +275,13 @@
-     PostShowPromoResult(*params.feature,
-                         std::move(params.show_promo_result_callback),
-                         FeaturePromoResult::kError);
-+    return;
-+  }
-+
+       !private_->tracker_->WouldTriggerHelpUI(
+@@ -268,6 +278,13 @@ void FeaturePromoControllerImpl::MaybeShowPromo(
+     return;
+   }
+ 
 +  if (IsSoraSilencedPromo(*spec)) {
 +    PostShowPromoResult(*params.feature,
 +                        std::move(params.show_promo_result_callback),
 +                        FeaturePromoResult::kFeatureDisabled);
-     return;
-   }
- 
++    return;
++  }
++
+   if (current_promo() &&
+       current_promo()->iph_feature() == &params.feature.get()) {
+     PostShowPromoResult(*params.feature,

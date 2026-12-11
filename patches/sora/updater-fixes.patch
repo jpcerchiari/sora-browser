@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/sora/sora_updater.cc b/chrome/browser/sora/sora_updater.cc
 --- a/chrome/browser/sora/sora_updater.cc
 +++ b/chrome/browser/sora/sora_updater.cc
-@@ -178,6 +178,9 @@
+@@ -178,6 +178,9 @@ void Updater::OnInstallationChecked(bool installed) {
    first_check_timer_.Start(
        FROM_HERE, kFirstCheckDelay,
        base::BindOnce(&Updater::MaybeAutoCheck, base::Unretained(this)));
@@ -11,7 +11,7 @@ diff --git a/chrome/browser/sora/sora_updater.cc b/chrome/browser/sora/sora_upda
  }
  
  void Updater::MaybeAutoCheck() {
-@@ -187,6 +190,8 @@
+@@ -187,6 +190,8 @@ void Updater::MaybeAutoCheck() {
  }
  
  void Updater::CheckNow() {
@@ -23,7 +23,7 @@ diff --git a/chrome/browser/sora/sora_updater.cc b/chrome/browser/sora/sora_upda
 diff --git a/chrome/browser/sora/sora_updater.h b/chrome/browser/sora/sora_updater.h
 --- a/chrome/browser/sora/sora_updater.h
 +++ b/chrome/browser/sora/sora_updater.h
-@@ -71,6 +71,7 @@
+@@ -71,6 +71,7 @@ class Updater {
    State state_ = State::kUnsupported;
    bool installed_ = false;
    bool start_requested_ = false;

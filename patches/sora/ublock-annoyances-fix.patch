@@ -13,7 +13,7 @@ diff --git a/third_party/sora/BUILD.gn b/third_party/sora/BUILD.gn
 diff --git a/third_party/sora/stage_extension.py b/third_party/sora/stage_extension.py
 --- a/third_party/sora/stage_extension.py
 +++ b/third_party/sora/stage_extension.py
-@@ -34,13 +34,20 @@
+@@ -34,13 +34,20 @@ def main(source, destination, key):
      manifest['key'] = key
      manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False),
                               encoding='utf-8')

@@ -1,7 +1,7 @@
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -11024,4 +11024,19 @@
+@@ -9717,4 +9717,19 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="6917509337617089287">Abas do kAIri (<ph name="COUNT"/>)</translation>
  <translation id="4744280164734416626">Abrir como aba</translation>
  <translation id="1187007208674706572">Fechar esta aba</translation>
@@ -21,6 +21,7 @@ diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/res
 +<translation id="2715575186909575506">Me conheça</translation>
 +<translation id="2828782748308906190">O kAIri lê, por uns dez minutos e sem agir, os sites onde você está conectado, e anota no caderno o que aprender.</translation>
  </translationbundle>
+\ No newline at end of file
 diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 --- a/chrome/app/sora_strings.grdp
 +++ b/chrome/app/sora_strings.grdp
@@ -109,7 +110,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
    --label: color-mix(in srgb, var(--accent) 50%, black);
    --selected: color-mix(in srgb, var(--accent) 60%, transparent);
    --danger: oklch(55% 0.17 28);
-@@ -73,6 +83,7 @@
+@@ -73,6 +83,7 @@ button {
    outline-offset: 1px;
  }
  
@@ -117,7 +118,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .mark {
    background: var(--accent);
    border-radius: 4px;
-@@ -89,6 +100,7 @@
+@@ -89,6 +100,7 @@ button {
    }
  }
  
@@ -125,7 +126,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  
  #line {
    background: var(--surface);
-@@ -98,6 +110,7 @@
+@@ -98,6 +110,7 @@ button {
    max-height: 100vh;
  }
  
@@ -133,7 +134,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .card {
    animation: appear 120ms var(--ease-out);
    border-bottom: 1px solid var(--separator);
-@@ -140,6 +153,7 @@
+@@ -140,6 +153,7 @@ button {
    gap: 8px;
  }
  
@@ -141,7 +142,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .composer textarea {
    background: none;
    border: none;
-@@ -158,6 +172,7 @@
+@@ -158,6 +172,7 @@ button {
    font-weight: 400;
  }
  
@@ -149,7 +150,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .agent {
    appearance: none;
    background: var(--element);
-@@ -172,6 +187,7 @@
+@@ -172,6 +187,7 @@ button {
    background: var(--hover);
  }
  
@@ -157,7 +158,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .send {
    background: oklch(from var(--ink) l c h / 5%);
    border: 1px solid oklch(from var(--ink) l c h / 10%);
-@@ -185,6 +201,7 @@
+@@ -185,6 +201,7 @@ button {
    transition: background-color 100ms, transform 200ms;
  }
  
@@ -165,7 +166,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .send:not(.stop) {
    font-size: 13px;
    line-height: 1;
-@@ -209,6 +226,7 @@
+@@ -209,6 +226,7 @@ button {
    color: #fff;
  }
  
@@ -173,7 +174,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  
  .pills {
    align-items: center;
-@@ -265,6 +283,8 @@
+@@ -265,6 +283,8 @@ button {
    border-style: solid;
  }
  
@@ -182,7 +183,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .menu {
    animation: appear 120ms var(--ease-out);
    border-bottom: 1px solid var(--separator);
-@@ -292,6 +312,7 @@
+@@ -292,6 +312,7 @@ button {
    background: var(--hover);
  }
  
@@ -190,7 +191,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .commands .menu-item {
    min-height: 36px;
  }
-@@ -320,6 +341,7 @@
+@@ -320,6 +341,7 @@ button {
    font-weight: 500;
  }
  
@@ -198,7 +199,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  
  .approval {
    animation: appear 120ms var(--ease-out);
-@@ -356,6 +378,7 @@
+@@ -356,6 +378,7 @@ button {
    padding: 4px 6px;
  }
  
@@ -206,7 +207,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  
  .agent-tabs {
    border-bottom: 1px solid var(--separator);
-@@ -365,13 +388,12 @@
+@@ -365,13 +388,12 @@ button {
    padding: 8px 12px;
  }
  
@@ -222,7 +223,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  }
  
  .agent-tab {
-@@ -396,11 +418,36 @@
+@@ -396,11 +418,36 @@ button {
    white-space: nowrap;
  }
  
@@ -259,7 +260,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  
  .answer {
    animation: appear 120ms var(--ease-out);
-@@ -421,6 +468,7 @@
+@@ -421,6 +468,7 @@ button {
    gap: 8px;
  }
  
@@ -267,7 +268,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .spinner {
    animation: loading 1s ease-in-out infinite;
    background: var(--accent);
-@@ -505,6 +553,7 @@
+@@ -505,6 +553,7 @@ pre code {
    padding-inline-start: 18px;
  }
  
@@ -275,7 +276,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .link {
    background: none;
    border: none;
-@@ -544,6 +593,7 @@
+@@ -544,6 +593,7 @@ pre code {
    color: var(--ink-2);
  }
  
@@ -283,7 +284,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  
  #chat {
    background: var(--panel);
-@@ -574,6 +624,7 @@
+@@ -574,6 +624,7 @@ pre code {
    flex: 1;
  }
  
@@ -291,7 +292,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .icon {
    background: none;
    border: none;
-@@ -604,6 +655,7 @@
+@@ -604,6 +655,7 @@ pre code {
    scrollbar-width: thin;
  }
  
@@ -299,7 +300,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .question {
    align-self: flex-end;
    animation: appear 120ms var(--ease-out);
-@@ -621,6 +673,7 @@
+@@ -621,6 +673,7 @@ pre code {
    text-align: center;
  }
  
@@ -307,7 +308,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  #chat .bottom {
    display: flex;
    flex-direction: column;
-@@ -656,6 +709,7 @@
+@@ -656,6 +709,7 @@ pre code {
    padding: 6px;
  }
  
@@ -315,7 +316,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  
  #settings {
    background: var(--page);
-@@ -835,6 +889,86 @@
+@@ -835,6 +889,86 @@ pre code {
    margin-top: 10px;
  }
  
@@ -405,10 +406,11 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
 diff --git a/chrome/browser/resources/sora_kairi/app.html.ts b/chrome/browser/resources/sora_kairi/app.html.ts
 --- a/chrome/browser/resources/sora_kairi/app.html.ts
 +++ b/chrome/browser/resources/sora_kairi/app.html.ts
-@@ -85,6 +85,79 @@
+@@ -84,6 +84,79 @@ ${this.mode_ === 'settings' ? html`
+       </button>
      </section>
  
-     <section>
++    <section>
 +      <h2>$i18n{routinesTitle}</h2>
 +      <p>$i18n{routinesBody}</p>
 +      ${this.routines_().map((routine, i) => html`
@@ -481,15 +483,13 @@ diff --git a/chrome/browser/resources/sora_kairi/app.html.ts b/chrome/browser/re
 +      <p class="note">$i18n{getToKnowMeBody}</p>
 +    </section>
 +
-+    <section>
+     <section>
        <h2>$i18n{sitesTitle}</h2>
        <p>$i18n{sitesBody}</p>
-       ${this.siteEntries_().map(entry => html`
-@@ -127,6 +200,26 @@
-         <button class="icon" title="$i18n{close}" aria-label="$i18n{close}"
+@@ -128,6 +201,26 @@ ${this.mode_ === 'settings' ? html`
              @click="${this.onCloseClick_}">×</button>
        </header>` : ''}
-+
+ 
 +    ${this.unreadRoutines_().length ? html`
 +      <div class="agent-tabs routines">
 +        <span class="agent-tabs-title">$i18n{routineResultsTitle}</span>
@@ -509,13 +509,14 @@ diff --git a/chrome/browser/resources/sora_kairi/app.html.ts b/chrome/browser/re
 +              ${this.markdown_(routine.last_result || '')}
 +            </div>` : ''}`)}
 +      </div>` : ''}
- 
++
      ${this.agentTabs_().length ? html`
        <div class="agent-tabs">
+         <span class="agent-tabs-title">$i18n{agentTabsTitle}</span>
 diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resources/sora_kairi/app.ts
 --- a/chrome/browser/resources/sora_kairi/app.ts
 +++ b/chrome/browser/resources/sora_kairi/app.ts
-@@ -8,7 +8,7 @@
+@@ -8,7 +8,7 @@ import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
  
  import {getCss} from './app.css.js';
  import {getHtml} from './app.html.js';
@@ -524,7 +525,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
  import {KairiBrowserProxy} from './browser_proxy.js';
  import {renderMarkdown} from './markdown.js';
  
-@@ -70,6 +70,9 @@
+@@ -70,6 +70,9 @@ export class KairiAppElement extends KairiAppElementBase {
        copied_: {type: Boolean},
        approval_: {type: Object},
        lastCommand_: {type: Object},
@@ -534,7 +535,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
      };
    }
  
-@@ -84,6 +87,9 @@
+@@ -84,6 +87,9 @@ export class KairiAppElement extends KairiAppElementBase {
    protected accessor copied_: boolean = false;
    protected accessor approval_: Approval|null = null;
    protected accessor lastCommand_: CommandChoice|null = null;
@@ -544,7 +545,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
  
    private proxy_ = KairiBrowserProxy.getInstance();
    private resizeObserver_: ResizeObserver|null = null;
-@@ -100,6 +106,16 @@
+@@ -100,6 +106,16 @@ export class KairiAppElement extends KairiAppElementBase {
          this.state_ = {...this.state_, agentTabs};
        }
      });
@@ -561,7 +562,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
      this.refresh_();
      window.addEventListener('focus', () => this.refresh_());
      document.addEventListener('keydown', e => this.onKeyDown_(e));
-@@ -450,6 +466,173 @@
+@@ -450,6 +466,173 @@ export class KairiAppElement extends KairiAppElementBase {
    }
  
  
@@ -738,7 +739,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
 diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/browser/resources/sora_kairi/browser_proxy.ts
 --- a/chrome/browser/resources/sora_kairi/browser_proxy.ts
 +++ b/chrome/browser/resources/sora_kairi/browser_proxy.ts
-@@ -21,6 +21,20 @@
+@@ -21,6 +21,20 @@ export interface Tab {
  
  export type SiteMode = 'ask'|'auto'|'block';
  
@@ -759,7 +760,7 @@ diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/brows
  export interface AgentTab {
    id: number;
    title: string;
-@@ -41,6 +55,7 @@
+@@ -41,6 +55,7 @@ export interface KairiState {
    selectionEditable: boolean;
    agentTabs: AgentTab[];
    chat?: boolean;
@@ -767,7 +768,7 @@ diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/brows
    page?: Tab;
    selection?: string;
    tabs: Tab[];
-@@ -145,6 +160,30 @@
+@@ -145,6 +160,30 @@ export class KairiBrowserProxy {
      chrome.send('kairiCloseAgentTab', [id]);
    }
  
@@ -801,7 +802,7 @@ diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/brows
 diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
 --- a/chrome/browser/sora/BUILD.gn
 +++ b/chrome/browser/sora/BUILD.gn
-@@ -34,6 +34,7 @@
+@@ -34,6 +34,7 @@ test("sora_unittests") {
    sources = [
      "kairi/kairi_agent_unittest.cc",
      "kairi/kairi_commands_unittest.cc",
@@ -812,7 +813,7 @@ diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
 diff --git a/chrome/browser/sora/kairi/BUILD.gn b/chrome/browser/sora/kairi/BUILD.gn
 --- a/chrome/browser/sora/kairi/BUILD.gn
 +++ b/chrome/browser/sora/kairi/BUILD.gn
-@@ -10,6 +10,8 @@
+@@ -10,6 +10,8 @@ source_set("agent") {
      "kairi_agent.h",
      "kairi_commands.cc",
      "kairi_commands.h",
@@ -832,7 +833,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_agent.cc b/chrome/browser/sora/kair
  #include "base/strings/string_split.h"
  #include "base/strings/string_util.h"
  #include "base/strings/utf_string_conversions.h"
-@@ -222,7 +223,9 @@
+@@ -222,7 +223,9 @@ std::vector<std::string> BuildAgentArgs(AgentKind kind,
                      {"-c", key + ".url=\"" + request.mcp_server->url + "\"",
                       "-c",
                       key + ".bearer_token_env_var=\"" +
@@ -843,7 +844,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_agent.cc b/chrome/browser/sora/kair
        }
        if (!request.resume_session.empty()) {
          args.insert(args.end(), {"resume", request.resume_session});
-@@ -266,6 +269,7 @@
+@@ -266,6 +269,7 @@ std::string BuildMcpConfigFile(AgentKind kind, const McpEndpoint& server) {
      entry.Set("url", server.url);
    } else {
      entry.Set("serverUrl", server.url);
@@ -851,7 +852,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_agent.cc b/chrome/browser/sora/kair
    }
    entry.Set("headers", std::move(headers));
    base::DictValue servers;
-@@ -291,7 +295,9 @@
+@@ -291,7 +295,9 @@ std::string BuildPrompt(std::string_view question,
          "browser, use the `sora` tools: `snapshot` to see a tab and get "
          "element refs, then `click`, `type`, `select`, `scroll`, `navigate`; "
          "`tabs` lists the tabs. Sending, paying or deleting waits for the "
@@ -865,10 +866,12 @@ diff --git a/chrome/browser/sora/kairi/kairi_agent.cc b/chrome/browser/sora/kair
 diff --git a/chrome/browser/sora/kairi/kairi_mcp.cc b/chrome/browser/sora/kairi/kairi_mcp.cc
 --- a/chrome/browser/sora/kairi/kairi_mcp.cc
 +++ b/chrome/browser/sora/kairi/kairi_mcp.cc
-@@ -270,6 +270,20 @@
+@@ -268,6 +268,20 @@ base::ListValue GetMcpTools() {
+     tools.Append(Tool("screenshot", "What the tab shows, as an image.",
+                       std::move(properties), base::ListValue()));
    }
-   {
-     base::DictValue properties;
++  {
++    base::DictValue properties;
 +    properties.Set("action",
 +                   Property("string",
 +                            "\"read\" (default), \"append\" or \"write\" "
@@ -881,11 +884,178 @@ diff --git a/chrome/browser/sora/kairi/kairi_mcp.cc b/chrome/browser/sora/kairi/
 +        "you. Never store passwords or card numbers.",
 +        std::move(properties), base::ListValue()));
 +  }
-+  {
-+    base::DictValue properties;
+   {
+     base::DictValue properties;
      properties.Set("seconds",
-                    Property("number", "How long to wait, up to 10."));
-     tools.Append(Tool("wait", "Waits for the page to settle.",
+diff --git a/chrome/browser/sora/kairi/kairi_routines.cc b/chrome/browser/sora/kairi/kairi_routines.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/kairi/kairi_routines.cc
+@@ -0,0 +1,59 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/sora/kairi/kairi_routines.h"
++
++namespace kairi {
++
++std::optional<Schedule> ScheduleFromDict(const base::DictValue& routine) {
++  const std::optional<int> hour = routine.FindInt("hour");
++  const std::optional<int> minute = routine.FindInt("minute");
++  if (!hour || !minute || *hour < 0 || *hour > 23 || *minute < 0 ||
++      *minute > 59) {
++    return std::nullopt;
++  }
++  Schedule schedule;
++  schedule.hour = *hour;
++  schedule.minute = *minute;
++  if (const base::ListValue* days = routine.FindList("days")) {
++    for (const base::Value& day : *days) {
++      if (day.is_int() && day.GetInt() >= 0 && day.GetInt() <= 6) {
++        schedule.days.insert(day.GetInt());
++      }
++    }
++  }
++  return schedule;
++}
++
++base::Time NextRun(const Schedule& schedule, base::Time now) {
++  base::Time::Exploded today;
++  now.LocalExplode(&today);
++  base::Time::Exploded midnight = today;
++  midnight.hour = 0;
++  midnight.minute = 0;
++  midnight.second = 0;
++  midnight.millisecond = 0;
++  base::Time day_start;
++  if (!base::Time::FromLocalExploded(midnight, &day_start)) {
++    return now + base::Days(1);
++  }
++  for (int offset = 0; offset <= 7; ++offset) {
++    base::Time::Exploded day;
++    (day_start + base::Days(offset) + base::Hours(12)).LocalExplode(&day);
++    if (!schedule.days.empty() && !schedule.days.contains(day.day_of_week)) {
++      continue;
++    }
++    day.hour = schedule.hour;
++    day.minute = schedule.minute;
++    day.second = 0;
++    day.millisecond = 0;
++    base::Time run;
++    if (base::Time::FromLocalExploded(day, &run) && run > now) {
++      return run;
++    }
++  }
++  return now + base::Days(1);
++}
++
++}  // namespace kairi
+diff --git a/chrome/browser/sora/kairi/kairi_routines.h b/chrome/browser/sora/kairi/kairi_routines.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/kairi/kairi_routines.h
+@@ -0,0 +1,31 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_SORA_KAIRI_KAIRI_ROUTINES_H_
++#define CHROME_BROWSER_SORA_KAIRI_KAIRI_ROUTINES_H_
++
++#include <optional>
++#include <set>
++#include <string>
++
++#include "base/time/time.h"
++#include "base/values.h"
++
++namespace kairi {
++
++inline constexpr char kRoutinesPref[] = "sora.kairi.routines";
++
++struct Schedule {
++  std::set<int> days;
++  int hour = 9;
++  int minute = 0;
++};
++
++std::optional<Schedule> ScheduleFromDict(const base::DictValue& routine);
++
++base::Time NextRun(const Schedule& schedule, base::Time now);
++
++}  // namespace kairi
++
++#endif  // CHROME_BROWSER_SORA_KAIRI_KAIRI_ROUTINES_H_
+diff --git a/chrome/browser/sora/kairi/kairi_routines_unittest.cc b/chrome/browser/sora/kairi/kairi_routines_unittest.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/kairi/kairi_routines_unittest.cc
+@@ -0,0 +1,64 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/sora/kairi/kairi_routines.h"
++
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace kairi {
++namespace {
++
++base::Time Local(int year, int month, int day, int hour, int minute) {
++  base::Time::Exploded exploded = {};
++  exploded.year = year;
++  exploded.month = month;
++  exploded.day_of_month = day;
++  exploded.hour = hour;
++  exploded.minute = minute;
++  base::Time time;
++  EXPECT_TRUE(base::Time::FromLocalExploded(exploded, &time));
++  return time;
++}
++
++TEST(KairiRoutinesTest, LaterToday) {
++  Schedule schedule;
++  schedule.hour = 9;
++  EXPECT_EQ(NextRun(schedule, Local(2026, 11, 23, 8, 30)),
++            Local(2026, 11, 23, 9, 0));
++}
++
++TEST(KairiRoutinesTest, TomorrowWhenPast) {
++  Schedule schedule;
++  schedule.hour = 9;
++  EXPECT_EQ(NextRun(schedule, Local(2026, 11, 23, 9, 0)),
++            Local(2026, 11, 24, 9, 0));
++}
++
++TEST(KairiRoutinesTest, WeekdaysSkipTheWeekend) {
++  Schedule schedule;
++  schedule.days = {1, 2, 3, 4, 5};
++  schedule.hour = 9;
++  EXPECT_EQ(NextRun(schedule, Local(2026, 11, 27, 10, 0)),
++            Local(2026, 11, 30, 9, 0));
++}
++
++TEST(KairiRoutinesTest, FromDict) {
++  base::DictValue routine;
++  routine.Set("hour", 18);
++  routine.Set("minute", 45);
++  base::ListValue days;
++  days.Append(0);
++  days.Append(9);
++  routine.Set("days", std::move(days));
++  const std::optional<Schedule> schedule = ScheduleFromDict(routine);
++  ASSERT_TRUE(schedule);
++  EXPECT_EQ(schedule->hour, 18);
++  EXPECT_EQ(schedule->days, std::set<int>({0}));
++
++  routine.Set("hour", 24);
++  EXPECT_FALSE(ScheduleFromDict(routine));
++}
++
++}  // namespace
++}  // namespace kairi
 diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/kairi/kairi_service.cc
 --- a/chrome/browser/sora/kairi/kairi_service.cc
 +++ b/chrome/browser/sora/kairi/kairi_service.cc
@@ -904,11 +1074,10 @@ diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/ka
  #include "chrome/browser/sora/kairi/kairi_mcp_server.h"
  #include "chrome/browser/sora/kairi/kairi_tab_tools.h"
  #include "components/pref_registry/pref_registry_syncable.h"
-@@ -37,6 +42,25 @@
- using Type = AgentEvent::Type;
+@@ -38,6 +43,25 @@ using Type = AgentEvent::Type;
  
  constexpr size_t kTailLines = 6;
-+
+ 
 +constexpr char kMemoryFile[] = "memoria.md";
 +constexpr size_t kMaxMemory = 64 * 1024;
 +constexpr size_t kMaxRoutineResult = 8000;
@@ -927,10 +1096,11 @@ diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/ka
 +    "places that matter to them and how they write. Save what you learn "
 +    "with the memory tool (append), as short bullet points under headings, "
 +    "without passwords, card numbers or other secrets.";
- 
++
  constexpr base::TimeDelta kApprovalTimeout = base::Minutes(3);
  
-@@ -103,6 +127,9 @@
+ base::FilePath McpConfigPath(AgentKind kind,
+@@ -103,6 +127,9 @@ struct KairiService::Conversation {
    base::WeakPtr<content::WebContents> page;
    std::string token;
    base::FilePath mcp_config_path;
@@ -940,7 +1110,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/ka
  };
  
  struct KairiService::Approval {
-@@ -125,6 +152,23 @@
+@@ -125,6 +152,23 @@ KairiService::KairiService(Profile* profile)
                     },
                     weak_ptr_factory_.GetWeakPtr()));
    tab_tools_ = std::make_unique<TabTools>(profile, agent_tabs_.get());
@@ -964,7 +1134,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/ka
    mcp_server_ = std::make_unique<McpServer>(base::BindRepeating(
        &KairiService::OnToolCall, weak_ptr_factory_.GetWeakPtr()));
  }
-@@ -139,6 +183,7 @@
+@@ -139,6 +183,7 @@ void KairiService::RegisterProfilePrefs(
    registry->RegisterStringPref(kViewPref, "line");
    registry->RegisterDictionaryPref(kSiteModesPref);
    registry->RegisterListPref(kCommandsPref);
@@ -972,7 +1142,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/ka
  }
  
  void KairiService::AddObserver(Observer* observer) {
-@@ -277,6 +322,8 @@
+@@ -277,6 +322,8 @@ void KairiService::OnExecutableFound(int conversation_id,
    launch.input = FormatPrompt(conversation->agent, prompt);
    if (endpoint) {
      launch.environment[kMcpTokenEnvVar] = endpoint->bearer_token;
@@ -981,7 +1151,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/ka
    }
    AgentProcess::Start(
        std::move(launch),
-@@ -334,8 +381,24 @@
+@@ -334,8 +381,24 @@ void KairiService::OnLine(int conversation_id,
        }
        continue;
      }
@@ -1006,7 +1176,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/ka
      }
      Notify(conversation_id, event);
      if (conversation->ended) {
-@@ -424,6 +487,19 @@
+@@ -424,6 +487,19 @@ void KairiService::OnToolCall(const std::string& token,
                                base::OnceCallback<void(McpToolResult)> done) {
    for (const auto& [id, conversation] : conversations_) {
      if (!conversation->token.empty() && conversation->token == token) {
@@ -1026,7 +1196,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/ka
        tab_tools_->Call(tool, arguments, conversation->page.get(), id,
                         base::BindRepeating(&KairiService::AskApproval,
                                             weak_ptr_factory_.GetWeakPtr(), id),
-@@ -464,6 +540,220 @@
+@@ -464,6 +540,220 @@ void KairiService::Answer(int approval, bool allowed, bool always) {
    std::move(answered.done).Run(allowed);
  }
  
@@ -1247,7 +1417,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/ka
  void KairiService::OpenAgentTab(int id, BrowserWindowInterface* browser) {
    agent_tabs_->OpenAsTab(id, browser);
  }
-@@ -500,6 +790,21 @@
+@@ -500,6 +790,21 @@ KairiService::Conversation* KairiService::GetRun(int conversation_id,
  }
  
  void KairiService::Notify(int conversation_id, const AgentEvent& event) {
@@ -1281,7 +1451,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_service.h b/chrome/browser/sora/kai
  #include "chrome/browser/sora/kairi/kairi_agent.h"
  #include "chrome/browser/sora/kairi/kairi_approval.h"
  #include "chrome/browser/sora/kairi/kairi_mcp.h"
-@@ -60,6 +62,7 @@
+@@ -60,6 +62,7 @@ class KairiService : public KeyedService {
                                   const std::string& label,
                                   const std::string& site) {}
      virtual void OnAgentTabsChanged() {}
@@ -1289,7 +1459,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_service.h b/chrome/browser/sora/kai
    };
  
    explicit KairiService(Profile* profile);
-@@ -89,6 +92,13 @@
+@@ -89,6 +92,13 @@ class KairiService : public KeyedService {
    void OpenAgentTab(int id, BrowserWindowInterface* browser);
    void CloseAgentTab(int id);
  
@@ -1303,7 +1473,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_service.h b/chrome/browser/sora/kai
    base::DictValue GetSiteModes() const;
    void SetSiteMode(const std::string& site, std::optional<SiteMode> mode);
    void Cancel(int conversation);
-@@ -104,6 +114,7 @@
+@@ -104,6 +114,7 @@ class KairiService : public KeyedService {
    struct Approval;
  
    void Notify(int conversation, const AgentEvent& event);
@@ -1311,7 +1481,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_service.h b/chrome/browser/sora/kai
    void OnMcpReady(int conversation,
                    int run,
                    std::string prompt,
-@@ -119,6 +130,15 @@
+@@ -119,6 +130,15 @@ class KairiService : public KeyedService {
    void OnLine(int conversation, int run, const std::string& line);
    void OnExit(int conversation, int run, int exit_code);
    void EndRun(Conversation& conversation);
@@ -1327,7 +1497,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_service.h b/chrome/browser/sora/kai
    void OnToolCall(const std::string& token,
                    const std::string& tool,
                    base::DictValue arguments,
-@@ -138,6 +158,10 @@
+@@ -138,6 +158,10 @@ class KairiService : public KeyedService {
    std::unique_ptr<AgentTabs> agent_tabs_;
    std::unique_ptr<TabTools> tab_tools_;
    std::map<int, Approval> approvals_;
@@ -1341,7 +1511,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_service.h b/chrome/browser/sora/kai
 diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/kairi/kairi_tab_tools.cc
 --- a/chrome/browser/sora/kairi/kairi_tab_tools.cc
 +++ b/chrome/browser/sora/kairi/kairi_tab_tools.cc
-@@ -51,8 +51,6 @@
+@@ -51,8 +51,6 @@ namespace kairi {
  
  namespace {
  
@@ -1350,7 +1520,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
  constexpr char kSnapshotScript[] = R"JS((() => {
    const kairi = globalThis.__soraKairi = {refs: new Map(), next: 1};
    const MAX = 30000;
-@@ -62,7 +60,6 @@
+@@ -62,7 +60,6 @@ constexpr char kSnapshotScript[] = R"JS((() => {
      if (size < MAX) { lines.push(line); size += line.length + 1; }
    };
    const clean = (text) => (text || '').replace(/\s+/g, ' ').trim();
@@ -1358,7 +1528,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
    const visible = (el) => el.getClientRects().length > 0 &&
        getComputedStyle(el).visibility !== 'hidden';
    const ownValue = (el) =>
-@@ -143,8 +140,6 @@
+@@ -143,8 +140,6 @@ constexpr char kSnapshotScript[] = R"JS((() => {
    return lines.join('\n');
  })())JS";
  
@@ -1367,7 +1537,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
  constexpr char kElementScript[] = R"JS(((ref) => {
    const kairi = globalThis.__soraKairi;
    const el = kairi && kairi.refs.get(ref);
-@@ -168,9 +163,6 @@
+@@ -168,9 +163,6 @@ constexpr char kElementScript[] = R"JS(((ref) => {
    });
  })($1))JS";
  
@@ -1377,7 +1547,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
  constexpr char kTypeScript[] = R"JS(((ref, text, clear) => {
    const kairi = globalThis.__soraKairi;
    const el = kairi && kairi.refs.get(ref);
-@@ -219,7 +211,6 @@
+@@ -219,7 +211,6 @@ constexpr char kScrollScript[] = R"JS(((up) => {
        'px.';
  })($1))JS";
  
@@ -1385,7 +1555,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
  constexpr int kScreenshotMaxWidth = 1280;
  constexpr base::TimeDelta kScreenshotTimeout = base::Seconds(5);
  constexpr base::TimeDelta kMaxWait = base::Seconds(10);
-@@ -229,7 +220,6 @@
+@@ -229,7 +220,6 @@ std::string Quote(std::string_view value) {
    return base::WriteJson(base::Value(value)).value_or("\"\"");
  }
  
@@ -1393,7 +1563,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
  std::string Script(const char* script, std::vector<std::string> args) {
    return base::ReplaceStringPlaceholders(script, args, nullptr);
  }
-@@ -250,7 +240,6 @@
+@@ -250,7 +240,6 @@ std::string SiteOf(const GURL& url) {
    return host;
  }
  
@@ -1401,7 +1571,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
  bool CanAct(content::WebContents* contents) {
    return contents && contents->GetLastCommittedURL().SchemeIsHTTPOrHTTPS();
  }
-@@ -263,7 +252,6 @@
+@@ -263,7 +252,6 @@ void RunScript(content::WebContents* contents,
        ISOLATED_WORLD_ID_CHROME_INTERNAL);
  }
  
@@ -1409,7 +1579,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
  void Click(content::WebContents* contents, const gfx::PointF& point) {
    content::RenderWidgetHostView* const view =
        contents->GetRenderWidgetHostView();
-@@ -287,7 +275,6 @@
+@@ -287,7 +275,6 @@ void Click(content::WebContents* contents, const gfx::PointF& point) {
    }
  }
  
@@ -1417,7 +1587,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
  void PressEnter(content::WebContents* contents) {
    content::RenderWidgetHostView* const view =
        contents->GetRenderWidgetHostView();
-@@ -341,7 +328,6 @@
+@@ -341,7 +328,6 @@ content::WebContents* TabTools::FindTab(const base::DictValue& arguments,
      }
      tabs::TabInterface* const tab = tabs::TabHandle(*id).Get();
      content::WebContents* const contents = tab ? tab->GetContents() : nullptr;
@@ -1425,7 +1595,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
      return contents && Profile::FromBrowserContext(
                             contents->GetBrowserContext()) == profile_
                 ? contents
-@@ -364,7 +350,6 @@
+@@ -364,7 +350,6 @@ void TabTools::Call(const std::string& tool,
                      base::OnceCallback<void(McpToolResult)> done) {
    Context context{tool, conversation, arguments.Clone(), nullptr,
                    std::move(ask), std::move(done)};
@@ -1433,7 +1603,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
    if (tool == "navigate" &&
        arguments.FindBool("new_tab").value_or(false)) {
      Navigate(std::move(context));
-@@ -440,7 +425,6 @@
+@@ -440,7 +425,6 @@ void TabTools::Tabs(Context context) {
          return true;
        },
        BrowserCollection::Order::kActivation);
@@ -1441,7 +1611,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
    for (const AgentTabs::Info& tab : agent_tabs_->List()) {
      text += base::StringPrintf(
          "%d (kAIri's, in the background) %s | %s\n", tab.id,
-@@ -526,7 +510,6 @@
+@@ -526,7 +510,6 @@ void TabTools::Navigate(Context context) {
      return;
    }
    if (context.arguments.FindBool("new_tab").value_or(false)) {
@@ -1449,7 +1619,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
      const int id = agent_tabs_->Open(url, context.conversation);
      std::move(context.done)
          .Run(Text("Opened in tab " + base::NumberToString(id) +
-@@ -615,7 +598,6 @@
+@@ -615,7 +598,6 @@ void TabTools::OnElement(Context context, base::Value result) {
      return;
    }
  
@@ -1457,7 +1627,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
    AskCallback ask = context.ask;
    ask.Run(context.tool == "click" ? "click" : "submit", info.label, site,
            base::BindOnce(
-@@ -641,8 +623,6 @@
+@@ -641,8 +623,6 @@ void TabTools::Perform(Context context, base::DictValue element) {
    content::WebContents* const contents = context.tab.get();
    content::RenderWidgetHostView* const view =
        contents->GetRenderWidgetHostView();
@@ -1466,7 +1636,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
    const double dpr = element.FindDouble("dpr").value_or(1.0);
    const float scale =
        view ? static_cast<float>(dpr) / view->GetDeviceScaleFactor() : 1.0f;
-@@ -672,7 +652,6 @@
+@@ -672,7 +652,6 @@ void TabTools::Perform(Context context, base::DictValue element) {
      return;
    }
  
@@ -1477,7 +1647,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
 diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.h b/chrome/browser/sora/kairi/kairi_tab_tools.h
 --- a/chrome/browser/sora/kairi/kairi_tab_tools.h
 +++ b/chrome/browser/sora/kairi/kairi_tab_tools.h
-@@ -24,33 +24,21 @@
+@@ -24,33 +24,21 @@ namespace kairi {
  
  class AgentTabs;
  
@@ -1511,7 +1681,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.h b/chrome/browser/sora/k
    void Call(const std::string& tool,
              const base::DictValue& arguments,
              content::WebContents* page,
-@@ -71,7 +59,6 @@
+@@ -71,7 +59,6 @@ class TabTools {
    void Screenshot(Context context);
    void Navigate(Context context);
    void Scroll(Context context);
@@ -1532,7 +1702,7 @@ diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/b
  #include "chrome/common/chrome_isolated_world_ids.h"
  #include "chrome/browser/ui/browser_tabstrip.h"
  #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
-@@ -36,6 +38,7 @@
+@@ -36,6 +38,7 @@ constexpr size_t kSelectionPreviewLength = 120;
  constexpr size_t kMaxCommands = 20;
  constexpr size_t kMaxCommandName = 40;
  constexpr size_t kMaxCommandPrompt = 2000;
@@ -1540,7 +1710,7 @@ diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/b
  
  constexpr char kEditableScript[] = R"JS((() => {
    const el = document.activeElement;
-@@ -119,6 +122,12 @@
+@@ -119,6 +122,12 @@ void SoraKairiHandler::RegisterMessages() {
    add("kairiSetCommands", &SoraKairiHandler::HandleSetCommands);
    add("kairiOpenAgentTab", &SoraKairiHandler::HandleOpenAgentTab);
    add("kairiCloseAgentTab", &SoraKairiHandler::HandleCloseAgentTab);
@@ -1553,7 +1723,7 @@ diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/b
  }
  
  void SoraKairiHandler::OnJavascriptAllowed() {
-@@ -198,6 +207,10 @@
+@@ -198,6 +207,10 @@ void SoraKairiHandler::OnAgents(
                              .Clone());
    state.Set("selectionEditable", editable);
    state.Set("agentTabs", DescribeAgentTabs());
@@ -1564,7 +1734,7 @@ diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/b
    if (sora::KairiHost* const host =
            sora::KairiHost::FromWebContents(web_ui()->GetWebContents())) {
      state.Set("chat", host->IsChatMode());
-@@ -376,6 +389,116 @@
+@@ -376,6 +389,116 @@ base::ListValue SoraKairiHandler::DescribeAgentTabs() {
    return tabs;
  }
  
@@ -1684,7 +1854,7 @@ diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/b
 diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
 --- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
 +++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
-@@ -38,6 +38,7 @@
+@@ -38,6 +38,7 @@ class SoraKairiHandler : public content::WebUIMessageHandler,
                         const std::string& label,
                         const std::string& site) override;
    void OnAgentTabsChanged() override;
@@ -1692,7 +1862,7 @@ diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h b/chrome/br
  
   private:
    void HandleGetState(const base::ListValue& args);
-@@ -60,6 +61,12 @@
+@@ -60,6 +61,12 @@ class SoraKairiHandler : public content::WebUIMessageHandler,
    void HandleSetCommands(const base::ListValue& args);
    void HandleOpenAgentTab(const base::ListValue& args);
    void HandleCloseAgentTab(const base::ListValue& args);
@@ -1708,7 +1878,7 @@ diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h b/chrome/br
 diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
 --- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
 +++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
-@@ -93,6 +93,23 @@
+@@ -93,6 +93,23 @@ SoraKairiUI::SoraKairiUI(content::WebUI* web_ui)
        {"agentTabsTitle", IDS_SORA_KAIRI_AGENT_TABS_TITLE},
        {"openAsTab", IDS_SORA_KAIRI_OPEN_AS_TAB},
        {"closeTab", IDS_SORA_KAIRI_CLOSE_TAB},
@@ -1732,172 +1902,3 @@ diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc b/chrome/browse
    };
    source->AddLocalizedStrings(kStrings);
    webui::SetupWebUIDataSource(source, kSoraKairiResources,
-diff --git a/chrome/browser/sora/kairi/kairi_routines.cc b/chrome/browser/sora/kairi/kairi_routines.cc
-new file mode 100644
---- /dev/null
-+++ b/chrome/browser/sora/kairi/kairi_routines.cc
-@@ -0,0 +1,59 @@
-+// Copyright 2026 The Sora Authors
-+// Use of this source code is governed by a BSD-style license that can be
-+// found in the LICENSE file.
-+
-+#include "chrome/browser/sora/kairi/kairi_routines.h"
-+
-+namespace kairi {
-+
-+std::optional<Schedule> ScheduleFromDict(const base::DictValue& routine) {
-+  const std::optional<int> hour = routine.FindInt("hour");
-+  const std::optional<int> minute = routine.FindInt("minute");
-+  if (!hour || !minute || *hour < 0 || *hour > 23 || *minute < 0 ||
-+      *minute > 59) {
-+    return std::nullopt;
-+  }
-+  Schedule schedule;
-+  schedule.hour = *hour;
-+  schedule.minute = *minute;
-+  if (const base::ListValue* days = routine.FindList("days")) {
-+    for (const base::Value& day : *days) {
-+      if (day.is_int() && day.GetInt() >= 0 && day.GetInt() <= 6) {
-+        schedule.days.insert(day.GetInt());
-+      }
-+    }
-+  }
-+  return schedule;
-+}
-+
-+base::Time NextRun(const Schedule& schedule, base::Time now) {
-+  base::Time::Exploded today;
-+  now.LocalExplode(&today);
-+  base::Time::Exploded midnight = today;
-+  midnight.hour = 0;
-+  midnight.minute = 0;
-+  midnight.second = 0;
-+  midnight.millisecond = 0;
-+  base::Time day_start;
-+  if (!base::Time::FromLocalExploded(midnight, &day_start)) {
-+    return now + base::Days(1);
-+  }
-+  for (int offset = 0; offset <= 7; ++offset) {
-+    base::Time::Exploded day;
-+    (day_start + base::Days(offset) + base::Hours(12)).LocalExplode(&day);
-+    if (!schedule.days.empty() && !schedule.days.contains(day.day_of_week)) {
-+      continue;
-+    }
-+    day.hour = schedule.hour;
-+    day.minute = schedule.minute;
-+    day.second = 0;
-+    day.millisecond = 0;
-+    base::Time run;
-+    if (base::Time::FromLocalExploded(day, &run) && run > now) {
-+      return run;
-+    }
-+  }
-+  return now + base::Days(1);
-+}
-+
-+}  // namespace kairi
-diff --git a/chrome/browser/sora/kairi/kairi_routines.h b/chrome/browser/sora/kairi/kairi_routines.h
-new file mode 100644
---- /dev/null
-+++ b/chrome/browser/sora/kairi/kairi_routines.h
-@@ -0,0 +1,31 @@
-+// Copyright 2026 The Sora Authors
-+// Use of this source code is governed by a BSD-style license that can be
-+// found in the LICENSE file.
-+
-+#ifndef CHROME_BROWSER_SORA_KAIRI_KAIRI_ROUTINES_H_
-+#define CHROME_BROWSER_SORA_KAIRI_KAIRI_ROUTINES_H_
-+
-+#include <optional>
-+#include <set>
-+#include <string>
-+
-+#include "base/time/time.h"
-+#include "base/values.h"
-+
-+namespace kairi {
-+
-+inline constexpr char kRoutinesPref[] = "sora.kairi.routines";
-+
-+struct Schedule {
-+  std::set<int> days;
-+  int hour = 9;
-+  int minute = 0;
-+};
-+
-+std::optional<Schedule> ScheduleFromDict(const base::DictValue& routine);
-+
-+base::Time NextRun(const Schedule& schedule, base::Time now);
-+
-+}  // namespace kairi
-+
-+#endif  // CHROME_BROWSER_SORA_KAIRI_KAIRI_ROUTINES_H_
-diff --git a/chrome/browser/sora/kairi/kairi_routines_unittest.cc b/chrome/browser/sora/kairi/kairi_routines_unittest.cc
-new file mode 100644
---- /dev/null
-+++ b/chrome/browser/sora/kairi/kairi_routines_unittest.cc
-@@ -0,0 +1,64 @@
-+// Copyright 2026 The Sora Authors
-+// Use of this source code is governed by a BSD-style license that can be
-+// found in the LICENSE file.
-+
-+#include "chrome/browser/sora/kairi/kairi_routines.h"
-+
-+#include "testing/gtest/include/gtest/gtest.h"
-+
-+namespace kairi {
-+namespace {
-+
-+base::Time Local(int year, int month, int day, int hour, int minute) {
-+  base::Time::Exploded exploded = {};
-+  exploded.year = year;
-+  exploded.month = month;
-+  exploded.day_of_month = day;
-+  exploded.hour = hour;
-+  exploded.minute = minute;
-+  base::Time time;
-+  EXPECT_TRUE(base::Time::FromLocalExploded(exploded, &time));
-+  return time;
-+}
-+
-+TEST(KairiRoutinesTest, LaterToday) {
-+  Schedule schedule;
-+  schedule.hour = 9;
-+  EXPECT_EQ(NextRun(schedule, Local(2026, 11, 23, 8, 30)),
-+            Local(2026, 11, 23, 9, 0));
-+}
-+
-+TEST(KairiRoutinesTest, TomorrowWhenPast) {
-+  Schedule schedule;
-+  schedule.hour = 9;
-+  EXPECT_EQ(NextRun(schedule, Local(2026, 11, 23, 9, 0)),
-+            Local(2026, 11, 24, 9, 0));
-+}
-+
-+TEST(KairiRoutinesTest, WeekdaysSkipTheWeekend) {
-+  Schedule schedule;
-+  schedule.days = {1, 2, 3, 4, 5};
-+  schedule.hour = 9;
-+  EXPECT_EQ(NextRun(schedule, Local(2026, 11, 27, 10, 0)),
-+            Local(2026, 11, 30, 9, 0));
-+}
-+
-+TEST(KairiRoutinesTest, FromDict) {
-+  base::DictValue routine;
-+  routine.Set("hour", 18);
-+  routine.Set("minute", 45);
-+  base::ListValue days;
-+  days.Append(0);
-+  days.Append(9);
-+  routine.Set("days", std::move(days));
-+  const std::optional<Schedule> schedule = ScheduleFromDict(routine);
-+  ASSERT_TRUE(schedule);
-+  EXPECT_EQ(schedule->hour, 18);
-+  EXPECT_EQ(schedule->days, std::set<int>({0}));
-+
-+  routine.Set("hour", 24);
-+  EXPECT_FALSE(ScheduleFromDict(routine));
-+}
-+
-+}  // namespace
-+}  // namespace kairi

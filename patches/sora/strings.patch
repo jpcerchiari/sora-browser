@@ -1,7 +1,7 @@
 diff --git a/chrome/app/generated_resources.grd b/chrome/app/generated_resources.grd
 --- a/chrome/app/generated_resources.grd
 +++ b/chrome/app/generated_resources.grd
-@@ -310,6 +310,8 @@
+@@ -312,6 +312,8 @@ are declared in tools/grit/grit_args.gni.
        <!-- Shortcut Input specific strings -->
        <part file="shortcut_input_strings.grdp" />
  
@@ -13,7 +13,7 @@ diff --git a/chrome/app/generated_resources.grd b/chrome/app/generated_resources
 diff --git a/chrome/app/generated_resources.grd.gritdeps b/chrome/app/generated_resources.grd.gritdeps
 --- a/chrome/app/generated_resources.grd.gritdeps
 +++ b/chrome/app/generated_resources.grd.gritdeps
-@@ -105,6 +105,7 @@
+@@ -106,6 +106,7 @@ chrome/app/shared_settings_strings.grdp
  chrome/app/sharesheet_strings.grdp
  chrome/app/shortcut_input_strings.grdp
  chrome/app/skills_strings.grdp
@@ -24,7 +24,7 @@ diff --git a/chrome/app/generated_resources.grd.gritdeps b/chrome/app/generated_
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -10919,4 +10919,7 @@
+@@ -9612,4 +9612,7 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="998347228911661591">Sincronizar seus grupos de guias</translation>
  <translation id="998747458861718449">I&amp;nspecionar</translation>
  <translation id="998852291477823323">As políticas configuradas não permitem esta ação.</translation>
@@ -32,6 +32,7 @@ diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/res
 +<translation id="8562051393734038685">Modo compacto</translation>
 +<translation id="416684462083548905">Abrir link no &amp;Glance</translation>
  </translationbundle>
+\ No newline at end of file
 diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 new file mode 100644
 --- /dev/null
@@ -58,7 +59,7 @@ new file mode 100644
 diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
 --- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
 +++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
-@@ -2070,8 +2070,8 @@
+@@ -2110,8 +2110,8 @@ void RenderViewContextMenu::AppendLinkItems() {
  
      if (show_open_in_new_tab && IsNormalBrowser() &&
          params_.link_url.SchemeIsHTTPOrHTTPS()) {
@@ -72,7 +73,7 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
 diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browser/ui/views/glance/glance_controller.cc
 --- a/chrome/browser/ui/views/glance/glance_controller.cc
 +++ b/chrome/browser/ui/views/glance/glance_controller.cc
-@@ -271,7 +271,9 @@
+@@ -276,7 +276,9 @@ class GlanceButton : public views::ImageButton {
    }
  
   private:
@@ -110,7 +111,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
  
  constexpr base::TimeDelta kSoraRetryDelay = base::Milliseconds(250);
  
-@@ -138,7 +142,7 @@
+@@ -138,7 +142,7 @@ std::u16string SoraWorkspacesController::GetDisplayName(
    std::u16string name =
        visual_data ? ParseTitle(visual_data->title()).name : std::u16string();
    if (name.empty()) {
@@ -119,7 +120,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
    }
    return name;
  }
-@@ -184,7 +188,7 @@
+@@ -184,7 +188,7 @@ void SoraWorkspacesController::CreateWorkspace(
      return;
    }
    const std::optional<tab_groups::TabGroupId> workspace = AddWorkspace(
@@ -128,7 +129,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
    if (!workspace) {
      return;
    }
-@@ -415,7 +419,7 @@
+@@ -415,7 +419,7 @@ bool SoraWorkspacesController::EnsureActiveWorkspace() {
        model_->AddToExistingGroup(loose_tabs, *target);
      } else {
        target = model_->AddToNewGroup(loose_tabs);
@@ -151,7 +152,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_con
  #include "ui/base/metadata/metadata_impl_macros.h"
  #include "ui/base/models/image_model.h"
  #include "ui/base/ui_base_features.h"
-@@ -34,7 +36,6 @@
+@@ -34,7 +36,6 @@ namespace {
  constexpr int kSoraFooterButtonSize = 28;
  constexpr int kSoraFooterIconSize = 16;
  constexpr int kSoraFooterButtonRadius = 4;
@@ -159,7 +160,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_con
  }  // namespace
  
  VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
-@@ -239,9 +240,10 @@
+@@ -239,9 +240,10 @@ void VerticalTabStripBottomContainer::SetSoraWorkspaces(
        features::IsRoundedIconsEnabled() ? vector_icons::kAddWeight500CustomIcon
                                          : vector_icons::kAddOldIcon,
        ui::kColorIcon));
@@ -175,7 +176,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_con
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-@@ -199,7 +199,6 @@
+@@ -199,7 +199,6 @@ constexpr int kSoraButtonRowHeight = 36;
  constexpr int kSoraLocationRowHeight = 37;
  constexpr int kSoraLocationBarMargin = 1;
  constexpr int kSoraButtonGap = 2;
@@ -183,7 +184,7 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui
  
  // Gets the display mode for a given browser.
  ToolbarView::DisplayMode GetDisplayMode(BrowserWindowInterface* browser) {
-@@ -656,9 +655,10 @@
+@@ -654,9 +653,10 @@ void ToolbarView::Init() {
    sora_compact_mode_button_->SetVectorIcon(features::IsRoundedIconsEnabled()
                                                 ? kDockToLeftIcon
                                                 : kDockToLeftOldIcon);

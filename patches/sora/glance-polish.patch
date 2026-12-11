@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
 --- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
 +++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
-@@ -296,6 +296,7 @@
+@@ -299,6 +299,7 @@
  #include "ui/gfx/favicon_size.h"
  #include "ui/gfx/geometry/point.h"
  #include "ui/gfx/geometry/point_conversions.h"
@@ -9,7 +9,7 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
  #include "ui/gfx/image/image.h"
  #include "ui/gfx/image/image_skia.h"
  #include "ui/gfx/image/image_skia_operations.h"
-@@ -391,6 +392,8 @@
+@@ -394,6 +395,8 @@
  
  #if !BUILDFLAG(IS_ANDROID)
  #include "chrome/browser/devtools/devtools_policy_dialog.h"
@@ -18,16 +18,16 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
  #include "chrome/browser/ui/toasts/api/toast_id.h"
  #include "chrome/browser/ui/toasts/toast_controller.h"
  #include "chrome/browser/ui/toasts/toast_features.h"
-@@ -444,6 +447,8 @@
-     IDC_SPELLCHECK_LANGUAGES_FIRST + kMaxLanguages - 1;
+@@ -449,6 +452,8 @@ constexpr int IDC_SPELLCHECK_LANGUAGES_LAST =
  
  constexpr int kTabMenuIconSize = 16;
-+
-+constexpr int kSoraOpenLinkInGlanceCommandId = 50119;
  
++constexpr int kSoraOpenLinkInGlanceCommandId = 50119;
++
  base::OnceCallback<void(RenderViewContextMenu*)>* GetMenuShownCallback() {
    static base::NoDestructor<base::OnceCallback<void(RenderViewContextMenu*)>>
-@@ -775,6 +780,10 @@
+       callback;
+@@ -810,6 +815,10 @@ int CollapseCommandsForUMA(int id) {
      return IDC_OPEN_LINK_IN_PROFILE_FIRST;
    }
  
@@ -38,20 +38,20 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
    return id;
  }
  
-@@ -2057,6 +2066,12 @@
-         menu_model_.SetElementIdentifierAt(command_index,
+@@ -2098,6 +2107,12 @@ void RenderViewContextMenu::AppendLinkItems() {
                                             kOpenLinkInSplitMenuItem);
        }
-+    }
+     }
 +
 +    if (show_open_in_new_tab && IsNormalBrowser() &&
 +        params_.link_url.SchemeIsHTTPOrHTTPS()) {
 +      menu_model_.AddItem(kSoraOpenLinkInGlanceCommandId,
 +                          u"Open Link in Glance");
-     }
++    }
  #endif
  
-@@ -3561,6 +3576,10 @@
+     if (params_.link_url.is_valid()) {
+@@ -3699,6 +3714,10 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
               params_.link_url.IsStandard() &&
               IsOpenLinkAllowedByDlp(params_.link_url);
  
@@ -62,10 +62,10 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
      case IDC_CONTENT_CONTEXT_COPYLINKLOCATION:
        return params_.unfiltered_link_url.is_valid();
  
-@@ -3949,6 +3968,20 @@
+@@ -4092,6 +4111,20 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
      case IDC_CONTENT_CONTEXT_OPENLINKSPLITVIEW:
  #if !BUILDFLAG(IS_ANDROID)
-       OpenLinkInSplitView(split_tabs::SplitTabLayout::kSideBySide);
+       OpenLinkInSplitView();
 +#endif  // !BUILDFLAG(IS_ANDROID)
 +      break;
 +
@@ -86,7 +86,7 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
 diff --git a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
 --- a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
 +++ b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
-@@ -789,11 +789,8 @@
+@@ -876,11 +876,8 @@ void BrowserWebContentsDelegate::SetContentsBounds(content::WebContents* source,
  
  void BrowserWebContentsDelegate::UpdateTargetURL(content::WebContents* source,
                                                   const GURL& url) {
@@ -100,12 +100,10 @@ diff --git a/chrome/browser/ui/browser_web_contents_delegate/browser_web_content
    }
  
    std::vector<StatusBubble*> status_bubbles =
-@@ -808,6 +805,26 @@
-       break;
-     }
+@@ -897,6 +894,26 @@ void BrowserWebContentsDelegate::UpdateTargetURL(content::WebContents* source,
    }
-+}
-+
+ }
+ 
 +bool BrowserWebContentsDelegate::SupportsGlance() const {
 +  return GlanceController::IsSupported(*browser_);
 +}
@@ -124,33 +122,35 @@ diff --git a/chrome/browser/ui/browser_web_contents_delegate/browser_web_content
 +    glance_controller_ = std::make_unique<GlanceController>(*browser_);
 +  }
 +  return glance_controller_.get();
- }
- 
++}
++
  bool BrowserWebContentsDelegate::PreHandleMouseEvent(
+     content::WebContents* source,
+     const blink::WebMouseEvent& event) {
 diff --git a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h
 --- a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h
 +++ b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h
-@@ -12,6 +12,7 @@
- #include "content/public/browser/file_select_listener.h"
+@@ -13,6 +13,7 @@
  #include "content/public/browser/web_contents_delegate.h"
+ #include "ui/base/mojom/window_open_disposition.mojom-forward.h"
  #include "ui/base/unowned_user_data/scoped_unowned_user_data.h"
 +#include "ui/gfx/geometry/point.h"
  
  class BrowserUiController;
  class BrowserWindow;
-@@ -52,6 +53,11 @@
-   static BrowserWebContentsDelegate* From(BrowserWindowInterface* browser);
+@@ -54,6 +55,11 @@ class BrowserWebContentsDelegate : public content::WebContentsDelegate {
    static const BrowserWebContentsDelegate* From(
        const BrowserWindowInterface* browser);
-+
+ 
 +  bool SupportsGlance() const;
 +  void OpenLinkInGlance(content::WebContents* source,
 +                        const GURL& url,
 +                        const gfx::Point& point_in_screen);
- 
++
    // content::WebContentsDelegate:
    content::PictureInPictureResult EnterPictureInPicture(
-@@ -264,6 +270,8 @@
+       content::WebContents* web_contents) override;
+@@ -260,6 +266,8 @@ class BrowserWebContentsDelegate : public content::WebContentsDelegate {
        content::RenderFrameHost* render_frame_host) override;
  
   private:
@@ -159,44 +159,26 @@ diff --git a/chrome/browser/ui/browser_web_contents_delegate/browser_web_content
    const base::ElapsedTimer creation_timer_;
  
    const raw_ref<ExclusiveAccessManager> exclusive_access_manager_;
-diff --git a/chrome/browser/ui/tab_helpers.h b/chrome/browser/ui/tab_helpers.h
---- a/chrome/browser/ui/tab_helpers.h
-+++ b/chrome/browser/ui/tab_helpers.h
-@@ -26,6 +26,7 @@
- }  // namespace chrome
- 
- class PreviewTab;
-+class GlanceController;
- 
- #endif  // BUILDFLAG(IS_ANDROID)
- 
-@@ -78,6 +79,9 @@
- 
-   // Link Preview shows a preview of a page, then promote it as a new tab.
-   friend class PreviewTab;
-+#if !BUILDFLAG(IS_ANDROID)
-+  friend class GlanceController;
-+#endif  // !BUILDFLAG(IS_ANDROID)
- 
-   // FYI: Do NOT add any more friends here. The functions above are the ONLY
-   // ones that need to call AttachTabHelpers; if you think you do, re-read the
 diff --git a/chrome/browser/ui/views/glance/BUILD.gn b/chrome/browser/ui/views/glance/BUILD.gn
 --- a/chrome/browser/ui/views/glance/BUILD.gn
 +++ b/chrome/browser/ui/views/glance/BUILD.gn
-@@ -1,6 +1,8 @@
- # Copyright 2026 The Sora Browser Authors
+@@ -2,6 +2,8 @@
  # Use of this source code is governed by a BSD-style license that can be
  # found in the LICENSE file.
-+
-+import("//build/config/ui.gni")
  
++import("//build/config/ui.gni")
++
  assert(!is_android)
  
-@@ -22,13 +24,16 @@
+ source_set("glance") {
+@@ -21,14 +23,21 @@ source_set("glance") {
+     "//cc/paint",
      "//chrome/app:generated_resources",
      "//chrome/app/vector_icons",
++    "//chrome/browser/profiles:profile",
++    "//chrome/browser/sessions",
      "//chrome/browser/ui:browser_tabstrip",
-+    "//chrome/browser/ui:tab_helpers",
++    "//chrome/browser/ui/autofill",
      "//chrome/browser/ui/browser_window",
 +    "//chrome/browser/ui/color:color_headers",
      "//chrome/browser/ui/navigator",
@@ -204,12 +186,14 @@ diff --git a/chrome/browser/ui/views/glance/BUILD.gn b/chrome/browser/ui/views/g
      "//chrome/browser/ui/views:theme_copying_widget",
      "//chrome/browser/ui/views/frame:browser_view_header",
      "//chrome/browser/ui/views/frame:contents_container_view",
++    "//components/infobars/content",
      "//components/input",
 +    "//components/javascript_dialogs",
++    "//components/zoom",
      "//skia",
      "//third_party/blink/public/common:headers",
      "//content/public/common",
-@@ -41,4 +46,7 @@
+@@ -41,4 +50,7 @@ source_set("glance") {
      "//ui/strings",
      "//ui/views/controls/webview",
    ]
@@ -233,26 +217,33 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browse
  #include "base/functional/bind.h"
  #include "base/location.h"
  #include "base/numerics/safe_conversions.h"
-@@ -20,13 +22,18 @@
+@@ -18,15 +20,25 @@
+ #include "base/time/time.h"
+ #include "cc/paint/paint_flags.h"
  #include "chrome/app/vector_icons/vector_icons.h"
++#include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/sessions/session_tab_helper_factory.h"
++#include "chrome/browser/ui/autofill/autofill_client_provider.h"
++#include "chrome/browser/ui/autofill/autofill_client_provider_factory.h"
  #include "chrome/browser/ui/browser_tabstrip.h"
  #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 +#include "chrome/browser/ui/color/chrome_color_id.h"
  #include "chrome/browser/ui/navigator/browser_navigator_params.h"
-+#include "chrome/browser/ui/tab_helpers.h"
  #include "chrome/browser/ui/tabs/tab_strip_model.h"
  #include "chrome/browser/ui/views/frame/browser_view.h"
  #include "chrome/browser/ui/views/frame/contents_container_view.h"
  #include "chrome/browser/ui/views/theme_copying_widget.h"
  #include "chrome/grit/generated_resources.h"
++#include "components/infobars/content/content_infobar_manager.h"
  #include "components/input/native_web_keyboard_event.h"
 +#include "components/javascript_dialogs/app_modal_dialog_manager.h"
++#include "components/zoom/zoom_controller.h"
 +#include "content/public/browser/focused_node_details.h"
 +#include "content/public/browser/keyboard_event_processing_result.h"
  #include "content/public/browser/navigation_controller.h"
  #include "content/public/browser/navigation_handle.h"
  #include "content/public/browser/page_navigator.h"
-@@ -45,26 +52,41 @@
+@@ -45,27 +57,42 @@
  #include "ui/base/window_open_disposition.h"
  #include "ui/color/color_id.h"
  #include "ui/color/color_provider.h"
@@ -286,15 +277,16 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browse
  #include "ui/views/controls/highlight_path_generator.h"
  #include "ui/views/controls/native/native_view_host.h"
  #include "ui/views/controls/webview/webview.h"
-+
+ 
 +#if defined(USE_AURA)
 +#include "ui/aura/window.h"
 +#include "ui/aura/window_observer.h"
 +#endif
- 
++
  namespace {
  
-@@ -81,12 +103,80 @@
+ constexpr float kCardWidthFraction = 0.8f;
+@@ -81,6 +108,29 @@ constexpr int kButtonsSpacing = 12;
  constexpr float kDragThreshold = 4.0f;
  constexpr base::TimeDelta kOpenDuration = base::Milliseconds(350);
  
@@ -324,11 +316,10 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browse
  constexpr int kModifierMask =
      blink::WebInputEvent::kShiftKey | blink::WebInputEvent::kControlKey |
      blink::WebInputEvent::kAltKey | blink::WebInputEvent::kMetaKey;
- 
- bool IsDarkFrame(const ui::ColorProvider* color_provider) {
+@@ -89,6 +139,51 @@ bool IsDarkFrame(const ui::ColorProvider* color_provider) {
    return color_utils::IsDark(color_provider->GetColor(ui::kColorFrameActive));
-+}
-+
+ }
+ 
 +double SpringProgress(double t) {
 +  if (t >= 1.0) {
 +    return 1.0;
@@ -372,10 +363,12 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browse
 +             base::TimeDelta duration,
 +             base::TimeDelta delay = base::TimeDelta()) {
 +  return std::clamp((elapsed - delay) / duration, 0.0, 1.0);
- }
- 
++}
++
  class GlanceButton : public views::ImageButton {
-@@ -96,27 +186,56 @@
+   METADATA_HEADER(GlanceButton, views::ImageButton)
+ 
+@@ -96,27 +191,56 @@ class GlanceButton : public views::ImageButton {
    GlanceButton(PressedCallback callback,
                 const gfx::VectorIcon& icon,
                 const std::u16string& tooltip)
@@ -440,12 +433,11 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browse
            dark ? SkColorSetRGB(0xE2, 0xE2, 0xE2)
                 : SkColorSetRGB(0x1C, 0x1C, 0x1C),
            0.04f);
-@@ -125,8 +244,74 @@
+@@ -125,8 +249,74 @@ class GlanceButton : public views::ImageButton {
      flags.setAntiAlias(true);
      flags.setColor(color);
      const gfx::RectF bounds(GetLocalBounds());
 -    canvas->DrawCircle(bounds.CenterPoint(), bounds.width() / 2, flags);
--  }
 +    canvas->DrawRoundRect(bounds, bounds.height() / 2, flags);
 +  }
 +
@@ -488,7 +480,7 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browse
 +                      confirming_ ? ui::ColorVariant(SK_ColorWHITE)
 +                                  : ui::ColorVariant(kColorSoraAccent),
 +                      kButtonSize - 2 * kButtonPadding));
-+  }
+   }
 +
 +  void UpdateTransform(bool animate) {
 +    float scale = 1.0f;
@@ -517,7 +509,7 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browse
  };
  
  BEGIN_METADATA(GlanceButton)
-@@ -148,10 +333,11 @@
+@@ -148,10 +338,11 @@ class GlanceView : public views::View {
      base::RemoveChars(
          l10n_util::GetStringUTF16(IDS_CONTENT_CONTEXT_OPENLINKNEWTAB), u"&",
          &open_as_tab);
@@ -531,7 +523,7 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browse
      buttons_.push_back(AddChildView(std::make_unique<GlanceButton>(
          base::BindRepeating(&GlanceController::RequestOpenAsTab,
                              base::Unretained(controller), /*split=*/false),
-@@ -165,26 +351,43 @@
+@@ -165,26 +356,43 @@ class GlanceView : public views::View {
  
    views::WebView* web_view() { return web_view_; }
  
@@ -586,7 +578,7 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browse
  
      cc::PaintFlags flags;
      flags.setAntiAlias(true);
-@@ -193,7 +396,7 @@
+@@ -193,7 +401,7 @@ class GlanceView : public views::View {
      flags.setLooper(gfx::CreateShadowDrawLooper({gfx::ShadowValue(
          kCardShadowOffset, kCardShadowBlur,
          SkColorSetA(SK_ColorBLACK, kCardShadowAlpha))}));
@@ -595,7 +587,7 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browse
    }
  
    bool OnMousePressed(const ui::MouseEvent& event) override {
-@@ -207,19 +410,131 @@
+@@ -207,19 +415,131 @@ class GlanceView : public views::View {
    }
  
   private:
@@ -728,7 +720,7 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browse
    browser_->GetTabStripModel()->AddObserver(this);
  }
  
-@@ -279,7 +594,8 @@
+@@ -279,7 +599,8 @@ bool GlanceController::OnMouseEvent(content::WebContents* source,
          base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
              FROM_HERE,
              base::BindOnce(&GlanceController::Open, weak_factory_.GetWeakPtr(),
@@ -738,7 +730,7 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browse
        }
        return true;
      }
-@@ -288,8 +604,46 @@
+@@ -288,8 +609,46 @@ bool GlanceController::OnMouseEvent(content::WebContents* source,
    }
  }
  
@@ -785,7 +777,7 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browse
    if (widget_) {
      widget_->Hide();
    }
-@@ -347,12 +701,37 @@
+@@ -347,12 +706,37 @@ void GlanceController::CloseContents(content::WebContents* source) {
    RequestClose();
  }
  
@@ -823,12 +815,10 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browse
        RequestClose();
        return true;
      }
-@@ -365,6 +744,38 @@
-   content::WebContents* parent = parent_.get();
-   return parent && parent->GetDelegate() &&
+@@ -367,6 +751,38 @@ bool GlanceController::HandleKeyboardEvent(
           parent->GetDelegate()->HandleKeyboardEvent(source, event);
-+}
-+
+ }
+ 
 +content::JavaScriptDialogManager* GlanceController::GetJavaScriptDialogManager(
 +    content::WebContents* source) {
 +  return javascript_dialogs::AppModalDialogManager::GetInstance();
@@ -859,10 +849,12 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browse
 +  base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
 +      FROM_HERE,
 +      base::BindOnce(&GlanceController::Close, weak_factory_.GetWeakPtr()));
- }
- 
++}
++
  void GlanceController::OnTabStripModelChanged(
-@@ -386,7 +797,7 @@
+     TabStripModel* tab_strip_model,
+     const TabStripModelChange& change,
+@@ -386,7 +802,7 @@ void GlanceController::OnViewBoundsChanged(views::View* observed_view) {
  void GlanceController::OnViewIsDeleting(views::View* observed_view) {
    view_observations_.RemoveAllObservations();
    container_ = nullptr;
@@ -871,7 +863,7 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browse
  }
  
  void GlanceController::OnWidgetDestroying(views::Widget* widget) {
-@@ -395,7 +806,8 @@
+@@ -395,7 +811,8 @@ void GlanceController::OnWidgetDestroying(views::Widget* widget) {
  }
  
  void GlanceController::Open(base::WeakPtr<content::WebContents> parent,
@@ -881,17 +873,23 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browse
    if (!parent || contents_) {
      return;
    }
-@@ -412,7 +824,9 @@
+@@ -412,7 +829,15 @@ void GlanceController::Open(base::WeakPtr<content::WebContents> parent,
  
    contents_ = content::WebContents::Create(
        content::WebContents::CreateParams(parent->GetBrowserContext()));
-+  TabHelpers::AttachTabHelpers(contents_.get());
++  // What TabFeatures needs to find already there if the page becomes a tab.
++  CreateSessionServiceTabHelper(contents_.get());
++  zoom::ZoomController::CreateForWebContents(contents_.get());
++  infobars::ContentInfoBarManager::CreateForWebContents(contents_.get());
++  autofill::AutofillClientProviderFactory::GetForProfile(
++      Profile::FromBrowserContext(contents_->GetBrowserContext()))
++      .CreateClientForWebContents(contents_.get());
    contents_->SetDelegate(this);
 +  Observe(contents_.get());
    content::NavigationController::LoadURLParams load_params(url);
    load_params.transition_type = ui::PAGE_TRANSITION_LINK;
    load_params.referrer = content::Referrer::SanitizeForRequest(
-@@ -441,14 +855,21 @@
+@@ -441,14 +866,21 @@ void GlanceController::Open(base::WeakPtr<content::WebContents> parent,
      return;
    }
    view->web_view()->RequestFocus();
@@ -902,13 +900,12 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browse
 -    settings.SetTransitionDuration(kOpenDuration);
 -    settings.SetTweenType(gfx::Tween::EASE_OUT);
 -    layer->SetOpacity(1.0f);
--  }
 +  background_scaler_ = std::make_unique<BackgroundScaler>(parent.get());
 +
 +  if (!gfx::Animation::ShouldRenderRichAnimation()) {
 +    background_scaler_->SetScale(kBackgroundScale);
 +    return;
-+  }
+   }
 +  gfx::Point link_center = gfx::ToRoundedPoint(point_in_screen);
 +  views::View::ConvertPointFromScreen(view, &link_center);
 +  link_rect_ = gfx::Rect(link_center.x() - kLinkRectSize / 2,
@@ -921,7 +918,7 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browse
  }
  
  void GlanceController::OpenAsTab(bool split) {
-@@ -466,6 +887,64 @@
+@@ -466,6 +898,64 @@ void GlanceController::OpenAsTab(bool split) {
                           blink::mojom::WindowFeatures());
  }
  
@@ -986,7 +983,7 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browse
  void GlanceController::Close() {
    base::WeakPtr<content::WebContents> parent = parent_;
    Destroy();
-@@ -509,6 +988,12 @@
+@@ -509,6 +999,12 @@ void GlanceController::Update() {
  void GlanceController::Destroy() {
    view_observations_.RemoveAllObservations();
    container_ = nullptr;
@@ -1017,7 +1014,7 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.h b/chrome/browser
  #include "ui/views/view_observer.h"
  #include "ui/views/widget/widget.h"
  #include "ui/views/widget/widget_observer.h"
-@@ -30,7 +35,13 @@
+@@ -30,7 +35,13 @@ namespace content {
  class WebContents;
  }  // namespace content
  
@@ -1031,7 +1028,7 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.h b/chrome/browser
                           public TabStripModelObserver,
                           public views::ViewObserver,
                           public views::WidgetObserver {
-@@ -45,6 +56,9 @@
+@@ -45,6 +56,9 @@ class GlanceController : public content::WebContentsDelegate,
    void OnTargetURLChanged(content::WebContents* source, const GURL& url);
    bool OnMouseEvent(content::WebContents* source,
                      const blink::WebMouseEvent& event);
@@ -1041,7 +1038,7 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.h b/chrome/browser
  
    void RequestClose();
    void RequestOpenAsTab(bool split);
-@@ -63,8 +77,19 @@
+@@ -63,8 +77,19 @@ class GlanceController : public content::WebContentsDelegate,
        bool user_gesture,
        bool* was_blocked) override;
    void CloseContents(content::WebContents* source) override;
@@ -1061,7 +1058,7 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.h b/chrome/browser
  
    void OnTabStripModelChanged(
        TabStripModel* tab_strip_model,
-@@ -77,9 +102,17 @@
+@@ -77,9 +102,17 @@ class GlanceController : public content::WebContentsDelegate,
    void OnWidgetDestroying(views::Widget* widget) override;
  
   private:
@@ -1080,7 +1077,7 @@ diff --git a/chrome/browser/ui/views/glance/glance_controller.h b/chrome/browser
    void Update();
    void Destroy();
    views::View* GetParentContainer();
-@@ -99,6 +132,18 @@
+@@ -99,6 +132,18 @@ class GlanceController : public content::WebContentsDelegate,
    raw_ptr<views::View> container_ = nullptr;
    bool closing_ = false;
  

@@ -1,7 +1,7 @@
 diff --git a/chrome/BUILD.gn b/chrome/BUILD.gn
 --- a/chrome/BUILD.gn
 +++ b/chrome/BUILD.gn
-@@ -197,6 +197,7 @@
+@@ -197,6 +197,7 @@ if (!is_android && !is_mac) {
  
        data_deps += [
          "//chrome/app/version_assembly:version_assembly_manifest",
@@ -20,7 +20,7 @@ diff --git a/chrome/browser/extensions/component_loader.cc b/chrome/browser/exte
  #include "extensions/common/file_util.h"
  #include "extensions/common/manifest_constants.h"
  #include "pdf/buildflags.h"
-@@ -781,6 +782,31 @@
+@@ -809,6 +810,31 @@ void ComponentLoader::AddDefaultComponentExtensionsWithBackgroundPages(
  #endif  // BUILDFLAG(IS_CHROMEOS)
    }
  
@@ -50,12 +50,12 @@ diff --git a/chrome/browser/extensions/component_loader.cc b/chrome/browser/exte
 +  }
 +
    AddAimEligibilityExtension();
+   AddNewTabPageExtension();
    AddGlicExtension();
-   AddContextualTasksExtension();
 diff --git a/chrome/installer/mini_installer/chrome.release b/chrome/installer/mini_installer/chrome.release
 --- a/chrome/installer/mini_installer/chrome.release
 +++ b/chrome/installer/mini_installer/chrome.release
-@@ -57,6 +57,7 @@
+@@ -57,6 +57,7 @@ SmallLogo.png: %(VersionDir)s\VisualElements\
  # MEI Preload sub dir
  #
  MEIPreload\manifest.json: %(VersionDir)s\MEIPreload\
@@ -66,21 +66,21 @@ diff --git a/chrome/installer/mini_installer/chrome.release b/chrome/installer/m
 diff --git a/chrome/tools/build/win/FILES.cfg b/chrome/tools/build/win/FILES.cfg
 --- a/chrome/tools/build/win/FILES.cfg
 +++ b/chrome/tools/build/win/FILES.cfg
-@@ -732,6 +732,10 @@
+@@ -731,6 +731,10 @@ FILES = [
+     'filename': 'MEIPreload/manifest.json',
      'buildtype': ['official'],
    },
-   {
++  {
 +    'filename': 'resources/ublock_origin',
 +    'buildtype': ['dev', 'official'],
 +  },
-+  {
+   {
      'filename': 'MEIPreload/preloaded_data.pb',
      'buildtype': ['official'],
-   },
 diff --git a/chrome/tools/build/win/create_installer_archive.py b/chrome/tools/build/win/create_installer_archive.py
 --- a/chrome/tools/build/win/create_installer_archive.py
 +++ b/chrome/tools/build/win/create_installer_archive.py
-@@ -217,6 +217,18 @@
+@@ -217,6 +217,18 @@ def CopySectionFilesToStagingDir(
                  )
              continue
  

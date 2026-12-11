@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc b/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc
 --- a/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc
 +++ b/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc
-@@ -221,11 +221,11 @@
+@@ -221,11 +221,11 @@ base::TimeDelta MemorySaverModePolicy::GetTimeBeforeDiscardForCurrentMode()
      const {
    switch (mode_) {
      case MemorySaverModeAggressiveness::kConservative:
@@ -19,7 +19,7 @@ diff --git a/chrome/browser/performance_manager/policies/memory_saver_mode_polic
 diff --git a/chrome/browser/performance_manager/policies/memory_saver_mode_policy_unittest.cc b/chrome/browser/performance_manager/policies/memory_saver_mode_policy_unittest.cc
 --- a/chrome/browser/performance_manager/policies/memory_saver_mode_policy_unittest.cc
 +++ b/chrome/browser/performance_manager/policies/memory_saver_mode_policy_unittest.cc
-@@ -22,9 +22,9 @@
+@@ -23,9 +23,9 @@ namespace performance_manager::policies {
  namespace {
  // These discard timeouts are based on the values in
  // `MemorySaverModePolicy::GetTimeBeforeDiscardForCurrentMode`.
@@ -32,7 +32,7 @@ diff --git a/chrome/browser/performance_manager/policies/memory_saver_mode_polic
  }  // namespace
  
  class TestTabRevisitTracker : public TabRevisitTracker {
-@@ -184,8 +184,7 @@
+@@ -185,8 +185,7 @@ TEST_F(MemorySaverModeTest, DontDiscardAfterBackgroundedIfSuspended) {
    task_env().SuspendedFastForwardBy(base::Hours(10));
    ::testing::Mock::VerifyAndClearExpectations(discarder());
  
@@ -42,7 +42,7 @@ diff --git a/chrome/browser/performance_manager/policies/memory_saver_mode_polic
    ::testing::Mock::VerifyAndClearExpectations(discarder());
  
    // Suspend again for more than the expected time, no discard should happen.
-@@ -197,7 +196,7 @@
+@@ -198,7 +197,7 @@ TEST_F(MemorySaverModeTest, DontDiscardAfterBackgroundedIfSuspended) {
  
    // Finally advance un-suspended until the time is elapsed, the tab should be
    // discarded.

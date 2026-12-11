@@ -1,147 +1,21 @@
 diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
 --- a/chrome/browser/ui/BUILD.gn
 +++ b/chrome/browser/ui/BUILD.gn
-@@ -1103,6 +1103,14 @@
-       "//ui/base",
-     ]
+@@ -1092,6 +1092,14 @@ if (!is_android) {
    }
-+}
-+
+ }
+ 
 +source_set("sora_onboarding_assembly") {
 +  sources = [
 +    "sora_onboarding_assembly.cc",
 +    "sora_onboarding_assembly.h",
 +  ]
 +  public_deps = [ "//base" ]
- }
- 
++}
++
  source_set("sora_keyboard_shortcuts") {
-diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
---- a/chrome/browser/ui/views/frame/BUILD.gn
-+++ b/chrome/browser/ui/views/frame/BUILD.gn
-@@ -543,6 +543,7 @@
-   public_deps = [
-     ":base_tab_strip_region_view",
-     "//base",
-+    "//chrome/browser/ui:sora_onboarding_assembly",
-     "//chrome/browser/ui/animation",
-     "//chrome/browser/ui/omnibox",
-     "//chrome/browser/ui/tabs",
-diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
---- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-+++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-@@ -513,9 +513,11 @@
-   }
- 
-   SetNotifyEnterExitOnChild(true);
-+  sora::AddAssemblyObserver(this);
- }
- 
- VerticalTabStripRegionView::~VerticalTabStripRegionView() {
-+  sora::RemoveAssemblyObserver(this);
-   for (const auto& lock : hover_locks_) {
-     lock->ClearRegionViewOnDestruction();
-   }
-@@ -1356,7 +1358,7 @@
- 
- bool VerticalTabStripRegionView::IsSoraCompactMode() const {
-   const views::Widget* const widget = GetWidget();
--  return sora_compact_mode_.GetValue() &&
-+  return (sora_compact_mode_.GetValue() || sora_assembly_.has_value()) &&
-          state_controller_->ShouldDisplayVerticalTabs() &&
-          !(widget && widget->IsFullscreen());
- }
-@@ -1373,8 +1375,44 @@
-   InvalidateLayout();
- }
- 
-+void VerticalTabStripRegionView::OnAssemblyStageChanged() {
-+  SoraUpdateAssembly();
-+}
-+
-+void VerticalTabStripRegionView::SoraUpdateAssembly() {
-+  content::WebContents* const contents =
-+      tab_strip_model() ? tab_strip_model()->GetActiveWebContents() : nullptr;
-+  std::optional<bool> assembly;
-+  switch (contents ? sora::GetAssemblyStage(contents)
-+                   : sora::AssemblyStage::kNone) {
-+    case sora::AssemblyStage::kNone:
-+      break;
-+    case sora::AssemblyStage::kSidebarHidden:
-+      assembly = false;
-+      break;
-+    case sora::AssemblyStage::kSidebarShown:
-+      assembly = true;
-+      break;
-+  }
-+  if (assembly == sora_assembly_) {
-+    return;
-+  }
-+  const bool layout_changed =
-+      assembly.has_value() != sora_assembly_.has_value();
-+  sora_assembly_ = assembly;
-+  if (layout_changed && !sora_compact_mode_.GetValue()) {
-+    OnSoraCompactModeChanged();
-+    browser_view()->InvalidateLayout();
-+  }
-+  UpdateSoraCompactReveal(std::nullopt);
-+}
-+
- void VerticalTabStripRegionView::UpdateSoraCompactReveal(
-     std::optional<bool> hovered) {
-+  if (sora_assembly_) {
-+    AnimateSoraCompactReveal(*sora_assembly_);
-+    return;
-+  }
-   if (force_collapse_lock_count_ > 0) {
-     AnimateSoraCompactReveal(false);
-     return;
-@@ -1744,6 +1782,7 @@
-     const tabs::TabInterface* active_tab) {
-   BaseTabStripRegionView::OnActiveTabChanged(active_tab);
-   omnibox_tab_helper_observation_.Reset();
-+  SoraUpdateAssembly();
- 
-   if (active_tab) {
-     OmniboxTabHelper* const tab_helper =
-diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
---- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
-+++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
-@@ -15,6 +15,7 @@
- #include "base/timer/timer.h"
- #include "chrome/browser/ui/animation/browser_animation_types.h"
- #include "chrome/browser/ui/omnibox/omnibox_tab_helper.h"
-+#include "chrome/browser/ui/sora_onboarding_assembly.h"
- #include "chrome/browser/ui/tabs/tab_data.h"
- #include "chrome/browser/ui/tabs/vertical_tab_strip_state.h"
- #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
-@@ -64,7 +65,8 @@
-       public tabs::VerticalTabStripStateController::Delegate,
-       public OrganizerPanelHost,
-       public views::LayoutDelegate,
--      public views::AnimationDelegateViews {
-+      public views::AnimationDelegateViews,
-+      public sora::AssemblyObserver {
-   METADATA_HEADER(VerticalTabStripRegionView, BaseTabStripRegionView)
- 
-  public:
-@@ -224,6 +226,8 @@
-   void EndSoraWorkspaceSlide();
-   void ResetSoraWidth();
-   void OnSoraCompactModeChanged();
-+  void OnAssemblyStageChanged() override;
-+  void SoraUpdateAssembly();
-   void UpdateSoraCompactReveal(std::optional<bool> hovered);
-   void AnimateSoraCompactReveal(bool show);
-   void OnSoraCompactExitDelayElapsed();
-@@ -329,6 +333,7 @@
- 
-   BooleanPrefMember sora_compact_mode_;
-   bool sora_compact_revealed_ = false;
-+  std::optional<bool> sora_assembly_;
-   int sora_toolbar_inset_ = 0;
-   gfx::SlideAnimation sora_compact_reveal_{this};
- 
+   sources = [
+     "sora_keyboard_shortcuts.cc",
 diff --git a/chrome/browser/ui/sora_onboarding_assembly.cc b/chrome/browser/ui/sora_onboarding_assembly.cc
 new file mode 100644
 --- /dev/null
@@ -244,3 +118,129 @@ new file mode 100644
 +}  // namespace sora
 +
 +#endif  // CHROME_BROWSER_UI_SORA_ONBOARDING_ASSEMBLY_H_
+diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
+--- a/chrome/browser/ui/views/frame/BUILD.gn
++++ b/chrome/browser/ui/views/frame/BUILD.gn
+@@ -532,6 +532,7 @@ source_set("vertical_tab_strip_region_view") {
+   public_deps = [
+     ":base_tab_strip_region_view",
+     "//base",
++    "//chrome/browser/ui:sora_onboarding_assembly",
+     "//chrome/browser/ui/animation",
+     "//chrome/browser/ui/omnibox",
+     "//chrome/browser/ui/tabs",
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+@@ -512,9 +512,11 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+   }
+ 
+   SetNotifyEnterExitOnChild(true);
++  sora::AddAssemblyObserver(this);
+ }
+ 
+ VerticalTabStripRegionView::~VerticalTabStripRegionView() {
++  sora::RemoveAssemblyObserver(this);
+   for (const auto& lock : hover_locks_) {
+     lock->ClearRegionViewOnDestruction();
+   }
+@@ -1362,7 +1364,7 @@ bool VerticalTabStripRegionView::IsSoraToolbarInSidebar() const {
+ 
+ bool VerticalTabStripRegionView::IsSoraCompactMode() const {
+   const views::Widget* const widget = GetWidget();
+-  return sora_compact_mode_.GetValue() &&
++  return (sora_compact_mode_.GetValue() || sora_assembly_.has_value()) &&
+          state_controller_->ShouldDisplayVerticalTabs() &&
+          !(widget && widget->IsFullscreen());
+ }
+@@ -1379,8 +1381,44 @@ void VerticalTabStripRegionView::OnSoraCompactModeChanged() {
+   InvalidateLayout();
+ }
+ 
++void VerticalTabStripRegionView::OnAssemblyStageChanged() {
++  SoraUpdateAssembly();
++}
++
++void VerticalTabStripRegionView::SoraUpdateAssembly() {
++  content::WebContents* const contents =
++      tab_strip_model() ? tab_strip_model()->GetActiveWebContents() : nullptr;
++  std::optional<bool> assembly;
++  switch (contents ? sora::GetAssemblyStage(contents)
++                   : sora::AssemblyStage::kNone) {
++    case sora::AssemblyStage::kNone:
++      break;
++    case sora::AssemblyStage::kSidebarHidden:
++      assembly = false;
++      break;
++    case sora::AssemblyStage::kSidebarShown:
++      assembly = true;
++      break;
++  }
++  if (assembly == sora_assembly_) {
++    return;
++  }
++  const bool layout_changed =
++      assembly.has_value() != sora_assembly_.has_value();
++  sora_assembly_ = assembly;
++  if (layout_changed && !sora_compact_mode_.GetValue()) {
++    OnSoraCompactModeChanged();
++    browser_view()->InvalidateLayout();
++  }
++  UpdateSoraCompactReveal(std::nullopt);
++}
++
+ void VerticalTabStripRegionView::UpdateSoraCompactReveal(
+     std::optional<bool> hovered) {
++  if (sora_assembly_) {
++    AnimateSoraCompactReveal(*sora_assembly_);
++    return;
++  }
+   if (force_collapse_lock_count_ > 0) {
+     AnimateSoraCompactReveal(false);
+     return;
+@@ -1779,6 +1817,7 @@ void VerticalTabStripRegionView::OnActiveTabChanged(
+   BaseTabStripRegionView::OnActiveTabChanged(active_tab);
+   omnibox_tab_helper_observation_.Reset();
+   OnOmniboxPopupVisibilityChanged(false);
++  SoraUpdateAssembly();
+ 
+   if (active_tab) {
+     OmniboxTabHelper* const tab_helper =
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
+@@ -15,6 +15,7 @@
+ #include "base/timer/timer.h"
+ #include "chrome/browser/ui/animation/browser_animation_types.h"
+ #include "chrome/browser/ui/omnibox/omnibox_tab_helper.h"
++#include "chrome/browser/ui/sora_onboarding_assembly.h"
+ #include "chrome/browser/ui/tabs/tab_data.h"
+ #include "chrome/browser/ui/tabs/vertical_tab_strip_state.h"
+ #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
+@@ -64,7 +65,8 @@ class VerticalTabStripRegionView final
+       public tabs::VerticalTabStripStateController::Delegate,
+       public OrganizerPanelHost,
+       public views::LayoutDelegate,
+-      public views::AnimationDelegateViews {
++      public views::AnimationDelegateViews,
++      public sora::AssemblyObserver {
+   METADATA_HEADER(VerticalTabStripRegionView, BaseTabStripRegionView)
+ 
+  public:
+@@ -227,6 +229,8 @@ class VerticalTabStripRegionView final
+   void EndSoraWorkspaceSlide();
+   void ResetSoraWidth();
+   void OnSoraCompactModeChanged();
++  void OnAssemblyStageChanged() override;
++  void SoraUpdateAssembly();
+   void UpdateSoraCompactReveal(std::optional<bool> hovered);
+   void AnimateSoraCompactReveal(bool show);
+   void OnSoraCompactExitDelayElapsed();
+@@ -335,6 +339,7 @@ class VerticalTabStripRegionView final
+   base::OneShotTimer paint_as_active_timer_;
+   BooleanPrefMember sora_compact_mode_;
+   bool sora_compact_revealed_ = false;
++  std::optional<bool> sora_assembly_;
+   int sora_toolbar_inset_ = 0;
+   gfx::SlideAnimation sora_compact_reveal_{this};
+ 

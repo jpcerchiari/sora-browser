@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
 --- a/chrome/browser/ui/views/tabs/vertical/BUILD.gn
 +++ b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
-@@ -98,6 +98,7 @@
+@@ -95,6 +95,7 @@ source_set("impl") {
      "//components/tabs:impl",
      "//components/vector_icons",
      "//content/public/browser",
@@ -40,7 +40,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
  #include "third_party/icu/source/common/unicode/uchar.h"
  #include "third_party/icu/source/common/unicode/utf16.h"
  #include "ui/base/l10n/l10n_util.h"
-@@ -306,6 +312,25 @@
+@@ -306,6 +312,25 @@ void SoraWorkspacesController::OnTabStripModelChanged(
        }
      }
    }
@@ -66,7 +66,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
    if (change.type() == TabStripModelChange::kInserted) {
      for (const TabStripModelChange::ContentsWithIndex& inserted :
           change.GetInsert()->contents) {
-@@ -328,6 +353,13 @@
+@@ -328,6 +353,13 @@ void SoraWorkspacesController::OnTabWillBeRemoved(tabs::TabInterface* tab,
      return;
    }
    const std::optional<tab_groups::TabGroupId> group = tab->GetGroup();
@@ -80,12 +80,10 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
    if (!group || group != GetActiveWorkspace() ||
        !model_->group_model()->ContainsTabGroup(*group)) {
      return;
-@@ -341,6 +373,41 @@
-                        .visual_data = *tab_group->visual_data(),
-                        .isolation = sora::GetSpaceIsolation(tab->GetContents()),
+@@ -343,6 +375,41 @@ void SoraWorkspacesController::OnTabWillBeRemoved(tabs::TabInterface* tab,
                         .index = index};
-+}
-+
+ }
+ 
 +void SoraWorkspacesController::ClearSpaceDataIfUnused(
 +    const std::string& isolation) {
 +  Profile* const profile = browser_->GetProfile();
@@ -119,13 +117,15 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
 +                             base::DoNothing());
 +  partition->GetNetworkContext()->ClearHttpCache(
 +      base::Time(), base::Time::Max(), /*filter=*/nullptr, base::DoNothing());
- }
- 
++}
++
  void SoraWorkspacesController::OnTabPinnedStateChanged(tabs::TabInterface* tab,
+                                                        int index) {
+   ScheduleUpdate();
 diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
 --- a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
 +++ b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
-@@ -113,6 +113,7 @@
+@@ -113,6 +113,7 @@ class SoraWorkspacesController : public TabStripModelObserver {
        std::optional<tab_groups::TabGroupColorId> color,
        const std::string& isolation);
    std::string GetIsolation(const tab_groups::TabGroupId& workspace) const;
@@ -133,7 +133,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h 
    void ExpandIfCollapsed(const tab_groups::TabGroupId& workspace);
    void SetTitle(const tab_groups::TabGroupId& workspace,
                  const std::u16string& title);
-@@ -139,6 +140,8 @@
+@@ -139,6 +140,8 @@ class SoraWorkspacesController : public TabStripModelObserver {
    };
    std::optional<ClosingWorkspace> closing_workspace_;
  

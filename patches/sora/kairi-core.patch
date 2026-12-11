@@ -1,7 +1,7 @@
 diff --git a/chrome/app/chrome_command_ids.h b/chrome/app/chrome_command_ids.h
 --- a/chrome/app/chrome_command_ids.h
 +++ b/chrome/app/chrome_command_ids.h
-@@ -141,6 +141,7 @@
+@@ -130,6 +130,7 @@
  #define IDC_SORA_SELECT_WORKSPACE_7   34117
  #define IDC_SORA_SELECT_WORKSPACE_8   34118
  #define IDC_SORA_SELECT_WORKSPACE_9   34119
@@ -12,7 +12,7 @@ diff --git a/chrome/app/chrome_command_ids.h b/chrome/app/chrome_command_ids.h
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -10977,4 +10977,32 @@
+@@ -9670,4 +9670,32 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="888068222497162794">Usa as mesmas contas, cookies e histórico dos seus outros espaços.</translation>
  <translation id="708878808154461855">Começa do zero, como outro perfil: sem contas conectadas, cookies nem histórico.</translation>
  <translation id="3010447890360379463">Criar espaço</translation>
@@ -45,6 +45,7 @@ diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/res
 +<translation id="1342303529220770164">O que você anexa a uma pergunta (a página, uma seleção, outras abas) vai para o agente que você usa, na sua própria conta. Janelas anônimas nunca chegam a um agente.</translation>
 +<translation id="7473555040328423550">Adicionar aba</translation>
  </translationbundle>
+\ No newline at end of file
 diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 --- a/chrome/app/sora_strings.grdp
 +++ b/chrome/app/sora_strings.grdp
@@ -176,7 +177,7 @@ diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 diff --git a/chrome/browser/profiles/BUILD.gn b/chrome/browser/profiles/BUILD.gn
 --- a/chrome/browser/profiles/BUILD.gn
 +++ b/chrome/browser/profiles/BUILD.gn
-@@ -1026,6 +1026,7 @@
+@@ -1051,6 +1051,7 @@ source_set("profiles_extra_parts_impl") {
  
    if (is_win) {
      deps += [
@@ -197,7 +198,7 @@ diff --git a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
  #include "chrome/browser/ui/toolbar/pinned_toolbar/pinned_toolbar_actions_model_factory.h"
  #include "chrome/browser/ui/toolbar/toolbar_actions_model_factory.h"
  #include "chrome/browser/ui/ui_features.h"
-@@ -1289,6 +1292,11 @@
+@@ -1290,6 +1293,11 @@ void ChromeBrowserMainExtraPartsProfiles::
    PersonalContextServiceFactory::GetInstance();
  #if !BUILDFLAG(IS_ANDROID)
    PinnedTabServiceFactory::GetInstance();
@@ -212,7 +213,7 @@ diff --git a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
 diff --git a/chrome/browser/resources/BUILD.gn b/chrome/browser/resources/BUILD.gn
 --- a/chrome/browser/resources/BUILD.gn
 +++ b/chrome/browser/resources/BUILD.gn
-@@ -87,6 +87,7 @@
+@@ -91,6 +91,7 @@ group("resources") {
        "password_manager:resources",
        "profile_internals:resources",
        "search_engine_choice:resources",
@@ -220,214 +221,6 @@ diff --git a/chrome/browser/resources/BUILD.gn b/chrome/browser/resources/BUILD.
        "sora_onboarding:resources",
        "settings:resources",
        "settings_shared:resources",
-diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
---- a/chrome/browser/sora/BUILD.gn
-+++ b/chrome/browser/sora/BUILD.gn
-@@ -32,11 +32,13 @@
- 
- test("sora_unittests") {
-   sources = [
-+    "kairi/kairi_agent_unittest.cc",
-     "sora_bangs_unittest.cc",
-     "sora_url_cleaner_unittest.cc",
-   ]
-   deps = [
-     ":url_cleaner",
-+    "//chrome/browser/sora/kairi:agent",
-     "//components/omnibox/browser:sora_bangs",
-     "//base/test:run_all_unittests",
-     "//testing/gtest",
-diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
---- a/chrome/browser/ui/BUILD.gn
-+++ b/chrome/browser/ui/BUILD.gn
-@@ -1103,6 +1103,11 @@
-       "//ui/base",
-     ]
-   }
-+}
-+
-+source_set("sora_kairi_host") {
-+  sources = [ "sora_kairi_host.h" ]
-+  public_deps = [ "//base" ]
- }
- 
- source_set("sora_onboarding_assembly") {
-diff --git a/chrome/browser/ui/accelerator_table.cc b/chrome/browser/ui/accelerator_table.cc
---- a/chrome/browser/ui/accelerator_table.cc
-+++ b/chrome/browser/ui/accelerator_table.cc
-@@ -235,7 +235,7 @@
-      IDC_FOCUS_INACTIVE_POPUP_FOR_ACCESSIBILITY},
-     {ui::VKEY_D, ui::EF_ALT_DOWN, IDC_FOCUS_LOCATION},
-     {ui::VKEY_E, ui::EF_CONTROL_DOWN, IDC_FOCUS_SEARCH},
--    {ui::VKEY_K, ui::EF_CONTROL_DOWN, IDC_FOCUS_SEARCH},
-+    {ui::VKEY_K, ui::EF_CONTROL_DOWN, IDC_SORA_KAIRI},
-     {ui::VKEY_R, ui::EF_SHIFT_DOWN | ui::EF_ALT_DOWN,
-      IDC_SHOW_READING_MODE_KEYBOARD},
-     {ui::VKEY_T, ui::EF_SHIFT_DOWN | ui::EF_ALT_DOWN, IDC_FOCUS_TOOLBAR},
-diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui/browser_command_controller.cc
---- a/chrome/browser/ui/browser_command_controller.cc
-+++ b/chrome/browser/ui/browser_command_controller.cc
-@@ -61,6 +61,7 @@
- #include "chrome/browser/ui/actions/command_action_updater.h"
- #include "chrome/browser/ui/browser_actions.h"
- #include "chrome/browser/ui/browser_commands.h"
-+#include "chrome/browser/ui/sora_kairi_host.h"
- #include "chrome/browser/ui/browser_element_identifiers.h"
- #include "chrome/browser/ui/browser_select_file_dialog_controller.h"
- #include "chrome/browser/ui/browser_window.h"
-@@ -1445,6 +1446,9 @@
-     case IDC_SORA_SELECT_WORKSPACE_9:
-       SelectSoraWorkspace(browser_, id - IDC_SORA_SELECT_WORKSPACE_0);
-       break;
-+    case IDC_SORA_KAIRI:
-+      sora::ToggleKairi(browser_);
-+      break;
-     case IDC_CLOSE_TAB_GROUP:
-       CloseTabGroup(browser_);
-       base::UmaHistogramEnumeration("TabGroups.Shortcuts",
-@@ -1821,6 +1825,10 @@
-        ++id) {
-     command_updater_->UpdateCommandEnabled(id, true);
-   }
-+  command_updater_->UpdateCommandEnabled(
-+      IDC_SORA_KAIRI,
-+      browser_->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL &&
-+          !browser_->GetProfile()->IsOffTheRecord());
- 
-   // Omnibox commands
-   command_updater_->UpdateCommandEnabled(IDC_SHOW_FULL_URLS, true);
-diff --git a/chrome/browser/ui/sora_keyboard_shortcuts.cc b/chrome/browser/ui/sora_keyboard_shortcuts.cc
---- a/chrome/browser/ui/sora_keyboard_shortcuts.cc
-+++ b/chrome/browser/ui/sora_keyboard_shortcuts.cc
-@@ -22,6 +22,7 @@
- namespace {
- 
- constexpr CustomizableCommand kCommands[] = {
-+    {IDC_SORA_KAIRI, IDS_SORA_SHORTCUT_KAIRI},
-     {IDC_NEW_TAB, IDS_SORA_SHORTCUT_NEW_TAB},
-     {IDC_CLOSE_TAB, IDS_SORA_SHORTCUT_CLOSE_TAB},
-     {IDC_RESTORE_TAB, IDS_SORA_SHORTCUT_RESTORE_TAB},
-diff --git a/chrome/browser/ui/views/BUILD.gn b/chrome/browser/ui/views/BUILD.gn
---- a/chrome/browser/ui/views/BUILD.gn
-+++ b/chrome/browser/ui/views/BUILD.gn
-@@ -1297,7 +1297,9 @@
-     "//chrome/app:command_ids",
-     "//chrome/browser/profiles",
-     "//chrome/browser/ui:browser_commands",
-+    "//chrome/browser/ui:sora_kairi_host",
-     "//chrome/browser/ui/browser_window",
-+    "//chrome/browser/ui/views/sora_kairi",
-     "//ui/base/accelerators/global_accelerator_listener",
-     "//build:branding_buildflags",
-     "//chrome/app:generated_resources",
-diff --git a/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc b/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc
---- a/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc
-+++ b/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc
-@@ -23,7 +23,9 @@
- #include "chrome/browser/ui/views/chrome_views_delegate.h"
- #include "chrome/browser/ui/views/media_router/media_router_dialog_controller_views.h"
- #include "chrome/browser/ui/views/relaunch_notification/relaunch_notification_controller.h"
-+#include "chrome/browser/ui/sora_kairi_host.h"
- #include "chrome/browser/ui/views/sora_global_hotkey.h"
-+#include "chrome/browser/ui/views/sora_kairi/sora_kairi_bar.h"
- #include "chrome/common/chrome_paths.h"
- #include "chrome/grit/generated_resources.h"
- #include "components/constrained_window/constrained_window_views.h"
-@@ -199,6 +201,7 @@
-   infobars::RegisterInfoBars();
- 
-   sora_global_hotkey_ = std::make_unique<sora::GlobalHotkey>();
-+  sora::GetKairiToggleHandler() = base::BindRepeating(&SoraKairiBar::Toggle);
- }
- 
- void ChromeBrowserMainExtraPartsViews::PostMainMessageLoopRun() {
-diff --git a/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.h b/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.h
---- a/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.h
-+++ b/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.h
-@@ -71,7 +71,6 @@
-   std::unique_ptr<RelaunchNotificationController>
-       relaunch_notification_controller_;
- 
--  // Sora: Ctrl+Alt+Space brings Sora up with the address bar.
-   std::unique_ptr<sora::GlobalHotkey> sora_global_hotkey_;
- };
- 
-diff --git a/chrome/browser/ui/webui/BUILD.gn b/chrome/browser/ui/webui/BUILD.gn
---- a/chrome/browser/ui/webui/BUILD.gn
-+++ b/chrome/browser/ui/webui/BUILD.gn
-@@ -245,7 +245,11 @@
-   }
- 
-   if (is_win) {
--    deps += [ "//chrome/browser/ui/webui/conflicts" ]
-+    deps += [
-+      "//chrome/browser/ui/webui/conflicts",
-+
-+      "//chrome/browser/ui/webui/sora_kairi",
-+    ]
-   }
- 
-   if (enable_extensions_core) {
-diff --git a/chrome/browser/ui/webui/chrome_web_ui_configs.cc b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
---- a/chrome/browser/ui/webui/chrome_web_ui_configs.cc
-+++ b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
-@@ -131,6 +131,9 @@
- #include "chrome/browser/ui/webui/profile_internals/profile_internals_ui.h"
- #include "chrome/browser/ui/webui/search_engine_choice/search_engine_choice_ui.h"
- #include "chrome/browser/ui/webui/sora_onboarding/sora_onboarding_ui.h"
-+#if BUILDFLAG(IS_WIN)
-+#include "chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.h"
-+#endif
- #include "chrome/browser/ui/webui/settings/settings_ui.h"
- #include "chrome/browser/ui/webui/side_panel/bookmarks/bookmarks_side_panel_ui.h"
- #include "chrome/browser/ui/webui/side_panel/comments/comments_side_panel_ui.h"
-@@ -409,6 +412,9 @@
-   map.AddWebUIConfig(std::make_unique<ReadingListUIConfig>());
-   map.AddWebUIConfig(std::make_unique<SearchEngineChoiceUIConfig>());
-   map.AddWebUIConfig(std::make_unique<SoraOnboardingUIConfig>());
-+#if BUILDFLAG(IS_WIN)
-+  map.AddWebUIConfig(std::make_unique<SoraKairiUIConfig>());
-+#endif
-   map.AddWebUIConfig(std::make_unique<settings::SettingsUIConfig>());
-   map.AddWebUIConfig(std::make_unique<ShoppingInsightsSidePanelUIConfig>());
-   map.AddWebUIConfig(std::make_unique<SupportToolUIConfig>());
-diff --git a/chrome/chrome_paks.gni b/chrome/chrome_paks.gni
---- a/chrome/chrome_paks.gni
-+++ b/chrome/chrome_paks.gni
-@@ -251,6 +251,7 @@
-         "$root_gen_dir/chrome/password_manager_resources.pak",
-         "$root_gen_dir/chrome/profile_internals_resources.pak",
-         "$root_gen_dir/chrome/search_engine_choice_resources.pak",
-+        "$root_gen_dir/chrome/sora_kairi_resources.pak",
-         "$root_gen_dir/chrome/sora_onboarding_resources.pak",
-         "$root_gen_dir/chrome/settings_resources.pak",
-         "$root_gen_dir/chrome/side_panel_bookmarks_resources.pak",
-diff --git a/third_party/lit/v3_0/BUILD.gn b/third_party/lit/v3_0/BUILD.gn
---- a/third_party/lit/v3_0/BUILD.gn
-+++ b/third_party/lit/v3_0/BUILD.gn
-@@ -92,6 +92,7 @@
-     "//chrome/browser/resources/print_preview:build_ts",
-     "//chrome/browser/resources/profile_internals:build_ts",
-     "//chrome/browser/resources/search_engine_choice:build_ts",
-+    "//chrome/browser/resources/sora_kairi:build_ts",
-     "//chrome/browser/resources/sora_onboarding:build_ts",
-     "//chrome/browser/resources/settings:build_ts",
-     "//chrome/browser/resources/settings_shared:build_ts",
-diff --git a/tools/gritsettings/resource_ids.spec b/tools/gritsettings/resource_ids.spec
---- a/tools/gritsettings/resource_ids.spec
-+++ b/tools/gritsettings/resource_ids.spec
-@@ -1796,6 +1796,11 @@
-     "includes": [10240],
-   },
- 
-+  "<(SHARED_INTERMEDIATE_DIR)/chrome/browser/resources/sora_kairi/resources.grd": {
-+    "META": {"sizes": {"includes": [40]}},
-+    "includes": [10280],
-+  },
-+
-   "<(SHARED_INTERMEDIATE_DIR)/THIS_IS_A_PLACEHOLDER.grd": {
-     "META": {"sizes": {"includes": [800]}},
-     "includes": [12000],
 diff --git a/chrome/browser/resources/sora_kairi/BUILD.gn b/chrome/browser/resources/sora_kairi/BUILD.gn
 new file mode 100644
 --- /dev/null
@@ -2126,6 +1919,23 @@ new file mode 100644
 +  <script type="module" src="app.js"></script>
 +</body>
 +</html>
+diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
+--- a/chrome/browser/sora/BUILD.gn
++++ b/chrome/browser/sora/BUILD.gn
+@@ -32,11 +32,13 @@ source_set("shield") {
+ 
+ test("sora_unittests") {
+   sources = [
++    "kairi/kairi_agent_unittest.cc",
+     "sora_bangs_unittest.cc",
+     "sora_url_cleaner_unittest.cc",
+   ]
+   deps = [
+     ":url_cleaner",
++    "//chrome/browser/sora/kairi:agent",
+     "//components/omnibox/browser:sora_bangs",
+     "//base/test:run_all_unittests",
+     "//testing/gtest",
 diff --git a/chrome/browser/sora/kairi/BUILD.gn b/chrome/browser/sora/kairi/BUILD.gn
 new file mode 100644
 --- /dev/null
@@ -3632,6 +3442,65 @@ new file mode 100644
 +}  // namespace kairi
 +
 +#endif  // CHROME_BROWSER_SORA_KAIRI_KAIRI_SERVICE_FACTORY_H_
+diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
+--- a/chrome/browser/ui/BUILD.gn
++++ b/chrome/browser/ui/BUILD.gn
+@@ -1092,6 +1092,11 @@ if (!is_android) {
+   }
+ }
+ 
++source_set("sora_kairi_host") {
++  sources = [ "sora_kairi_host.h" ]
++  public_deps = [ "//base" ]
++}
++
+ source_set("sora_onboarding_assembly") {
+   sources = [
+     "sora_onboarding_assembly.cc",
+diff --git a/chrome/browser/ui/accelerator_table.cc b/chrome/browser/ui/accelerator_table.cc
+--- a/chrome/browser/ui/accelerator_table.cc
++++ b/chrome/browser/ui/accelerator_table.cc
+@@ -138,7 +138,7 @@ constexpr AcceleratorMapping kAcceleratorMap[] = {
+     {ui::VKEY_B, ui::EF_SHIFT_DOWN | ui::EF_ALT_DOWN, IDC_FOCUS_BOOKMARKS},
+     {ui::VKEY_D, ui::EF_ALT_DOWN, IDC_FOCUS_LOCATION},
+     {ui::VKEY_E, ui::EF_CONTROL_DOWN, IDC_FOCUS_SEARCH},
+-    {ui::VKEY_K, ui::EF_CONTROL_DOWN, IDC_FOCUS_SEARCH},
++    {ui::VKEY_K, ui::EF_CONTROL_DOWN, IDC_SORA_KAIRI},
+     {ui::VKEY_T, ui::EF_SHIFT_DOWN | ui::EF_ALT_DOWN, IDC_FOCUS_TOOLBAR},
+     {ui::VKEY_RIGHT, ui::EF_ALT_DOWN, IDC_FORWARD},
+     {ui::VKEY_RIGHT, ui::EF_ALTGR_DOWN, IDC_FORWARD},
+diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui/browser_command_controller.cc
+--- a/chrome/browser/ui/browser_command_controller.cc
++++ b/chrome/browser/ui/browser_command_controller.cc
+@@ -63,6 +63,7 @@
+ #include "chrome/browser/ui/actions/command_action_updater.h"
+ #include "chrome/browser/ui/browser_actions.h"
+ #include "chrome/browser/ui/browser_commands.h"
++#include "chrome/browser/ui/sora_kairi_host.h"
+ #include "chrome/browser/ui/browser_element_identifiers.h"
+ #include "chrome/browser/ui/browser_select_file_dialog_controller.h"
+ #include "chrome/browser/ui/browser_window.h"
+@@ -1472,6 +1473,9 @@ void BrowserCommandController::HandleCommandWithDisposition(
+     case IDC_SORA_SELECT_WORKSPACE_9:
+       SelectSoraWorkspace(browser_, id - IDC_SORA_SELECT_WORKSPACE_0);
+       break;
++    case IDC_SORA_KAIRI:
++      sora::ToggleKairi(browser_);
++      break;
+     case IDC_CLOSE_TAB_GROUP:
+       CloseTabGroup(browser_);
+       base::UmaHistogramEnumeration("TabGroups.Shortcuts",
+@@ -1839,6 +1843,10 @@ void BrowserCommandController::InitCommandState() {
+        ++id) {
+     command_updater_->UpdateCommandEnabled(id, true);
+   }
++  command_updater_->UpdateCommandEnabled(
++      IDC_SORA_KAIRI,
++      browser_->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL &&
++          !browser_->GetProfile()->IsOffTheRecord());
+ 
+   // Omnibox commands
+   command_updater_->UpdateCommandEnabled(IDC_SHOW_FULL_URLS, true);
 diff --git a/chrome/browser/ui/sora_kairi_host.h b/chrome/browser/ui/sora_kairi_host.h
 new file mode 100644
 --- /dev/null
@@ -3718,6 +3587,62 @@ new file mode 100644
 +}  // namespace sora
 +
 +#endif  // CHROME_BROWSER_UI_SORA_KAIRI_HOST_H_
+diff --git a/chrome/browser/ui/sora_keyboard_shortcuts.cc b/chrome/browser/ui/sora_keyboard_shortcuts.cc
+--- a/chrome/browser/ui/sora_keyboard_shortcuts.cc
++++ b/chrome/browser/ui/sora_keyboard_shortcuts.cc
+@@ -22,6 +22,7 @@ namespace sora {
+ namespace {
+ 
+ constexpr CustomizableCommand kCommands[] = {
++    {IDC_SORA_KAIRI, IDS_SORA_SHORTCUT_KAIRI},
+     {IDC_NEW_TAB, IDS_SORA_SHORTCUT_NEW_TAB},
+     {IDC_CLOSE_TAB, IDS_SORA_SHORTCUT_CLOSE_TAB},
+     {IDC_RESTORE_TAB, IDS_SORA_SHORTCUT_RESTORE_TAB},
+diff --git a/chrome/browser/ui/views/BUILD.gn b/chrome/browser/ui/views/BUILD.gn
+--- a/chrome/browser/ui/views/BUILD.gn
++++ b/chrome/browser/ui/views/BUILD.gn
+@@ -1307,7 +1307,9 @@ source_set("chrome_browser_main_extra_parts_views") {
+     "//chrome/app:command_ids",
+     "//chrome/browser/profiles",
+     "//chrome/browser/ui:browser_commands",
++    "//chrome/browser/ui:sora_kairi_host",
+     "//chrome/browser/ui/browser_window",
++    "//chrome/browser/ui/views/sora_kairi",
+     "//ui/base/accelerators/global_accelerator_listener",
+     "//build:branding_buildflags",
+     "//chrome/app:generated_resources",
+diff --git a/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc b/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc
+--- a/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc
++++ b/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc
+@@ -23,7 +23,9 @@
+ #include "chrome/browser/ui/views/chrome_views_delegate.h"
+ #include "chrome/browser/ui/views/media_router/media_router_dialog_controller_views.h"
+ #include "chrome/browser/ui/views/relaunch_notification/relaunch_notification_controller.h"
++#include "chrome/browser/ui/sora_kairi_host.h"
+ #include "chrome/browser/ui/views/sora_global_hotkey.h"
++#include "chrome/browser/ui/views/sora_kairi/sora_kairi_bar.h"
+ #include "chrome/common/chrome_paths.h"
+ #include "chrome/grit/generated_resources.h"
+ #include "components/constrained_window/constrained_window_views.h"
+@@ -199,6 +201,7 @@ void ChromeBrowserMainExtraPartsViews::PostBrowserStart() {
+   infobars::RegisterInfoBars();
+ 
+   sora_global_hotkey_ = std::make_unique<sora::GlobalHotkey>();
++  sora::GetKairiToggleHandler() = base::BindRepeating(&SoraKairiBar::Toggle);
+ }
+ 
+ void ChromeBrowserMainExtraPartsViews::PostMainMessageLoopRun() {
+diff --git a/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.h b/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.h
+--- a/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.h
++++ b/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.h
+@@ -71,7 +71,6 @@ class ChromeBrowserMainExtraPartsViews : public ChromeBrowserMainExtraParts {
+   std::unique_ptr<RelaunchNotificationController>
+       relaunch_notification_controller_;
+ 
+-  // Sora: Ctrl+Alt+Space brings Sora up with the address bar.
+   std::unique_ptr<sora::GlobalHotkey> sora_global_hotkey_;
+ };
+ 
 diff --git a/chrome/browser/ui/views/sora_kairi/BUILD.gn b/chrome/browser/ui/views/sora_kairi/BUILD.gn
 new file mode 100644
 --- /dev/null
@@ -4208,6 +4133,45 @@ new file mode 100644
 +};
 +
 +#endif  // CHROME_BROWSER_UI_VIEWS_SORA_KAIRI_SORA_KAIRI_BAR_H_
+diff --git a/chrome/browser/ui/webui/BUILD.gn b/chrome/browser/ui/webui/BUILD.gn
+--- a/chrome/browser/ui/webui/BUILD.gn
++++ b/chrome/browser/ui/webui/BUILD.gn
+@@ -248,7 +248,11 @@ source_set("configs") {
+   }
+ 
+   if (is_win) {
+-    deps += [ "//chrome/browser/ui/webui/conflicts" ]
++    deps += [
++      "//chrome/browser/ui/webui/conflicts",
++
++      "//chrome/browser/ui/webui/sora_kairi",
++    ]
+   }
+ 
+   if (enable_extensions_core) {
+diff --git a/chrome/browser/ui/webui/chrome_web_ui_configs.cc b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
+--- a/chrome/browser/ui/webui/chrome_web_ui_configs.cc
++++ b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
+@@ -132,6 +132,9 @@
+ #include "chrome/browser/ui/webui/profile_internals/profile_internals_ui.h"
+ #include "chrome/browser/ui/webui/search_engine_choice/search_engine_choice_ui.h"
+ #include "chrome/browser/ui/webui/sora_onboarding/sora_onboarding_ui.h"
++#if BUILDFLAG(IS_WIN)
++#include "chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.h"
++#endif
+ #include "chrome/browser/ui/webui/settings/settings_ui.h"
+ #include "chrome/browser/ui/webui/side_panel/bookmarks/bookmarks_side_panel_ui.h"
+ #include "chrome/browser/ui/webui/side_panel/comments/comments_side_panel_ui.h"
+@@ -411,6 +414,9 @@ void RegisterChromeWebUIConfigs() {
+   map.AddWebUIConfig(std::make_unique<ReadingListUIConfig>());
+   map.AddWebUIConfig(std::make_unique<SearchEngineChoiceUIConfig>());
+   map.AddWebUIConfig(std::make_unique<SoraOnboardingUIConfig>());
++#if BUILDFLAG(IS_WIN)
++  map.AddWebUIConfig(std::make_unique<SoraKairiUIConfig>());
++#endif
+   map.AddWebUIConfig(std::make_unique<settings::SettingsUIConfig>());
+   map.AddWebUIConfig(std::make_unique<ShoppingInsightsSidePanelUIConfig>());
+   map.AddWebUIConfig(std::make_unique<SupportToolUIConfig>());
 diff --git a/chrome/browser/ui/webui/sora_kairi/BUILD.gn b/chrome/browser/ui/webui/sora_kairi/BUILD.gn
 new file mode 100644
 --- /dev/null
@@ -4823,3 +4787,40 @@ new file mode 100644
 +};
 +
 +#endif  // CHROME_BROWSER_UI_WEBUI_SORA_KAIRI_SORA_KAIRI_UI_H_
+diff --git a/chrome/chrome_paks.gni b/chrome/chrome_paks.gni
+--- a/chrome/chrome_paks.gni
++++ b/chrome/chrome_paks.gni
+@@ -268,6 +268,7 @@ template("chrome_extra_paks") {
+         "$root_gen_dir/chrome/password_manager_resources.pak",
+         "$root_gen_dir/chrome/profile_internals_resources.pak",
+         "$root_gen_dir/chrome/search_engine_choice_resources.pak",
++        "$root_gen_dir/chrome/sora_kairi_resources.pak",
+         "$root_gen_dir/chrome/sora_onboarding_resources.pak",
+         "$root_gen_dir/chrome/settings_resources.pak",
+         "$root_gen_dir/chrome/side_panel_bookmarks_resources.pak",
+diff --git a/third_party/lit/v3_0/BUILD.gn b/third_party/lit/v3_0/BUILD.gn
+--- a/third_party/lit/v3_0/BUILD.gn
++++ b/third_party/lit/v3_0/BUILD.gn
+@@ -98,6 +98,7 @@ ts_library("build_ts") {
+     "//chrome/browser/resources/print_preview:build_ts",
+     "//chrome/browser/resources/profile_internals:build_ts",
+     "//chrome/browser/resources/search_engine_choice:build_ts",
++    "//chrome/browser/resources/sora_kairi:build_ts",
+     "//chrome/browser/resources/sora_onboarding:build_ts",
+     "//chrome/browser/resources/settings:build_ts",
+     "//chrome/browser/resources/settings_shared:build_ts",
+diff --git a/tools/gritsettings/resource_ids.spec b/tools/gritsettings/resource_ids.spec
+--- a/tools/gritsettings/resource_ids.spec
++++ b/tools/gritsettings/resource_ids.spec
+@@ -1815,6 +1815,11 @@
+     "includes": [10240],
+   },
+ 
++  "<(SHARED_INTERMEDIATE_DIR)/chrome/browser/resources/sora_kairi/resources.grd": {
++    "META": {"sizes": {"includes": [40]}},
++    "includes": [10280],
++  },
++
+   "<(SHARED_INTERMEDIATE_DIR)/THIS_IS_A_PLACEHOLDER.grd": {
+     "META": {"sizes": {"includes": [800]}},
+     "includes": [12000],

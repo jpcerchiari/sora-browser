@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
 --- a/chrome/browser/sora/BUILD.gn
 +++ b/chrome/browser/sora/BUILD.gn
-@@ -120,3 +120,28 @@
+@@ -120,3 +120,28 @@ test("sora_unittests") {
      "//url",
    ]
  }
@@ -593,23 +593,10 @@ new file mode 100644
 +                                  "kairi") != std::string::npos;
 +  }));
 +}
-diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
---- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
-+++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
-@@ -162,6 +162,9 @@
-   }
- 
-   views::ResizeArea* resize_area_for_testing() { return resize_area_; }
-+  SoraWorkspacesController* sora_workspaces_for_testing() {
-+    return sora_workspaces_.get();
-+  }
-   tabs::VerticalTabStripState target_collapse_state_for_testing() {
-     return target_collapse_state_;
-   }
 diff --git a/chrome/browser/ui/views/frame/browser_frame_view_win.h b/chrome/browser/ui/views/frame/browser_frame_view_win.h
 --- a/chrome/browser/ui/views/frame/browser_frame_view_win.h
 +++ b/chrome/browser/ui/views/frame/browser_frame_view_win.h
-@@ -60,6 +60,10 @@
+@@ -60,6 +60,10 @@ class BrowserFrameViewWin : public BrowserFrameView,
    void UpdateWindowIcon() override;
    void UpdateWindowTitle() override;
    void ResetWindowControls() override;
@@ -620,53 +607,34 @@ diff --git a/chrome/browser/ui/views/frame/browser_frame_view_win.h b/chrome/bro
    void OnThemeChanged() override;
    gfx::RoundedCornersF GetWindowRoundedCorners() const override;
    gfx::Point GetKeyboardContextMenuLocation() override;
-diff --git a/chrome/test/data/webui/BUILD.gn b/chrome/test/data/webui/BUILD.gn
---- a/chrome/test/data/webui/BUILD.gn
-+++ b/chrome/test/data/webui/BUILD.gn
-@@ -777,7 +777,6 @@
-       "password_manager:build_grdp",
-       "password_manager_internals:build_grdp",
-       "sandbox:build_grdp",
--      "settings:build_grdp",
-       "side_panel:build_grdp",
-       "side_panel/customize_chrome:build_grdp",
-       "side_panel/read_anything:build_grdp",
-@@ -842,7 +841,6 @@
-       "$target_gen_dir/password_manager/resources.grdp",
-       "$target_gen_dir/password_manager_internals/resources.grdp",
-       "$target_gen_dir/sandbox/resources.grdp",
--      "$target_gen_dir/settings/resources.grdp",
-       "$target_gen_dir/side_panel/customize_chrome/resources.grdp",
-       "$target_gen_dir/side_panel/read_anything/resources.grdp",
-       "$target_gen_dir/side_panel/resources.grdp",
-@@ -866,12 +864,10 @@
-     deps += [
-       "cr_components:build_grdp",
-       "cr_components/composebox:build_grdp",
--      "history:build_grdp",
-     ]
-     grdp_files += [
-       "$target_gen_dir/cr_components/composebox/resources.grdp",
-       "$target_gen_dir/cr_components/resources.grdp",
--      "$target_gen_dir/history/resources.grdp",
-     ]
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
+@@ -161,6 +161,9 @@ class VerticalTabStripRegionView final
    }
  
+   views::ResizeArea* resize_area_for_testing() { return resize_area_; }
++  SoraWorkspacesController* sora_workspaces_for_testing() {
++    return sora_workspaces_.get();
++  }
+   tabs::VerticalTabStripState target_collapse_state_for_testing() {
+     return target_collapse_state_;
+   }
 diff --git a/chrome/test/BUILD.gn b/chrome/test/BUILD.gn
 --- a/chrome/test/BUILD.gn
 +++ b/chrome/test/BUILD.gn
-@@ -187,7 +187,6 @@
+@@ -157,7 +157,6 @@ group("test_support") {
      "//chrome/browser/performance_manager:test_support",
      "//chrome/browser/profiles:profile_test_util",
      "//chrome/browser/renderer_context_menu:test_support",
 -    "//chrome/browser/safe_browsing:test_database_helper",
      "//chrome/browser/search_engines:test_support",
      "//chrome/browser/signin:identity_test_support",
- 
+   ]
 diff --git a/chrome/test/base/testing_browser_process.cc b/chrome/test/base/testing_browser_process.cc
 --- a/chrome/test/base/testing_browser_process.cc
 +++ b/chrome/test/base/testing_browser_process.cc
-@@ -476,10 +476,12 @@
+@@ -487,10 +487,12 @@ StatusTray* TestingBrowserProcess::status_tray() {
    return status_tray_.get();
  }
  
@@ -679,7 +647,7 @@ diff --git a/chrome/test/base/testing_browser_process.cc b/chrome/test/base/test
  
  WebRtcLogUploader* TestingBrowserProcess::webrtc_log_uploader() {
    return webrtc_log_uploader_.get();
-@@ -792,10 +794,12 @@
+@@ -837,10 +839,12 @@ TestingBrowserProcess::GetTestPlatformPart() {
    return platform_part_.get();
  }
  
@@ -695,7 +663,7 @@ diff --git a/chrome/test/base/testing_browser_process.cc b/chrome/test/base/test
 diff --git a/chrome/test/base/testing_browser_process.h b/chrome/test/base/testing_browser_process.h
 --- a/chrome/test/base/testing_browser_process.h
 +++ b/chrome/test/base/testing_browser_process.h
-@@ -147,7 +147,9 @@
+@@ -157,7 +157,9 @@ class TestingBrowserProcess
        std::unique_ptr<BackgroundModeManager> manager) override;
  #endif
    StatusTray* status_tray() override;
@@ -705,7 +673,7 @@ diff --git a/chrome/test/base/testing_browser_process.h b/chrome/test/base/testi
    subresource_filter::RulesetService* subresource_filter_ruleset_service()
        override;
    BrowserProcessPlatformPart* platform_part() override;
-@@ -203,7 +205,7 @@
+@@ -215,7 +217,7 @@ class TestingBrowserProcess
    void set_usb_system_tray_icon_for_test(
        std::unique_ptr<UsbSystemTrayIcon> icon) override;
    speech::SpeechRecognitionSmallExpertModelInstaller*
@@ -714,7 +682,7 @@ diff --git a/chrome/test/base/testing_browser_process.h b/chrome/test/base/testi
  #endif
    os_crypt_async::OSCryptAsync* os_crypt_async() override;
    void set_additional_os_crypt_async_provider_for_test(
-@@ -218,7 +220,9 @@
+@@ -230,7 +232,9 @@ class TestingBrowserProcess
  
    void SetMetricsService(metrics::MetricsService* metrics_service);
    void SetProfileManager(std::unique_ptr<ProfileManager> profile_manager);
@@ -722,9 +690,9 @@ diff --git a/chrome/test/base/testing_browser_process.h b/chrome/test/base/testi
    void SetSafeBrowsingService(safe_browsing::SafeBrowsingService* sb_service);
 +#endif
    void SetVariationsService(variations::VariationsService* variations_service);
-   void SetWebRtcLogUploader(std::unique_ptr<WebRtcLogUploader> uploader);
-   void SetRulesetService(
-@@ -336,7 +340,9 @@
+   // `startup_data` is not owned and must be reset with nullptr before it is
+   // destroyed.
+@@ -367,7 +371,9 @@ class TestingBrowserProcess
        device_parental_controls_;
  #endif
  
@@ -734,10 +702,43 @@ diff --git a/chrome/test/base/testing_browser_process.h b/chrome/test/base/testi
    std::unique_ptr<subresource_filter::RulesetService>
        subresource_filter_ruleset_service_;
    std::unique_ptr<WebRtcLogUploader> webrtc_log_uploader_;
+diff --git a/chrome/test/data/webui/BUILD.gn b/chrome/test/data/webui/BUILD.gn
+--- a/chrome/test/data/webui/BUILD.gn
++++ b/chrome/test/data/webui/BUILD.gn
+@@ -805,7 +805,6 @@ generate_grd("build_grd") {
+       "password_manager:build_grdp",
+       "password_manager_internals:build_grdp",
+       "sandbox:build_grdp",
+-      "settings:build_grdp",
+       "side_panel:build_grdp",
+       "side_panel/customize_chrome:build_grdp",
+       "side_panel/read_anything:build_grdp",
+@@ -870,7 +869,6 @@ generate_grd("build_grd") {
+       "$target_gen_dir/password_manager/resources.grdp",
+       "$target_gen_dir/password_manager_internals/resources.grdp",
+       "$target_gen_dir/sandbox/resources.grdp",
+-      "$target_gen_dir/settings/resources.grdp",
+       "$target_gen_dir/side_panel/customize_chrome/resources.grdp",
+       "$target_gen_dir/side_panel/read_anything/resources.grdp",
+       "$target_gen_dir/side_panel/resources.grdp",
+@@ -896,13 +894,11 @@ generate_grd("build_grd") {
+       "cr_components:build_grdp",
+       "cr_components/composebox:build_grdp",
+       "cr_components/searchbox:build_grdp",
+-      "history:build_grdp",
+     ]
+     grdp_files += [
+       "$target_gen_dir/cr_components/composebox/resources.grdp",
+       "$target_gen_dir/cr_components/resources.grdp",
+       "$target_gen_dir/cr_components/searchbox/resources.grdp",
+-      "$target_gen_dir/history/resources.grdp",
+     ]
+   }
+ 
 diff --git a/extensions/browser/BUILD.gn b/extensions/browser/BUILD.gn
 --- a/extensions/browser/BUILD.gn
 +++ b/extensions/browser/BUILD.gn
-@@ -1041,6 +1041,12 @@
+@@ -1049,6 +1049,12 @@ source_set("test_support") {
        "//components/safe_browsing/core/browser/db:sb_test_util",
        "//components/safe_browsing/core/browser/db:test_database_manager",
      ]
@@ -748,8 +749,8 @@ diff --git a/extensions/browser/BUILD.gn b/extensions/browser/BUILD.gn
 +      "test_blocklist.h",
 +    ]
    }
+ }
  
-   # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
 diff --git a/extensions/browser/test_blocklist_state_fetcher.cc b/extensions/browser/test_blocklist_state_fetcher.cc
 --- a/extensions/browser/test_blocklist_state_fetcher.cc
 +++ b/extensions/browser/test_blocklist_state_fetcher.cc
@@ -761,7 +762,7 @@ diff --git a/extensions/browser/test_blocklist_state_fetcher.cc b/extensions/bro
  #include "mojo/public/cpp/bindings/pending_receiver.h"
  #include "mojo/public/cpp/bindings/pending_remote.h"
  #include "services/network/public/cpp/shared_url_loader_factory.h"
-@@ -53,8 +52,6 @@
+@@ -53,8 +52,6 @@ class DummySharedURLLoaderFactory : public network::SharedURLLoaderFactory {
  TestBlocklistStateFetcher::TestBlocklistStateFetcher(
      BlocklistStateFetcher* fetcher)
      : fetcher_(fetcher) {

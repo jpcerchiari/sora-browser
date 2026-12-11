@@ -16,7 +16,7 @@ diff --git a/third_party/sora/BUILD.gn b/third_party/sora/BUILD.gn
 diff --git a/third_party/sora/stage_extension.py b/third_party/sora/stage_extension.py
 --- a/third_party/sora/stage_extension.py
 +++ b/third_party/sora/stage_extension.py
-@@ -14,6 +14,15 @@
+@@ -14,6 +14,15 @@ import shutil
  import sys
  from pathlib import Path
  
@@ -32,7 +32,7 @@ diff --git a/third_party/sora/stage_extension.py b/third_party/sora/stage_extens
  
  def main(source, destination, key):
      source = Path(source)
-@@ -25,6 +34,13 @@
+@@ -25,6 +34,13 @@ def main(source, destination, key):
      manifest['key'] = key
      manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False),
                               encoding='utf-8')

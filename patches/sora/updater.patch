@@ -1,7 +1,7 @@
 diff --git a/build/toolchain/win/midl.py b/build/toolchain/win/midl.py
 --- a/build/toolchain/win/midl.py
 +++ b/build/toolchain/win/midl.py
-@@ -257,7 +257,7 @@
+@@ -257,7 +257,7 @@ def overwrite_guids(h_file, iid_file, proxy_file, tlb_file, dynamic_guids):
      overwrite_guids_h(h_file, dynamic_guids)
      overwrite_guids_iid(iid_file, dynamic_guids)
      overwrite_guids_proxy(proxy_file, dynamic_guids)
@@ -13,7 +13,7 @@ diff --git a/build/toolchain/win/midl.py b/build/toolchain/win/midl.py
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -11065,4 +11065,10 @@
+@@ -9758,4 +9758,10 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="4305653394787546089">Depois de 12 horas</translation>
  <translation id="4677789486744632319">Depois de um dia</translation>
  <translation id="6223824510573044424">Depois de uma semana</translation>
@@ -24,6 +24,7 @@ diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/res
 +<translation id="353943766618714663">A atualização baixada não tem a assinatura do Sora, então foi apagada.</translation>
 +<translation id="7376561199862781063">Não foi possível instalar a atualização. Baixe-a na página de versões do Sora.</translation>
  </translationbundle>
+\ No newline at end of file
 diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 --- a/chrome/app/sora_strings.grdp
 +++ b/chrome/app/sora_strings.grdp
@@ -53,9 +54,9 @@ diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
 --- a/chrome/browser/BUILD.gn
 +++ b/chrome/browser/BUILD.gn
-@@ -1650,6 +1650,7 @@
-       "//chrome/browser/win:registry_watcher",
+@@ -1752,6 +1752,7 @@ source_set("core") {
        "//chrome/browser/win/conflicts:module_info",
+       "//chrome/browser/win/direct_launch",
        "//chrome/browser/win/isolated_browser:isolated_browser_support",
 +      "//chrome/browser/sora:updater",
        "//chrome/chrome_elf:constants",
@@ -64,7 +65,7 @@ diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
 diff --git a/chrome/browser/chrome_browser_main_win.cc b/chrome/browser/chrome_browser_main_win.cc
 --- a/chrome/browser/chrome_browser_main_win.cc
 +++ b/chrome/browser/chrome_browser_main_win.cc
-@@ -85,6 +85,7 @@
+@@ -87,6 +87,7 @@
  #include "chrome/browser/win/isolated_browser/isolated_browser_support.h"
  #include "chrome/browser/win/remove_app_compat_entries.h"
  #include "chrome/browser/win/util_win_service.h"
@@ -72,8 +73,8 @@ diff --git a/chrome/browser/chrome_browser_main_win.cc b/chrome/browser/chrome_b
  #include "chrome/common/channel_info.h"
  #include "chrome/common/chrome_constants.h"
  #include "chrome/common/chrome_features.h"
-@@ -788,6 +789,7 @@
-   DCHECK(__pfnDliFailureHook2);
+@@ -784,6 +785,7 @@ void ChromeBrowserMainPartsWin::PostBrowserStart() {
+   CHECK(__pfnDliFailureHook2, base::NotFatalUntil::M162);
  
    InitializeChromeElf();
 +  sora::Updater::Get()->Start();
@@ -83,7 +84,7 @@ diff --git a/chrome/browser/chrome_browser_main_win.cc b/chrome/browser/chrome_b
 diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
 --- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
 +++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
-@@ -306,6 +306,8 @@
+@@ -307,6 +307,8 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
        settings_api::PrefType::kDictionary;
    (*s_allowlist)[::prefs::kSoraTabArchiveAfterHours] =
        settings_api::PrefType::kNumber;
@@ -95,7 +96,7 @@ diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chro
 diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browser_prefs.cc
 --- a/chrome/browser/prefs/browser_prefs.cc
 +++ b/chrome/browser/prefs/browser_prefs.cc
-@@ -1744,6 +1744,9 @@
+@@ -1866,6 +1866,9 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
  #if BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
    registry->RegisterBooleanPref(prefs::kFeatureNotificationsEnabled, true);
  #endif  // BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
@@ -108,15 +109,15 @@ diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browse
 diff --git a/chrome/browser/resources/settings/about_page/about_page.html.ts b/chrome/browser/resources/settings/about_page/about_page.html.ts
 --- a/chrome/browser/resources/settings/about_page/about_page.html.ts
 +++ b/chrome/browser/resources/settings/about_page/about_page.html.ts
-@@ -23,7 +23,6 @@
+@@ -21,7 +21,6 @@ export function getHtml(this: SettingsAboutPageElement) {
    <div class="cr-row two-line">
      <!-- Set the icon from the iconset (when it's obsolete/EOL and
        when update is done) or set the src (when it's updating). -->
 -<if expr="False">
-     <div class="icon-container"
-         ?hidden="${!this.shouldShowIcons_()}">
-       <cr-icon
-@@ -33,19 +32,13 @@
+     <div class="icon-container" ?hidden="${!this.shouldShowIcons_()}">
+       <cr-icon ?hidden="${this.shouldShowThrobber_()}"
+           icon="${this.getUpdateStatusIcon_()}">
+@@ -29,19 +28,13 @@ export function getHtml(this: SettingsAboutPageElement) {
        <img id="throbber" src="chrome://resources/images/throbber_small.svg"
            ?hidden="${!this.shouldShowThrobber_()}">
      </div>
@@ -137,11 +138,10 @@ diff --git a/chrome/browser/resources/settings/about_page/about_page.html.ts b/c
        <span id="deprecationWarning"
            ?hidden="${!this.obsoleteSystemInfo_.obsolete}">
          $i18n{aboutObsoleteSystem}
-@@ -66,6 +59,16 @@
-       </cr-button>
+@@ -63,6 +56,16 @@ export function getHtml(this: SettingsAboutPageElement) {
      </span>
  </if>
-+  </div>
+   </div>
 +  <div class="cr-row hr" ?hidden="${!this.soraUpdatePref_}">
 +    <div class="flex cr-padded-text">
 +      <div>$i18n{soraUpdateAuto}</div>
@@ -151,13 +151,14 @@ diff --git a/chrome/browser/resources/settings/about_page/about_page.html.ts b/c
 +        ?checked="${!!this.soraUpdatePref_?.value}"
 +        @change="${this.onSoraUpdateChange_}">
 +    </cr-toggle>
-   </div>
++  </div>
  <if expr="_google_chrome and is_macosx">
    ${!this.promoteUpdaterStatus_.hidden ? html`
+     <div id="promoteUpdater" class="cr-row ${this.getPromoteUpdaterClass_()}"
 diff --git a/chrome/browser/resources/settings/about_page/about_page.ts b/chrome/browser/resources/settings/about_page/about_page.ts
 --- a/chrome/browser/resources/settings/about_page/about_page.ts
 +++ b/chrome/browser/resources/settings/about_page/about_page.ts
-@@ -16,8 +16,10 @@
+@@ -15,8 +15,10 @@ import 'chrome://resources/cr_elements/cr_button/cr_button.js';
  import 'chrome://resources/cr_elements/cr_icon_button/cr_icon_button.js';
  import 'chrome://resources/cr_elements/cr_icon/cr_icon.js';
  import 'chrome://resources/cr_elements/cr_link_row/cr_link_row.js';
@@ -168,24 +169,24 @@ diff --git a/chrome/browser/resources/settings/about_page/about_page.ts b/chrome
  import {PrefServiceObserverMixinLit} from '/shared/settings/prefs2/pref_service_observer_mixin_lit.js';
  import {I18nMixinLit} from 'chrome://resources/cr_elements/i18n_mixin_lit.js';
  import {WebUiListenerMixinLit} from 'chrome://resources/cr_elements/web_ui_listener_mixin_lit.js';
-@@ -94,6 +96,7 @@
-       // </if>
- 
+@@ -95,6 +97,7 @@ export class SettingsAboutPageElement extends SettingsAboutPageElementBase
+       // <if expr="_google_chrome">
        feedbackAllowedPref_: {type: Object},
+       // </if>
 +      soraUpdatePref_: {type: Object},
      };
    }
  
-@@ -128,6 +131,8 @@
- 
+@@ -131,6 +134,8 @@ export class SettingsAboutPageElement extends SettingsAboutPageElementBase
    protected accessor feedbackAllowedPref_:
        chrome.settingsPrivate.PrefObject<boolean>|undefined;
+   // </if>
 +  protected accessor soraUpdatePref_:
 +      chrome.settingsPrivate.PrefObject<boolean>|undefined;
  
    private aboutBrowserProxy_: AboutPageBrowserProxy =
        AboutPageBrowserProxyImpl.getInstance();
-@@ -144,6 +149,11 @@
+@@ -147,6 +152,11 @@ export class SettingsAboutPageElement extends SettingsAboutPageElementBase
      // <if expr="_google_chrome">
      this.mirrorPref('feedback_allowed', 'feedbackAllowedPref_');
      // </if>
@@ -200,7 +201,7 @@ diff --git a/chrome/browser/resources/settings/about_page/about_page.ts b/chrome
 diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
 --- a/chrome/browser/sora/BUILD.gn
 +++ b/chrome/browser/sora/BUILD.gn
-@@ -50,6 +50,28 @@
+@@ -50,6 +50,28 @@ source_set("tab_archive") {
    ]
  }
  
@@ -229,42 +230,6 @@ diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
  test("sora_unittests") {
    sources = [
      "kairi/kairi_agent_unittest.cc",
-diff --git a/chrome/browser/ui/webui/help/BUILD.gn b/chrome/browser/ui/webui/help/BUILD.gn
---- a/chrome/browser/ui/webui/help/BUILD.gn
-+++ b/chrome/browser/ui/webui/help/BUILD.gn
-@@ -62,7 +62,8 @@
-         "//ui/gfx",
-       ]
-     } else {
--      sources = [ "version_updater_basic.cc" ]
-+      sources = [ "version_updater_sora_win.cc" ]
-+      deps += [ "//chrome/browser/sora:updater" ]
-     }
-   }
- 
-diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
---- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
-+++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
-@@ -317,6 +317,8 @@
-       {"aboutPrivacyPolicy", IDS_SETTINGS_ABOUT_PAGE_PRIVACY_POLICY},
- #endif
-       {"aboutRelaunch", IDS_SETTINGS_ABOUT_PAGE_RELAUNCH},
-+      {"soraUpdateAuto", IDS_SORA_SETTINGS_UPDATE_AUTO},
-+      {"soraUpdateAutoDescription", IDS_SORA_SETTINGS_UPDATE_AUTO_DESCRIPTION},
-       {"aboutUpgradeCheckStarted", IDS_SETTINGS_ABOUT_UPGRADE_CHECK_STARTED},
-       {"aboutUpgradeRelaunch", IDS_SETTINGS_UPGRADE_SUCCESSFUL_RELAUNCH},
-       {"aboutUpgradeUpdating", IDS_SETTINGS_UPGRADE_UPDATING},
-diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
---- a/chrome/common/pref_names.h
-+++ b/chrome/common/pref_names.h
-@@ -1297,6 +1297,7 @@
- inline constexpr char kSoraTabArchiveAfterHours[] =
-     "sora.tabs.archive_after_hours";
- inline constexpr char kSoraArchivedTabs[] = "sora.tabs.archived";
-+inline constexpr char kSoraUpdateEnabled[] = "sora.update.enabled";
- #endif  // !BUILDFLAG(IS_ANDROID)
- 
- #if BUILDFLAG(ENABLE_COMPOSE)
 diff --git a/chrome/browser/sora/sora_update_signature.cc b/chrome/browser/sora/sora_update_signature.cc
 new file mode 100644
 --- /dev/null
@@ -803,6 +768,19 @@ new file mode 100644
 +}  // namespace sora
 +
 +#endif  // CHROME_BROWSER_SORA_SORA_UPDATER_H_
+diff --git a/chrome/browser/ui/webui/help/BUILD.gn b/chrome/browser/ui/webui/help/BUILD.gn
+--- a/chrome/browser/ui/webui/help/BUILD.gn
++++ b/chrome/browser/ui/webui/help/BUILD.gn
+@@ -66,7 +66,8 @@ source_set("help") {
+         "//ui/gfx",
+       ]
+     } else {
+-      sources = [ "version_updater_basic.cc" ]
++      sources = [ "version_updater_sora_win.cc" ]
++      deps += [ "//chrome/browser/sora:updater" ]
+     }
+   }
+ 
 diff --git a/chrome/browser/ui/webui/help/version_updater_sora_win.cc b/chrome/browser/ui/webui/help/version_updater_sora_win.cc
 new file mode 100644
 --- /dev/null
@@ -882,3 +860,26 @@ new file mode 100644
 +    content::WebContents* web_contents) {
 +  return std::make_unique<VersionUpdaterSora>();
 +}
+diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -331,6 +331,8 @@ void AddAboutStrings(content::WebUIDataSource* html_source, Profile* profile) {
+       {"aboutPrivacyPolicy", IDS_SETTINGS_ABOUT_PAGE_PRIVACY_POLICY},
+ #endif
+       {"aboutRelaunch", IDS_SETTINGS_ABOUT_PAGE_RELAUNCH},
++      {"soraUpdateAuto", IDS_SORA_SETTINGS_UPDATE_AUTO},
++      {"soraUpdateAutoDescription", IDS_SORA_SETTINGS_UPDATE_AUTO_DESCRIPTION},
+       {"aboutUpgradeCheckStarted", IDS_SETTINGS_ABOUT_UPGRADE_CHECK_STARTED},
+       {"aboutUpgradeRelaunch", IDS_SETTINGS_UPGRADE_SUCCESSFUL_RELAUNCH},
+       {"aboutUpgradeUpdating", IDS_SETTINGS_UPGRADE_UPDATING},
+diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
+--- a/chrome/common/pref_names.h
++++ b/chrome/common/pref_names.h
+@@ -1156,6 +1156,7 @@ inline constexpr char kSoraSiteBoosts[] = "sora.site_boosts";
+ inline constexpr char kSoraTabArchiveAfterHours[] =
+     "sora.tabs.archive_after_hours";
+ inline constexpr char kSoraArchivedTabs[] = "sora.tabs.archived";
++inline constexpr char kSoraUpdateEnabled[] = "sora.update.enabled";
+ #endif  // !BUILDFLAG(IS_ANDROID)
+ 
+ #if BUILDFLAG(ENABLE_COMPOSE)

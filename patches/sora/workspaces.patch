@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/ui/accelerator_table.cc b/chrome/browser/ui/accelerator_table.cc
 --- a/chrome/browser/ui/accelerator_table.cc
 +++ b/chrome/browser/ui/accelerator_table.cc
-@@ -265,6 +265,10 @@
+@@ -318,6 +318,10 @@ constexpr AcceleratorMapping kTabGroupAcceleratorMap[] = {
      {ui::VKEY_X, ui::EF_SHIFT_DOWN | ui::EF_ALT_DOWN, IDC_FOCUS_NEXT_TAB_GROUP},
      {ui::VKEY_Z, ui::EF_SHIFT_DOWN | ui::EF_ALT_DOWN, IDC_FOCUS_PREV_TAB_GROUP},
      {ui::VKEY_W, ui::EF_SHIFT_DOWN | ui::EF_ALT_DOWN, IDC_CLOSE_TAB_GROUP},
@@ -10,29 +10,28 @@ diff --git a/chrome/browser/ui/accelerator_table.cc b/chrome/browser/ui/accelera
 +    {ui::VKEY_LEFT, ui::EF_CONTROL_DOWN | ui::EF_ALT_DOWN,
 +     IDC_FOCUS_PREV_TAB_GROUP},
  };
- #endif  // !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_CHROMEOS)
- 
+ #endif  // !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_CHROMEOS) &&
+         // !BUILDFLAG(IS_ANDROID)
 diff --git a/chrome/browser/ui/ui_features.cc b/chrome/browser/ui/ui_features.cc
 --- a/chrome/browser/ui/ui_features.cc
 +++ b/chrome/browser/ui/ui_features.cc
-@@ -547,9 +547,9 @@
+@@ -601,9 +601,9 @@ BASE_FEATURE_PARAM(bool,
  BASE_FEATURE(kAiOverlayDisableNavigationContext,
               base::FEATURE_DISABLED_BY_DEFAULT);
  
 -BASE_FEATURE(kTabGroupsFocusing, base::FEATURE_DISABLED_BY_DEFAULT);
--
--BASE_FEATURE_PARAM(bool, kTabGroupsFocusFreezing, &kTabGroupsFocusing, true);
 +BASE_FEATURE(kTabGroupsFocusing, base::FEATURE_ENABLED_BY_DEFAULT);
-+
+ 
+-BASE_FEATURE_PARAM(bool, kTabGroupsFocusFreezing, &kTabGroupsFocusing, true);
 +BASE_FEATURE_PARAM(bool, kTabGroupsFocusFreezing, &kTabGroupsFocusing, false);
  
- bool IsTabGroupsFocusFreezingEnabled() {
-   return base::FeatureList::IsEnabled(kTabGroupsFocusing) &&
+ BASE_FEATURE_PARAM(int, kTabGroupsFocusingIphMinTabs, &kTabGroupsFocusing, 10);
+ 
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-@@ -54,6 +54,8 @@
- #include "chrome/browser/ui/views/tabs/common/unpinned_tab_container_view.h"
+@@ -55,6 +55,8 @@
+ #include "chrome/browser/ui/views/tabs/organizer/organizer_panel_view.h"
  #include "chrome/browser/ui/views/tabs/shared/drop_arrow.h"
  #include "chrome/browser/ui/views/tabs/shared/new_tab_button.h"
 +#include "chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h"
@@ -40,7 +39,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "chrome/browser/ui/views/tabs/vertical/top_container_button.h"
  #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h"
  #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_focus_swipe_controller.h"
-@@ -253,6 +255,14 @@
+@@ -254,6 +256,14 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
    const int region_horizontal_padding =
        GetLayoutConstant(LayoutConstant::kVerticalTabStripHorizontalPadding);
  
@@ -55,20 +54,20 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
    auto sora_new_tab_row =
        std::make_unique<SoraNewTabRow>(browser_view->browser());
    sora_new_tab_row_pressed_subscription_ =
-@@ -299,6 +309,12 @@
- 
+@@ -301,6 +311,12 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
    gemini_button_ =
        content_area_view_->AddChildView(std::make_unique<views::View>());
-+
+ 
 +  bottom_button_container_->SetSoraWorkspaces(sora_workspaces_->GetWeakPtr());
 +  sora_workspaces_subscription_ =
 +      sora_workspaces_->RegisterOnChanged(base::BindRepeating(
 +          &VerticalTabStripRegionView::OnSoraWorkspacesChanged,
 +          base::Unretained(this)));
- 
++
    // Views that go into the content area above
    // --------------
-@@ -1050,6 +1066,8 @@
+ 
+@@ -1059,6 +1075,8 @@ void VerticalTabStripRegionView::OnCollapseStateChanged(
    }
  
    sora_new_tab_row_->SetVisible(!collapsed);
@@ -77,21 +76,21 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
    InvalidateLayout();
  
    if ((state == tabs::VerticalTabStripCollapseState::kCollapsing) ||
-@@ -1076,6 +1094,14 @@
-       state == tabs::VerticalTabStripCollapseState::kCollapsed) {
-     UpdateExpandOnHoverState();
+@@ -1084,6 +1102,14 @@ void VerticalTabStripRegionView::OnCollapseStateChanged(
    }
-+}
-+
+ }
+ 
 +void VerticalTabStripRegionView::OnSoraWorkspacesChanged() {
 +  sora_workspace_indicator_->Update();
 +  sora_workspace_indicator_->SetVisible(
 +      !state_controller_->IsCollapsed() &&
 +      sora_workspace_indicator_->HasWorkspace());
 +  bottom_button_container_->UpdateSoraWorkspaces();
- }
- 
++}
++
  bool VerticalTabStripRegionView::IsCollapseButtonHovered() const {
+   if (bottom_button_container_) {
+     if (const views::View* const footer_collapse_button =
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
@@ -104,15 +103,15 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/ch
  class VerticalTabStripTopContainer;
  class VerticalTabStripBottomContainer;
  class VerticalTabStripFocusSwipeController;
-@@ -213,6 +215,7 @@
- 
+@@ -216,6 +218,7 @@ class VerticalTabStripRegionView final
    void OnExpandOnHoverEnabledChanged(bool enabled);
+   void HandlePaintAsActiveChanged();
  
 +  void OnSoraWorkspacesChanged();
    void OnSoraCompactModeChanged();
    void UpdateSoraCompactReveal(std::optional<bool> hovered);
    void AnimateSoraCompactReveal(bool show);
-@@ -247,6 +250,9 @@
+@@ -250,6 +253,9 @@ class VerticalTabStripRegionView final
    raw_ptr<views::View> content_area_view_ = nullptr;
    raw_ptr<VerticalTabStripTopContainer> top_button_container_ = nullptr;
    raw_ptr<views::Separator> top_button_separator_ = nullptr;
@@ -122,52 +121,44 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/ch
    raw_ptr<views::View> sora_new_tab_row_ = nullptr;
    base::CallbackListSubscription sora_new_tab_row_pressed_subscription_;
    bool sora_toolbar_in_sidebar_ = false;
-diff --git a/chrome/browser/ui/views/tabs/common/tab_group_view_layout.cc b/chrome/browser/ui/views/tabs/common/tab_group_view_layout.cc
---- a/chrome/browser/ui/views/tabs/common/tab_group_view_layout.cc
-+++ b/chrome/browser/ui/views/tabs/common/tab_group_view_layout.cc
-@@ -68,7 +68,8 @@
-     const views::SizeBounds& size_bounds) const {
-   views::ProposedLayout layouts;
+diff --git a/chrome/browser/ui/views/tabs/common/tab_group_view_vertical_layout.cc b/chrome/browser/ui/views/tabs/common/tab_group_view_vertical_layout.cc
+--- a/chrome/browser/ui/views/tabs/common/tab_group_view_vertical_layout.cc
++++ b/chrome/browser/ui/views/tabs/common/tab_group_view_vertical_layout.cc
+@@ -42,7 +42,10 @@ views::ProposedLayout TabGroupViewVerticalLayout::CalculateProposedLayout(
+                : value;
+   };
    int width = 0;
--  int height = kGroupHeaderVerticalMargin;
-+  const bool sora_workspace = tab_group_view->IsGroupFocused();
-+  int height = sora_workspace ? 0 : kGroupHeaderVerticalMargin;
-   auto tab_strip_collapse_state = tab_group_view->GetTabStripCollapseState();
+-  int height = scale_for_ephemeral(kGroupHeaderVerticalMargin);
++  // A workspace is a focused group; its header lives in Sora's own views.
++  const bool sora_workspace = TabGroupView().ShouldUseFocusedHeaderStyle();
++  int height =
++      sora_workspace ? 0 : scale_for_ephemeral(kGroupHeaderVerticalMargin);
+   auto tab_strip_collapse_state = TabGroupView().GetTabStripCollapseState();
  
    gfx::Rect header_bounds;
-@@ -86,7 +87,7 @@
+@@ -71,7 +74,8 @@ views::ProposedLayout TabGroupViewVerticalLayout::CalculateProposedLayout(
+       unfocus_bounds.set_width(size_bounds.width().value() -
+                                unfocus_bounds.x());
+     }
+-    const bool unfocus_visible = TabGroupView().ShouldShowUnfocusButton();
++    const bool unfocus_visible =
++        !sora_workspace && TabGroupView().ShouldShowUnfocusButton();
+     layouts.child_layouts.emplace_back(
+         TabGroupView().unfocus_header_.get(), unfocus_visible,
+         unfocus_visible ? unfocus_bounds : gfx::Rect());
+@@ -91,7 +95,7 @@ views::ProposedLayout TabGroupViewVerticalLayout::CalculateProposedLayout(
+     header_bounds.set_width(size_bounds.width().value() - header_bounds.x());
    }
  
-   if (tab_group_view->unfocus_header_) {
--    if (tab_group_view->IsGroupFocused()) {
-+    if (tab_group_view->IsGroupFocused() && !sora_workspace) {
-       gfx::Rect unfocus_bounds;
-       unfocus_bounds.set_x(header_bounds.x());
-       unfocus_bounds.set_y(height);
-@@ -115,11 +116,14 @@
- 
+-  const bool header_visible = header_bounds.height() > 0;
++  const bool header_visible = !sora_workspace && header_bounds.height() > 0;
    layouts.child_layouts.emplace_back(
-       tab_group_view->group_header_.get(),
--      tab_group_view->group_header_->GetVisible(), header_bounds);
--
--  height +=
--      header_bounds.height() + kGroupHeaderVerticalMargin + kTabVerticalPadding;
--  width = std::max(width, header_bounds.width());
-+      CanBeVisible(tab_group_view->group_header_.get()) && !sora_workspace,
-+      header_bounds);
-+
-+  if (!sora_workspace) {
-+    height += header_bounds.height() + kGroupHeaderVerticalMargin +
-+              kTabVerticalPadding;
-+    width = std::max(width, header_bounds.width());
-+  }
- 
-   // If the tab strip is not collapsed then the group line is below and left
-   // aligned with the header.
+       TabGroupView().group_header_.get(), header_visible,
+       header_visible ? header_bounds : gfx::Rect());
 diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
 --- a/chrome/browser/ui/views/tabs/vertical/BUILD.gn
 +++ b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
-@@ -7,6 +7,8 @@
+@@ -7,6 +7,8 @@ import("//chrome/common/features.gni")
  
  source_set("vertical") {
    sources = [
@@ -176,7 +167,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/
      "top_container_button.h",
      "vertical_tab_strip_bottom_container.h",
      "vertical_tab_strip_expand_on_hover_lock.h",
-@@ -16,7 +18,13 @@
+@@ -15,7 +17,13 @@ source_set("vertical") {
      "vertical_tab_strip_top_container.h",
    ]
  
@@ -191,7 +182,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/
  
    deps = [
      "//base",
-@@ -37,6 +45,8 @@
+@@ -36,6 +44,8 @@ source_set("vertical") {
  
  source_set("impl") {
    sources = [
@@ -200,7 +191,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/
      "top_container_button.cc",
      "vertical_tab_strip_bottom_container.cc",
      "vertical_tab_strip_expand_on_hover_lock.cc",
-@@ -47,6 +57,7 @@
+@@ -45,6 +55,7 @@ source_set("impl") {
    ]
  
    deps = [
@@ -208,7 +199,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/
      "//chrome/browser:primitives",
      "//chrome/browser/glic",
      "//chrome/browser/glic/browser_ui:glow",
-@@ -54,6 +65,7 @@
+@@ -52,6 +63,7 @@ source_set("impl") {
      "//chrome/browser/themes",
      "//chrome/browser/ui:browser_commands",
      "//chrome/browser/ui:browser_element_identifiers",
@@ -216,15 +207,15 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/
      "//chrome/browser/ui:layout_constants",
      "//chrome/browser/ui:ui_features",
      "//chrome/browser/ui/actions:actions_headers",
-@@ -74,6 +86,7 @@
+@@ -72,6 +84,7 @@ source_set("impl") {
      "//chrome/browser/ui/views/tabs/common",
      "//chrome/browser/ui/views/tabs/common:impl",
      "//chrome/browser/ui/views/tabs/dragging:tab_drag_target",
 +    "//chrome/browser/ui/views/tabs/groups",
-     "//chrome/browser/ui/views/tabs/organizer",
      "//chrome/browser/ui/views/tabs/shared",
      "//chrome/browser/ui/views/toolbar",
-@@ -82,6 +95,7 @@
+     "//chrome/browser/ui/window_metadata",
+@@ -79,6 +92,7 @@ source_set("impl") {
      "//components/performance_manager",
      "//components/tab_groups",
      "//components/tabs:impl",
@@ -232,7 +223,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/
      "//content/public/browser",
      "//skia",
      "//third_party/abseil-cpp:absl",
-@@ -99,6 +113,7 @@
+@@ -96,6 +110,7 @@ source_set("impl") {
      "//ui/gfx",
      "//ui/gfx/geometry",
      "//ui/views",
@@ -1171,7 +1162,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_con
  #include "ui/gfx/geometry/insets.h"
  #include "ui/gfx/geometry/size.h"
  #include "ui/views/actions/action_view_controller.h"
-@@ -28,6 +34,7 @@
+@@ -28,6 +34,7 @@ namespace {
  constexpr int kSoraFooterButtonSize = 28;
  constexpr int kSoraFooterIconSize = 16;
  constexpr int kSoraFooterButtonRadius = 4;
@@ -1179,7 +1170,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_con
  }  // namespace
  
  VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
-@@ -102,6 +109,7 @@
+@@ -102,6 +109,7 @@ bool VerticalTabStripBottomContainer::IsPositionInWindowCaption(
      if (child == sora_footer_) {
        for (views::View* footer_button :
             {static_cast<views::View*>(sora_downloads_button_.get()),
@@ -1187,7 +1178,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_con
              static_cast<views::View*>(sora_collapse_button_.get())}) {
          gfx::Point point_in_button = point;
          if (footer_button && footer_button->GetVisible()) {
-@@ -112,6 +120,14 @@
+@@ -112,6 +120,14 @@ bool VerticalTabStripBottomContainer::IsPositionInWindowCaption(
            }
          }
        }
@@ -1202,7 +1193,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_con
        continue;
      }
      gfx::Point point_in_child = point;
-@@ -188,6 +204,64 @@
+@@ -188,6 +204,64 @@ views::LabelButton* VerticalTabStripBottomContainer::AddSoraFooterButton(
    return sora_footer_->AddChildView(std::move(button));
  }
  
@@ -1286,7 +1277,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_con
  class TabStripFlatEdgeButton;
  
  namespace actions {
-@@ -48,6 +51,9 @@
+@@ -48,6 +51,9 @@ class VerticalTabStripBottomContainer : public views::FlexLayoutView {
  
    views::LabelButton* GetSoraCollapseButton() { return sora_collapse_button_; }
  
@@ -1296,7 +1287,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_con
   private:
    void OnNewTabButtonContextMenuWillShow();
    void OnNewTabButtonContextMenuClosed();
-@@ -70,6 +76,9 @@
+@@ -70,6 +76,9 @@ class VerticalTabStripBottomContainer : public views::FlexLayoutView {
    raw_ptr<views::FlexLayoutView> sora_footer_ = nullptr;
    raw_ptr<views::LabelButton> sora_downloads_button_ = nullptr;
    raw_ptr<views::LabelButton> sora_collapse_button_ = nullptr;

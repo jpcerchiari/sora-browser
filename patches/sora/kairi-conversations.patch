@@ -1,7 +1,7 @@
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -11076,4 +11076,20 @@
+@@ -9769,4 +9769,20 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="8503581519970118764">Configurações exportadas.</translation>
  <translation id="2213310499638110123">Configurações importadas: <ph name="COUNT"/>.</translation>
  <translation id="1133110219217604366">Não deu certo. Confira se é um arquivo de configurações do Sora e tente de novo.</translation>
@@ -22,6 +22,7 @@ diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/res
 +<translation id="4089034800311309656">Esperando a página</translation>
 +<translation id="5248850526778762223">Rolando a página</translation>
  </translationbundle>
+\ No newline at end of file
 diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 --- a/chrome/app/sora_strings.grdp
 +++ b/chrome/app/sora_strings.grdp
@@ -83,7 +84,7 @@ diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 diff --git a/chrome/browser/resources/sora_kairi/app.html.ts b/chrome/browser/resources/sora_kairi/app.html.ts
 --- a/chrome/browser/resources/sora_kairi/app.html.ts
 +++ b/chrome/browser/resources/sora_kairi/app.html.ts
-@@ -213,6 +213,11 @@
+@@ -213,6 +213,11 @@ ${this.mode_ === 'settings' ? html`
          <span class="name">kAIri</span>
          <span class="agent-name">${this.agentName_()}</span>
          <span class="spacer"></span>
@@ -95,7 +96,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.html.ts b/chrome/browser/re
          <button class="icon" title="$i18n{newConversation}"
              aria-label="$i18n{newConversation}"
              @click="${this.onNewConversationClick_}">+</button>
-@@ -221,7 +226,20 @@
+@@ -221,7 +226,20 @@ ${this.mode_ === 'settings' ? html`
              @click="${this.onCollapseClick_}">▁</button>
          <button class="icon" title="$i18n{close}" aria-label="$i18n{close}"
              @click="${this.onCloseClick_}">×</button>
@@ -117,7 +118,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.html.ts b/chrome/browser/re
  
      ${this.unreadRoutines_().length ? html`
        <div class="agent-tabs routines">
-@@ -267,12 +285,7 @@
+@@ -267,12 +285,7 @@ ${this.mode_ === 'settings' ? html`
              ${!message.done ? html`
                <div class="status" role="status">
                  <span class="spinner" aria-hidden="true"></span>
@@ -131,7 +132,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.html.ts b/chrome/browser/re
                </div>` : ''}
              ${message.text ? html`
                <div class="markdown">${this.markdown_(message.text)}</div>` :
-@@ -282,7 +295,8 @@
+@@ -282,7 +295,8 @@ ${this.mode_ === 'settings' ? html`
                  <summary>$i18n{steps} (${message.steps.length})</summary>
                  <ol>
                    ${message.steps.map(step => html`
@@ -144,7 +145,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.html.ts b/chrome/browser/re
 diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resources/sora_kairi/app.ts
 --- a/chrome/browser/resources/sora_kairi/app.ts
 +++ b/chrome/browser/resources/sora_kairi/app.ts
-@@ -25,6 +25,26 @@
+@@ -25,6 +25,26 @@ export interface Message {
    error: boolean;
  }
  
@@ -171,7 +172,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
  export interface CommandChoice {
    id: string;
    index: number;
-@@ -77,6 +97,8 @@
+@@ -77,6 +97,8 @@ export class KairiAppElement extends KairiAppElementBase {
        memory_: {type: String},
        memorySaved_: {type: Boolean},
        openRoutine_: {type: String},
@@ -180,7 +181,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
      };
    }
  
-@@ -94,6 +116,9 @@
+@@ -94,6 +116,9 @@ export class KairiAppElement extends KairiAppElementBase {
    protected accessor memory_: string = '';
    protected accessor memorySaved_: boolean = false;
    protected accessor openRoutine_: string = '';
@@ -190,7 +191,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
  
    private proxy_ = KairiBrowserProxy.getInstance();
    private resizeObserver_: ResizeObserver|null = null;
-@@ -190,6 +215,7 @@
+@@ -190,6 +215,7 @@ export class KairiAppElement extends KairiAppElementBase {
      this.proxy_.setAgent(id);
      this.state_ = {...this.state_!, agent: id};
      this.messages_ = [];
@@ -198,7 +199,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
    }
  
  
-@@ -284,6 +310,15 @@
+@@ -284,6 +310,15 @@ export class KairiAppElement extends KairiAppElementBase {
    }
  
    private onKairiEvent_(event: KairiEvent) {
@@ -214,7 +215,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
      const last = this.messages_[this.messages_.length - 1];
      if (!last || last.role !== 'kairi' || last.done) {
        return;
-@@ -314,6 +349,62 @@
+@@ -314,6 +349,62 @@ export class KairiAppElement extends KairiAppElementBase {
          break;
      }
      this.messages_ = [...this.messages_.slice(0, -1), message];
@@ -277,7 +278,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
    }
  
    private finishLast_(error: boolean, text: string) {
-@@ -348,6 +439,8 @@
+@@ -348,6 +439,8 @@ export class KairiAppElement extends KairiAppElementBase {
      this.proxy_.cancel();
      this.proxy_.newConversation();
      this.messages_ = [];
@@ -286,7 +287,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
      this.lastCommand_ = null;
      this.focusInput_();
    }
-@@ -385,9 +478,9 @@
+@@ -385,9 +478,9 @@ export class KairiAppElement extends KairiAppElementBase {
    }
  
    protected showCommands_(): boolean {
@@ -299,7 +300,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
    }
  
    protected onCommandClick_(e: Event) {
-@@ -680,6 +773,22 @@
+@@ -680,6 +773,22 @@ export class KairiAppElement extends KairiAppElementBase {
      return step.replace(/^mcp__[a-z0-9_-]+?__/i, '');
    }
  
@@ -325,7 +326,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
 diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/browser/resources/sora_kairi/browser_proxy.ts
 --- a/chrome/browser/resources/sora_kairi/browser_proxy.ts
 +++ b/chrome/browser/resources/sora_kairi/browser_proxy.ts
-@@ -76,7 +76,7 @@
+@@ -76,7 +76,7 @@ export interface Approval {
  }
  
  export interface KairiEvent {
@@ -334,7 +335,7 @@ diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/brows
    text: string;
  }
  
-@@ -97,6 +97,10 @@
+@@ -97,6 +97,10 @@ export class KairiBrowserProxy {
      chrome.send('kairiNewConversation');
    }
  
@@ -348,7 +349,7 @@ diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/brows
 diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/kairi/kairi_service.cc
 --- a/chrome/browser/sora/kairi/kairi_service.cc
 +++ b/chrome/browser/sora/kairi/kairi_service.cc
-@@ -248,6 +248,14 @@
+@@ -248,6 +248,14 @@ int KairiService::StartConversation(std::optional<AgentKind> agent) {
    return id;
  }
  
@@ -363,7 +364,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/ka
  void KairiService::Ask(int conversation_id,
                         const std::string& question,
                         std::vector<PageContext> contexts,
-@@ -386,6 +394,7 @@
+@@ -386,6 +394,7 @@ void KairiService::OnLine(int conversation_id,
      if (event.type == Type::kSession) {
        if (!event.text.empty()) {
          conversation->session = event.text;
@@ -374,7 +375,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/ka
 diff --git a/chrome/browser/sora/kairi/kairi_service.h b/chrome/browser/sora/kairi/kairi_service.h
 --- a/chrome/browser/sora/kairi/kairi_service.h
 +++ b/chrome/browser/sora/kairi/kairi_service.h
-@@ -84,6 +84,7 @@
+@@ -84,6 +84,7 @@ class KairiService : public KeyedService {
    void SetModel(AgentKind kind, const std::string& model);
  
    int StartConversation(std::optional<AgentKind> agent);
@@ -393,7 +394,7 @@ diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/b
  #include <utility>
  
  #include "base/barrier_callback.h"
-@@ -126,6 +127,8 @@
+@@ -126,6 +127,8 @@ void SoraKairiHandler::RegisterMessages() {
    add("kairiAsk", &SoraKairiHandler::HandleAsk);
    add("kairiCancel", &SoraKairiHandler::HandleCancel);
    add("kairiNewConversation", &SoraKairiHandler::HandleNewConversation);
@@ -402,7 +403,7 @@ diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/b
    add("kairiClose", &SoraKairiHandler::HandleClose);
    add("kairiSetChat", &SoraKairiHandler::HandleSetChat);
    add("kairiResize", &SoraKairiHandler::HandleResize);
-@@ -376,6 +379,11 @@
+@@ -376,6 +379,11 @@ void SoraKairiHandler::OnKairiEvent(int conversation,
        !conversation || !IsJavascriptAllowed()) {
      return;
    }
@@ -414,7 +415,7 @@ diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/b
    base::DictValue value;
    value.Set("type", EventType(event.type));
    value.Set("text", event.text);
-@@ -702,6 +710,25 @@
+@@ -702,6 +710,25 @@ void SoraKairiHandler::HandleNewConversation(const base::ListValue& args) {
    conversation_ = 0;
  }
  
@@ -443,7 +444,7 @@ diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/b
 diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
 --- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
 +++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
-@@ -45,6 +45,7 @@
+@@ -45,6 +45,7 @@ class SoraKairiHandler : public content::WebUIMessageHandler,
    void HandleAsk(const base::ListValue& args);
    void HandleCancel(const base::ListValue& args);
    void HandleNewConversation(const base::ListValue& args);
@@ -454,7 +455,7 @@ diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h b/chrome/br
 diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
 --- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
 +++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
-@@ -45,6 +45,22 @@
+@@ -45,6 +45,22 @@ SoraKairiUI::SoraKairiUI(content::WebUI* web_ui)
        {"collapse", IDS_SORA_KAIRI_COLLAPSE},
        {"close", IDS_SORA_KAIRI_CLOSE},
        {"newConversation", IDS_SORA_KAIRI_NEW_CONVERSATION},

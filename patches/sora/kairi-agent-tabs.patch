@@ -1,7 +1,7 @@
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -11020,4 +11020,8 @@
+@@ -9713,4 +9713,8 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="4901412473058230591">Nome do comando</translation>
  <translation id="7696778999616788879">O que o kAIri deve fazer com a seleção</translation>
  <translation id="7181172829968350195">Adicionar comando</translation>
@@ -10,6 +10,7 @@ diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/res
 +<translation id="4744280164734416626">Abrir como aba</translation>
 +<translation id="1187007208674706572">Fechar esta aba</translation>
  </translationbundle>
+\ No newline at end of file
 diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 --- a/chrome/app/sora_strings.grdp
 +++ b/chrome/app/sora_strings.grdp
@@ -33,7 +34,7 @@ diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resources/sora_kairi/app.css
 --- a/chrome/browser/resources/sora_kairi/app.css
 +++ b/chrome/browser/resources/sora_kairi/app.css
-@@ -357,6 +357,51 @@
+@@ -357,6 +357,51 @@ button {
  }
  
  
@@ -88,11 +89,10 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
 diff --git a/chrome/browser/resources/sora_kairi/app.html.ts b/chrome/browser/resources/sora_kairi/app.html.ts
 --- a/chrome/browser/resources/sora_kairi/app.html.ts
 +++ b/chrome/browser/resources/sora_kairi/app.html.ts
-@@ -127,6 +127,22 @@
-         <button class="icon" title="$i18n{close}" aria-label="$i18n{close}"
+@@ -128,6 +128,22 @@ ${this.mode_ === 'settings' ? html`
              @click="${this.onCloseClick_}">×</button>
        </header>` : ''}
-+
+ 
 +    ${this.agentTabs_().length ? html`
 +      <div class="agent-tabs">
 +        <span class="agent-tabs-title">$i18n{agentTabsTitle}</span>
@@ -108,13 +108,14 @@ diff --git a/chrome/browser/resources/sora_kairi/app.html.ts b/chrome/browser/re
 +                @click="${this.onCloseAgentTabClick_}">×</button>
 +          </div>`)}
 +      </div>` : ''}
- 
++
      <div class="${this.answersClass_()}" role="log" aria-live="polite">
        ${this.visibleMessages_().map(message => html`
+         ${message.role === 'user' ? html`
 diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resources/sora_kairi/app.ts
 --- a/chrome/browser/resources/sora_kairi/app.ts
 +++ b/chrome/browser/resources/sora_kairi/app.ts
-@@ -8,7 +8,7 @@
+@@ -8,7 +8,7 @@ import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
  
  import {getCss} from './app.css.js';
  import {getHtml} from './app.html.js';
@@ -123,7 +124,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
  import {KairiBrowserProxy} from './browser_proxy.js';
  import {renderMarkdown} from './markdown.js';
  
-@@ -95,6 +95,11 @@
+@@ -95,6 +95,11 @@ export class KairiAppElement extends KairiAppElementBase {
      this.addWebUiListener('kairi-approval', (approval: Approval) => {
        this.approval_ = approval;
      });
@@ -135,7 +136,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
      this.refresh_();
      window.addEventListener('focus', () => this.refresh_());
      document.addEventListener('keydown', e => this.onKeyDown_(e));
-@@ -120,6 +125,9 @@
+@@ -120,6 +125,9 @@ export class KairiAppElement extends KairiAppElementBase {
  
    private async refresh_() {
      this.state_ = await this.proxy_.getState();
@@ -145,7 +146,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
      const tabs = this.state_.tabs;
      this.attachedTabs_ = this.attachedTabs_.filter(
          tab => tabs.some(open => open.url === tab.url));
-@@ -427,6 +435,21 @@
+@@ -427,6 +435,21 @@ export class KairiAppElement extends KairiAppElementBase {
    }
  
  
@@ -170,7 +171,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
 diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/browser/resources/sora_kairi/browser_proxy.ts
 --- a/chrome/browser/resources/sora_kairi/browser_proxy.ts
 +++ b/chrome/browser/resources/sora_kairi/browser_proxy.ts
-@@ -21,6 +21,12 @@
+@@ -21,6 +21,12 @@ export interface Tab {
  
  export type SiteMode = 'ask'|'auto'|'block';
  
@@ -183,7 +184,7 @@ diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/brows
  export interface Command {
    name: string;
    prompt: string;
-@@ -33,6 +39,8 @@
+@@ -33,6 +39,8 @@ export interface KairiState {
    siteModes: Record<string, SiteMode>;
    commands: Command[];
    selectionEditable: boolean;
@@ -192,7 +193,7 @@ diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/brows
    page?: Tab;
    selection?: string;
    tabs: Tab[];
-@@ -129,6 +137,14 @@
+@@ -129,6 +137,14 @@ export class KairiBrowserProxy {
      chrome.send('kairiSetCommands', [commands]);
    }
  
@@ -210,7 +211,7 @@ diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/brows
 diff --git a/chrome/browser/sora/kairi/BUILD.gn b/chrome/browser/sora/kairi/BUILD.gn
 --- a/chrome/browser/sora/kairi/BUILD.gn
 +++ b/chrome/browser/sora/kairi/BUILD.gn
-@@ -31,6 +31,8 @@
+@@ -31,6 +31,8 @@ source_set("kairi") {
    sources = [
      "kairi_agent_process.cc",
      "kairi_agent_process.h",
@@ -219,744 +220,6 @@ diff --git a/chrome/browser/sora/kairi/BUILD.gn b/chrome/browser/sora/kairi/BUIL
      "kairi_mcp_server.cc",
      "kairi_mcp_server.h",
      "kairi_service.cc",
-diff --git a/chrome/browser/sora/kairi/kairi_mcp.cc b/chrome/browser/sora/kairi/kairi_mcp.cc
---- a/chrome/browser/sora/kairi/kairi_mcp.cc
-+++ b/chrome/browser/sora/kairi/kairi_mcp.cc
-@@ -253,7 +253,10 @@
-     properties.Set("tab", TabProperty());
-     properties.Set("url", Property("string", "An http(s) URL."));
-     properties.Set("new_tab",
--                   Property("boolean", "Open in a new background tab."));
-+                   Property("boolean",
-+                            "Open in a new tab of kAIri's own, in the "
-+                            "background (the user doesn't see it until they "
-+                            "open it). Up to eight."));
-     base::ListValue required;
-     required.Append("url");
-     tools.Append(Tool("navigate", "Opens a URL in a tab.",
-diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/kairi/kairi_service.cc
---- a/chrome/browser/sora/kairi/kairi_service.cc
-+++ b/chrome/browser/sora/kairi/kairi_service.cc
-@@ -21,6 +21,7 @@
- #include "base/time/time.h"
- #include "base/uuid.h"
- #include "chrome/browser/sora/kairi/kairi_agent_process.h"
-+#include "chrome/browser/sora/kairi/kairi_agent_tabs.h"
- #include "chrome/browser/sora/kairi/kairi_commands.h"
- #include "chrome/browser/sora/kairi/kairi_mcp_server.h"
- #include "chrome/browser/sora/kairi/kairi_tab_tools.h"
-@@ -112,8 +113,18 @@
- 
- KairiService::KairiService(Profile* profile)
-     : profile_(profile),
--      workspace_(profile->GetPath().AppendASCII("kAIri")),
--      tab_tools_(std::make_unique<TabTools>(profile)) {
-+      workspace_(profile->GetPath().AppendASCII("kAIri")) {
-+  agent_tabs_ = std::make_unique<AgentTabs>(
-+      profile, base::BindRepeating(
-+                   [](base::WeakPtr<KairiService> service) {
-+                     if (service) {
-+                       for (Observer& observer : service->observers_) {
-+                         observer.OnAgentTabsChanged();
-+                       }
-+                     }
-+                   },
-+                   weak_ptr_factory_.GetWeakPtr()));
-+  tab_tools_ = std::make_unique<TabTools>(profile, agent_tabs_.get());
-   mcp_server_ = std::make_unique<McpServer>(base::BindRepeating(
-       &KairiService::OnToolCall, weak_ptr_factory_.GetWeakPtr()));
- }
-@@ -200,6 +211,7 @@
-   if (page) {
-     conversation.page = page->GetWeakPtr();
-   }
-+  agent_tabs_->OnRunStarted(conversation_id);
-   std::string prompt =
-       BuildPrompt(question, contexts, conversation.first_turn);
-   conversation.first_turn = false;
-@@ -378,6 +390,11 @@
- 
- void KairiService::EndRun(Conversation& conversation) {
-   conversation.process.reset();
-+  for (const auto& [id, entry] : conversations_) {
-+    if (entry.get() == &conversation) {
-+      agent_tabs_->OnRunEnded(id);
-+    }
-+  }
-   if (!conversation.token.empty()) {
-     mcp_server_->RemoveToken(conversation.token);
-     conversation.token.clear();
-@@ -407,7 +424,7 @@
-                               base::OnceCallback<void(McpToolResult)> done) {
-   for (const auto& [id, conversation] : conversations_) {
-     if (!conversation->token.empty() && conversation->token == token) {
--      tab_tools_->Call(tool, arguments, conversation->page.get(),
-+      tab_tools_->Call(tool, arguments, conversation->page.get(), id,
-                        base::BindRepeating(&KairiService::AskApproval,
-                                            weak_ptr_factory_.GetWeakPtr(), id),
-                        std::move(done));
-@@ -445,6 +462,14 @@
-     SetSiteMode(answered.site, SiteMode::kAuto);
-   }
-   std::move(answered.done).Run(allowed);
-+}
-+
-+void KairiService::OpenAgentTab(int id, BrowserWindowInterface* browser) {
-+  agent_tabs_->OpenAsTab(id, browser);
-+}
-+
-+void KairiService::CloseAgentTab(int id) {
-+  agent_tabs_->Close(id);
- }
- 
- base::DictValue KairiService::GetSiteModes() const {
-diff --git a/chrome/browser/sora/kairi/kairi_service.h b/chrome/browser/sora/kairi/kairi_service.h
---- a/chrome/browser/sora/kairi/kairi_service.h
-+++ b/chrome/browser/sora/kairi/kairi_service.h
-@@ -22,6 +22,7 @@
- #include "chrome/browser/sora/kairi/kairi_mcp.h"
- #include "components/keyed_service/core/keyed_service.h"
- 
-+class BrowserWindowInterface;
- class Profile;
- 
- namespace content {
-@@ -35,6 +36,7 @@
- namespace kairi {
- 
- class AgentProcess;
-+class AgentTabs;
- class McpServer;
- class TabTools;
- 
-@@ -57,6 +59,7 @@
-                                  const std::string& action,
-                                  const std::string& label,
-                                  const std::string& site) {}
-+    virtual void OnAgentTabsChanged() {}
-   };
- 
-   explicit KairiService(Profile* profile);
-@@ -81,6 +84,10 @@
-            std::vector<PageContext> contexts,
-            content::WebContents* page);
-   void Answer(int approval, bool allowed, bool always);
-+
-+  AgentTabs* agent_tabs() { return agent_tabs_.get(); }
-+  void OpenAgentTab(int id, BrowserWindowInterface* browser);
-+  void CloseAgentTab(int id);
- 
-   base::DictValue GetSiteModes() const;
-   void SetSiteMode(const std::string& site, std::optional<SiteMode> mode);
-@@ -128,6 +135,7 @@
-   const base::FilePath workspace_;
-   std::map<int, std::unique_ptr<Conversation>> conversations_;
-   std::unique_ptr<McpServer> mcp_server_;
-+  std::unique_ptr<AgentTabs> agent_tabs_;
-   std::unique_ptr<TabTools> tab_tools_;
-   std::map<int, Approval> approvals_;
-   int next_approval_ = 1;
-diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/kairi/kairi_tab_tools.cc
---- a/chrome/browser/sora/kairi/kairi_tab_tools.cc
-+++ b/chrome/browser/sora/kairi/kairi_tab_tools.cc
-@@ -20,6 +20,7 @@
- #include "base/task/sequenced_task_runner.h"
- #include "base/time/time.h"
- #include "chrome/browser/profiles/profile.h"
-+#include "chrome/browser/sora/kairi/kairi_agent_tabs.h"
- #include "chrome/browser/ui/browser_tabstrip.h"
- #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
- #include "chrome/browser/ui/browser_window/public/profile_browser_collection.h"
-@@ -50,6 +51,8 @@
- 
- namespace {
- 
-+// The page as text, with a ref per interactive element. The refs live in
-+// this isolated world, which the page can't see.
- constexpr char kSnapshotScript[] = R"JS((() => {
-   const kairi = globalThis.__soraKairi = {refs: new Map(), next: 1};
-   const MAX = 30000;
-@@ -59,6 +62,7 @@
-     if (size < MAX) { lines.push(line); size += line.length + 1; }
-   };
-   const clean = (text) => (text || '').replace(/\s+/g, ' ').trim();
-+  // Rendered (it has boxes) and not hidden.
-   const visible = (el) => el.getClientRects().length > 0 &&
-       getComputedStyle(el).visibility !== 'hidden';
-   const ownValue = (el) =>
-@@ -139,6 +143,8 @@
-   return lines.join('\n');
- })())JS";
- 
-+// The element of `ref`, scrolled into view: where to click it and what it
-+// is, for the approval rule.
- constexpr char kElementScript[] = R"JS(((ref) => {
-   const kairi = globalThis.__soraKairi;
-   const el = kairi && kairi.refs.get(ref);
-@@ -162,6 +168,9 @@
-   });
- })($1))JS";
- 
-+// Types `text` into the element of `ref`, which has focus from the click.
-+// insertText goes through the editor as typing does; fields it doesn't
-+// reach get the value set as frameworks expect.
- constexpr char kTypeScript[] = R"JS(((ref, text, clear) => {
-   const kairi = globalThis.__soraKairi;
-   const el = kairi && kairi.refs.get(ref);
-@@ -210,6 +219,7 @@
-       'px.';
- })($1))JS";
- 
-+// Screenshots are scaled down to this width.
- constexpr int kScreenshotMaxWidth = 1280;
- constexpr base::TimeDelta kScreenshotTimeout = base::Seconds(5);
- constexpr base::TimeDelta kMaxWait = base::Seconds(10);
-@@ -219,6 +229,7 @@
-   return base::WriteJson(base::Value(value)).value_or("\"\"");
- }
- 
-+// The script with $1, $2... replaced by `args` (already JS literals).
- std::string Script(const char* script, std::vector<std::string> args) {
-   return base::ReplaceStringPlaceholders(script, args, nullptr);
- }
-@@ -239,6 +250,7 @@
-   return host;
- }
- 
-+// Kept out of reach: kAIri's and Sora's own pages, and anything not web.
- bool CanAct(content::WebContents* contents) {
-   return contents && contents->GetLastCommittedURL().SchemeIsHTTPOrHTTPS();
- }
-@@ -251,6 +263,7 @@
-       ISOLATED_WORLD_ID_CHROME_INTERNAL);
- }
- 
-+// A real click at `point` (DIPs, in the page's widget).
- void Click(content::WebContents* contents, const gfx::PointF& point) {
-   content::RenderWidgetHostView* const view =
-       contents->GetRenderWidgetHostView();
-@@ -274,6 +287,7 @@
-   }
- }
- 
-+// A real Enter.
- void PressEnter(content::WebContents* contents) {
-   content::RenderWidgetHostView* const view =
-       contents->GetRenderWidgetHostView();
-@@ -300,13 +314,15 @@
- 
- struct TabTools::Context {
-   std::string tool;
-+  int conversation = 0;
-   base::DictValue arguments;
-   base::WeakPtr<content::WebContents> tab;
-   AskCallback ask;
-   base::OnceCallback<void(McpToolResult)> done;
- };
- 
--TabTools::TabTools(Profile* profile) : profile_(profile) {}
-+TabTools::TabTools(Profile* profile, AgentTabs* agent_tabs)
-+    : profile_(profile), agent_tabs_(agent_tabs) {}
- 
- TabTools::~TabTools() = default;
- 
-@@ -320,8 +336,12 @@
- content::WebContents* TabTools::FindTab(const base::DictValue& arguments,
-                                         content::WebContents* page) {
-   if (const std::optional<int> id = arguments.FindInt("tab")) {
-+    if (AgentTabs::IsAgentTabId(*id)) {
-+      return agent_tabs_->Get(*id);
-+    }
-     tabs::TabInterface* const tab = tabs::TabHandle(*id).Get();
-     content::WebContents* const contents = tab ? tab->GetContents() : nullptr;
-+    // Only this profile's tabs.
-     return contents && Profile::FromBrowserContext(
-                            contents->GetBrowserContext()) == profile_
-                ? contents
-@@ -339,10 +359,17 @@
- void TabTools::Call(const std::string& tool,
-                     const base::DictValue& arguments,
-                     content::WebContents* page,
-+                    int conversation,
-                     AskCallback ask,
-                     base::OnceCallback<void(McpToolResult)> done) {
--  Context context{tool, arguments.Clone(), nullptr, std::move(ask),
--                  std::move(done)};
-+  Context context{tool, conversation, arguments.Clone(), nullptr,
-+                  std::move(ask), std::move(done)};
-+  // Opening a page in a new tab doesn't need a tab to start from.
-+  if (tool == "navigate" &&
-+      arguments.FindBool("new_tab").value_or(false)) {
-+    Navigate(std::move(context));
-+    return;
-+  }
-   if (tool == "tabs") {
-     Tabs(std::move(context));
-     return;
-@@ -413,6 +440,13 @@
-         return true;
-       },
-       BrowserCollection::Order::kActivation);
-+  // kAIri's own, in the background.
-+  for (const AgentTabs::Info& tab : agent_tabs_->List()) {
-+    text += base::StringPrintf(
-+        "%d (kAIri's, in the background) %s | %s\n", tab.id,
-+        base::UTF16ToUTF8(tab.contents->GetTitle()).c_str(),
-+        tab.contents->GetVisibleURL().spec().c_str());
-+  }
-   std::move(context.done).Run(Text(text.empty() ? "No tabs." : text));
- }
- 
-@@ -492,22 +526,15 @@
-     return;
-   }
-   if (context.arguments.FindBool("new_tab").value_or(false)) {
--    BrowserWindowInterface* const browser =
--        ProfileBrowserCollection::GetForProfile(profile_)->FindBrowserWithTab(
--            context.tab.get());
--    if (!browser) {
--      std::move(context.done).Run(Failure("No window to open it in."));
--      return;
--    }
--    content::WebContents* const opened = chrome::AddAndReturnTabAt(
--        browser, url, /*index=*/-1, /*foreground=*/false);
--    tabs::TabInterface* const tab =
--        opened ? tabs::TabInterface::MaybeGetFromContents(opened) : nullptr;
-+    // In kAIri's own tabs, never in front of the user.
-+    const int id = agent_tabs_->Open(url, context.conversation);
-     std::move(context.done)
--        .Run(Text(tab ? "Opened in tab " +
--                            base::NumberToString(tab->GetHandle().raw_value()) +
--                            "."
--                      : "Opened."));
-+        .Run(Text("Opened in tab " + base::NumberToString(id) +
-+                  " (kAIri's own, in the background). Use it with `tab`."));
-+    return;
-+  }
-+  if (!context.tab) {
-+    std::move(context.done).Run(Failure("No such tab."));
-     return;
-   }
-   context.tab->GetController().LoadURL(url, content::Referrer(),
-@@ -588,6 +615,7 @@
-     return;
-   }
- 
-+  // Sensitive: the user decides.
-   AskCallback ask = context.ask;
-   ask.Run(context.tool == "click" ? "click" : "submit", info.label, site,
-           base::BindOnce(
-@@ -613,6 +641,8 @@
-   content::WebContents* const contents = context.tab.get();
-   content::RenderWidgetHostView* const view =
-       contents->GetRenderWidgetHostView();
-+  // Page CSS px to the widget's DIPs: devicePixelRatio is the device scale
-+  // times the zoom.
-   const double dpr = element.FindDouble("dpr").value_or(1.0);
-   const float scale =
-       view ? static_cast<float>(dpr) / view->GetDeviceScaleFactor() : 1.0f;
-@@ -642,6 +672,7 @@
-     return;
-   }
- 
-+  // type: a click puts the caret there, then the text goes in.
-   Click(contents, point);
-   const std::string* const text = context.arguments.FindString("text");
-   const bool clear = context.arguments.FindBool("clear").value_or(false);
-diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.h b/chrome/browser/sora/kairi/kairi_tab_tools.h
---- a/chrome/browser/sora/kairi/kairi_tab_tools.h
-+++ b/chrome/browser/sora/kairi/kairi_tab_tools.h
-@@ -22,24 +22,39 @@
- 
- namespace kairi {
- 
-+class AgentTabs;
-+
-+// Prefs: per site (host without "www."), how kAIri may act there: "ask",
-+// "auto" or "block" (kairi_approval.h). Sites not listed ask.
- inline constexpr char kSiteModesPref[] = "sora.kairi.site_modes";
- 
-+// The "sora" MCP tools, run on the UI thread in the profile's tabs. The page
-+// is read and its elements are found by script in an isolated world (the
-+// page can't see it); clicks and Enter are real input events, so sites take
-+// them as the user's. Password fields are never typed into nor shown.
- class TabTools {
-  public:
-+  // What a sensitive action asks the user: `action` ("click" or "submit"),
-+  // the element's `label`, the `site` (host). `done(allowed)`.
-   using AskCallback =
-       base::RepeatingCallback<void(const std::string& action,
-                                    const std::string& label,
-                                    const std::string& site,
-                                    base::OnceCallback<void(bool)> done)>;
- 
--  explicit TabTools(Profile* profile);
-+  // `agent_tabs`: kAIri's own background tabs, where `navigate` opens new
-+  // ones.
-+  TabTools(Profile* profile, AgentTabs* agent_tabs);
-   TabTools(const TabTools&) = delete;
-   TabTools& operator=(const TabTools&) = delete;
-   ~TabTools();
- 
-+  // `page`: the tab the run is about (the default tab), or null for the
-+  // active tab of the last used window.
-   void Call(const std::string& tool,
-             const base::DictValue& arguments,
-             content::WebContents* page,
-+            int conversation,
-             AskCallback ask,
-             base::OnceCallback<void(McpToolResult)> done);
- 
-@@ -56,11 +71,13 @@
-   void Screenshot(Context context);
-   void Navigate(Context context);
-   void Scroll(Context context);
-+  // click, type and select: find the element, ask if sensitive, act.
-   void Act(Context context);
-   void OnElement(Context context, base::Value result);
-   void Perform(Context context, base::DictValue element);
- 
-   const raw_ptr<Profile> profile_;
-+  const raw_ptr<AgentTabs> agent_tabs_;
-   base::WeakPtrFactory<TabTools> weak_ptr_factory_{this};
- };
- 
-diff --git a/chrome/browser/ui/sora_kairi_host.h b/chrome/browser/ui/sora_kairi_host.h
---- a/chrome/browser/ui/sora_kairi_host.h
-+++ b/chrome/browser/ui/sora_kairi_host.h
-@@ -17,25 +17,16 @@
- class WebContents;
- }  // namespace content
- 
--// Sora: where kAIri's page (chrome://kairi) is shown, as seen from that page:
--// the line at the foot of the page or the chat beside it, drawn by views
--// (sora_kairi_bar.h). The page's handler finds its host through the page's
--// WebContents; Ctrl+K reaches the views through ToggleKairi().
- namespace sora {
- 
- class KairiHost {
-  public:
-   virtual ~KairiHost() = default;
- 
--  // The window kAIri belongs to; its active tab is "this page".
-   virtual BrowserWindowInterface* GetBrowser() = 0;
--  // Hides kAIri and gives focus back to the page.
-   virtual void Close() = 0;
--  // Shows kAIri if it was closed (an approval waits there).
-   virtual void Show() = 0;
--  // The line's height, as the page measured it.
-   virtual void SetPreferredHeight(int height) = 0;
--  // The chat beside the page, or the line at its foot.
-   virtual void SetChatMode(bool chat) = 0;
-   virtual bool IsChatMode() const = 0;
- 
-@@ -43,7 +34,6 @@
-     const auto it = Hosts().find(contents);
-     return it == Hosts().end() ? nullptr : it->second;
-   }
--  // The host registers the WebContents it shows the page in.
-   static void Register(const content::WebContents* contents,
-                        KairiHost* host) {
-     if (host) {
-@@ -69,7 +59,6 @@
-   return *handler;
- }
- 
--// Ctrl+K: opens kAIri in `browser`'s active tab, or closes it.
- inline void ToggleKairi(BrowserWindowInterface* browser) {
-   if (GetKairiToggleHandler()) {
-     GetKairiToggleHandler().Run(browser);
-diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
---- a/chrome/browser/ui/views/frame/BUILD.gn
-+++ b/chrome/browser/ui/views/frame/BUILD.gn
-@@ -569,6 +569,9 @@
- 
-     ":top_container_view",
-     "//chrome/app:generated_resources",
-+
-+    "//chrome/browser/sora/kairi",
-+    "//chrome/browser/ui/views/sora_kairi",
-     "//chrome/browser/ui:browser_actions",
-     "//chrome/browser/ui:browser_element_identifiers",
-     "//chrome/browser/ui:layout_constants",
-diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
---- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-+++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-@@ -57,7 +57,14 @@
- #include "chrome/browser/ui/views/tabs/common/unpinned_tab_container_view.h"
- #include "chrome/browser/ui/views/tabs/shared/drop_arrow.h"
- #include "chrome/browser/ui/views/tabs/shared/new_tab_button.h"
-+#include "chrome/browser/sora/kairi/kairi_agent_tabs.h"
-+#include "chrome/browser/sora/kairi/kairi_service.h"
-+#include "chrome/browser/sora/kairi/kairi_service_factory.h"
-+#include "chrome/browser/ui/views/sora_kairi/sora_kairi_bar.h"
- #include "chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h"
-+#include "base/scoped_observation.h"
-+#include "ui/views/border.h"
-+#include "ui/views/controls/button/label_button.h"
- #include "chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h"
- #include "chrome/browser/ui/views/tabs/vertical/top_container_button.h"
- #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h"
-@@ -92,6 +99,8 @@
- #include "ui/views/animation/animation_builder.h"
- #include "ui/views/animation/ink_drop.h"
- #include "ui/views/animation/ink_drop_host.h"
-+#include "base/scoped_observation.h"
-+#include "ui/views/border.h"
- #include "ui/views/controls/button/label_button.h"
- #include "ui/views/controls/focus_ring.h"
- #include "ui/views/controls/resize_area.h"
-@@ -110,6 +119,54 @@
- #include "ui/views/widget/widget.h"
- 
- namespace {
-+
-+class SoraKairiTabsRow : public views::LabelButton,
-+                         public kairi::KairiService::Observer {
-+  METADATA_HEADER(SoraKairiTabsRow, views::LabelButton)
-+
-+ public:
-+  SoraKairiTabsRow(kairi::KairiService* service,
-+                   BrowserWindowInterface* browser)
-+      : views::LabelButton(
-+            base::BindRepeating(&SoraKairiBar::ShowChat,
-+                                base::Unretained(browser))),
-+        service_(service) {
-+    SetHorizontalAlignment(gfx::ALIGN_LEFT);
-+    SetBorder(views::CreateEmptyBorder(gfx::Insets::VH(6, 10)));
-+    observation_.Observe(service);
-+    Update();
-+  }
-+  SoraKairiTabsRow(const SoraKairiTabsRow&) = delete;
-+  SoraKairiTabsRow& operator=(const SoraKairiTabsRow&) = delete;
-+  ~SoraKairiTabsRow() override = default;
-+
-+  bool HasTabs() const { return count_ > 0; }
-+
-+  void OnKairiEvent(int conversation, const kairi::AgentEvent& event) override {
-+  }
-+  void OnAgentTabsChanged() override {
-+    Update();
-+    if (parent()) {
-+      parent()->InvalidateLayout();
-+    }
-+  }
-+
-+ private:
-+  void Update() {
-+    count_ = service_->agent_tabs()->List().size();
-+    SetText(l10n_util::GetStringFUTF16Int(IDS_SORA_KAIRI_SIDEBAR_TABS,
-+                                          static_cast<int>(count_)));
-+    SetVisible(count_ > 0);
-+  }
-+
-+  const raw_ptr<kairi::KairiService> service_;
-+  size_t count_ = 0;
-+  base::ScopedObservation<kairi::KairiService, kairi::KairiService::Observer>
-+      observation_{this};
-+};
-+
-+BEGIN_METADATA(SoraKairiTabsRow)
-+END_METADATA
- constexpr int kResizeAreaWidth = 5;
- constexpr int kCollapsedResizeAreaWidth = 2;
- constexpr int kKeyboardResizeWidth = 50;
-@@ -470,6 +527,17 @@
-                                views::MaximumFlexSizeRule::kUnbounded)
-           .WithWeight(1));
-   sora_workspace_creator_->SetVisible(false);
-+
-+  if (kairi::KairiService* const kairi_service =
-+          kairi::KairiServiceFactory::GetForProfile(
-+              browser_view->browser()->GetProfile())) {
-+    sora_kairi_tabs_row_ = content_area_view_->AddChildViewAt(
-+        std::make_unique<SoraKairiTabsRow>(kairi_service,
-+                                           browser_view->browser()),
-+        *content_area_view_->GetIndexOf(bottom_button_container_));
-+    sora_kairi_tabs_row_->SetProperty(
-+        views::kMarginsKey, gfx::Insets::VH(0, region_horizontal_padding));
-+  }
- 
-   gemini_button_ =
-       content_area_view_->AddChildView(std::make_unique<views::View>());
-@@ -1303,6 +1371,11 @@
-   sora_new_tab_row_->SetVisible(show_rows);
-   sora_workspace_indicator_->SetVisible(
-       show_rows && sora_workspace_indicator_->HasWorkspace());
-+  if (sora_kairi_tabs_row_) {
-+    sora_kairi_tabs_row_->SetVisible(
-+        !collapsed &&
-+        static_cast<SoraKairiTabsRow*>(sora_kairi_tabs_row_.get())->HasTabs());
-+  }
- }
- 
- void VerticalTabStripRegionView::OnSoraWorkspacesChanged() {
-diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
---- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
-+++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
-@@ -270,6 +270,7 @@
-   base::CallbackListSubscription sora_workspace_switch_subscription_;
-   raw_ptr<SoraWorkspaceIndicator> sora_workspace_indicator_ = nullptr;
-   raw_ptr<SoraWorkspaceCreator> sora_workspace_creator_ = nullptr;
-+  raw_ptr<views::View> sora_kairi_tabs_row_ = nullptr;
-   base::CallbackListSubscription sora_workspace_create_subscription_;
-   raw_ptr<views::View> sora_new_tab_row_ = nullptr;
-   base::CallbackListSubscription sora_new_tab_row_pressed_subscription_;
-diff --git a/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.cc b/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.cc
---- a/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.cc
-+++ b/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.cc
-@@ -173,6 +173,20 @@
-   bar->ToggleImpl();
- }
- 
-+void SoraKairiBar::ShowChat(BrowserWindowInterface* browser) {
-+  BrowserView* const browser_view =
-+      BrowserView::GetBrowserViewForBrowser(browser);
-+  if (!browser_view || !browser_view->GetWidget()) {
-+    return;
-+  }
-+  std::unique_ptr<SoraKairiBar>& bar = Bars()[browser_view];
-+  if (!bar) {
-+    bar = std::make_unique<SoraKairiBar>(browser_view);
-+  }
-+  bar->SetChatMode(true);
-+  bar->Open();
-+}
-+
- SoraKairiBar::SoraKairiBar(BrowserView* browser_view)
-     : browser_view_(browser_view), line_height_(kDefaultLineHeight) {
-   browser_widget_observation_.Observe(browser_view->GetWidget());
-@@ -201,7 +215,8 @@
- void SoraKairiBar::Open() {
-   if (!widget_) {
-     Profile* const profile = browser_view_->browser()->GetProfile();
--    chat_ = profile->GetPrefs()->GetString(kairi::kViewPref) == "chat";
-+    chat_ = chat_ ||
-+            profile->GetPrefs()->GetString(kairi::kViewPref) == "chat";
-     auto widget = std::make_unique<ThemeCopyingWidget>(
-         browser_view_->GetWidget());
-     views::Widget::InitParams params(
-diff --git a/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.h b/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.h
---- a/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.h
-+++ b/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.h
-@@ -30,6 +30,7 @@
-                      public views::WidgetObserver {
-  public:
-   static void Toggle(BrowserWindowInterface* browser);
-+  static void ShowChat(BrowserWindowInterface* browser);
- 
-   explicit SoraKairiBar(BrowserView* browser_view);
-   SoraKairiBar(const SoraKairiBar&) = delete;
-diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
---- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
-+++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
-@@ -11,6 +11,7 @@
- #include "base/strings/utf_string_conversions.h"
- #include "chrome/browser/browser_process.h"
- #include "chrome/browser/profiles/profile.h"
-+#include "chrome/browser/sora/kairi/kairi_agent_tabs.h"
- #include "chrome/browser/sora/kairi/kairi_commands.h"
- #include "chrome/common/chrome_isolated_world_ids.h"
- #include "chrome/browser/ui/browser_tabstrip.h"
-@@ -116,6 +117,8 @@
-   add("kairiRunCommand", &SoraKairiHandler::HandleRunCommand);
-   add("kairiReplaceSelection", &SoraKairiHandler::HandleReplaceSelection);
-   add("kairiSetCommands", &SoraKairiHandler::HandleSetCommands);
-+  add("kairiOpenAgentTab", &SoraKairiHandler::HandleOpenAgentTab);
-+  add("kairiCloseAgentTab", &SoraKairiHandler::HandleCloseAgentTab);
- }
- 
- void SoraKairiHandler::OnJavascriptAllowed() {
-@@ -194,6 +197,11 @@
-                             ->GetList(kairi::kCommandsPref)
-                             .Clone());
-   state.Set("selectionEditable", editable);
-+  state.Set("agentTabs", DescribeAgentTabs());
-+  if (sora::KairiHost* const host =
-+          sora::KairiHost::FromWebContents(web_ui()->GetWebContents())) {
-+    state.Set("chat", host->IsChatMode());
-+  }
- 
-   content::WebContents* const page = GetPage();
-   if (IsReadable(page)) {
-@@ -347,6 +355,43 @@
-   }
- }
- 
-+void SoraKairiHandler::OnAgentTabsChanged() {
-+  if (IsJavascriptAllowed()) {
-+    FireWebUIListener("kairi-agent-tabs", DescribeAgentTabs());
-+  }
-+}
-+
-+base::ListValue SoraKairiHandler::DescribeAgentTabs() {
-+  base::ListValue tabs;
-+  if (!service_) {
-+    return tabs;
-+  }
-+  for (const kairi::AgentTabs::Info& info : service_->agent_tabs()->List()) {
-+    base::DictValue tab;
-+    tab.Set("id", info.id);
-+    tab.Set("title", info.contents->GetTitle());
-+    tab.Set("url", info.contents->GetVisibleURL().spec());
-+    tabs.Append(std::move(tab));
-+  }
-+  return tabs;
-+}
-+
-+void SoraKairiHandler::HandleOpenAgentTab(const base::ListValue& args) {
-+  CHECK_EQ(1U, args.size());
-+  sora::KairiHost* const host =
-+      sora::KairiHost::FromWebContents(web_ui()->GetWebContents());
-+  if (service_ && host && args[0].is_int()) {
-+    service_->OpenAgentTab(args[0].GetInt(), host->GetBrowser());
-+  }
-+}
-+
-+void SoraKairiHandler::HandleCloseAgentTab(const base::ListValue& args) {
-+  CHECK_EQ(1U, args.size());
-+  if (service_ && args[0].is_int()) {
-+    service_->CloseAgentTab(args[0].GetInt());
-+  }
-+}
-+
- void SoraKairiHandler::HandleAnswer(const base::ListValue& args) {
-   CHECK_EQ(3U, args.size());
-   if (service_ && args[0].is_int() && args[1].is_bool() &&
-diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
---- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
-+++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
-@@ -37,6 +37,7 @@
-                        const std::string& action,
-                        const std::string& label,
-                        const std::string& site) override;
-+  void OnAgentTabsChanged() override;
- 
-  private:
-   void HandleGetState(const base::ListValue& args);
-@@ -57,6 +58,9 @@
-   void HandleRunCommand(const base::ListValue& args);
-   void HandleReplaceSelection(const base::ListValue& args);
-   void HandleSetCommands(const base::ListValue& args);
-+  void HandleOpenAgentTab(const base::ListValue& args);
-+  void HandleCloseAgentTab(const base::ListValue& args);
-+  base::ListValue DescribeAgentTabs();
- 
-   void OnSelectionEditable(base::Value callback_id, bool editable);
-   void OnAgents(base::Value callback_id,
-diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
---- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
-+++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
-@@ -90,6 +90,9 @@
-       {"commandPrompt", IDS_SORA_KAIRI_COMMAND_PROMPT},
-       {"addCommand", IDS_SORA_KAIRI_ADD_COMMAND},
-       {"removeCommand", IDS_SORA_KAIRI_REMOVE_COMMAND},
-+      {"agentTabsTitle", IDS_SORA_KAIRI_AGENT_TABS_TITLE},
-+      {"openAsTab", IDS_SORA_KAIRI_OPEN_AS_TAB},
-+      {"closeTab", IDS_SORA_KAIRI_CLOSE_TAB},
-   };
-   source->AddLocalizedStrings(kStrings);
-   webui::SetupWebUIDataSource(source, kSoraKairiResources,
 diff --git a/chrome/browser/sora/kairi/kairi_agent_tabs.cc b/chrome/browser/sora/kairi/kairi_agent_tabs.cc
 new file mode 100644
 --- /dev/null
@@ -1167,3 +430,741 @@ new file mode 100644
 +}  // namespace kairi
 +
 +#endif  // CHROME_BROWSER_SORA_KAIRI_KAIRI_AGENT_TABS_H_
+diff --git a/chrome/browser/sora/kairi/kairi_mcp.cc b/chrome/browser/sora/kairi/kairi_mcp.cc
+--- a/chrome/browser/sora/kairi/kairi_mcp.cc
++++ b/chrome/browser/sora/kairi/kairi_mcp.cc
+@@ -253,7 +253,10 @@ base::ListValue GetMcpTools() {
+     properties.Set("tab", TabProperty());
+     properties.Set("url", Property("string", "An http(s) URL."));
+     properties.Set("new_tab",
+-                   Property("boolean", "Open in a new background tab."));
++                   Property("boolean",
++                            "Open in a new tab of kAIri's own, in the "
++                            "background (the user doesn't see it until they "
++                            "open it). Up to eight."));
+     base::ListValue required;
+     required.Append("url");
+     tools.Append(Tool("navigate", "Opens a URL in a tab.",
+diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/kairi/kairi_service.cc
+--- a/chrome/browser/sora/kairi/kairi_service.cc
++++ b/chrome/browser/sora/kairi/kairi_service.cc
+@@ -21,6 +21,7 @@
+ #include "base/time/time.h"
+ #include "base/uuid.h"
+ #include "chrome/browser/sora/kairi/kairi_agent_process.h"
++#include "chrome/browser/sora/kairi/kairi_agent_tabs.h"
+ #include "chrome/browser/sora/kairi/kairi_commands.h"
+ #include "chrome/browser/sora/kairi/kairi_mcp_server.h"
+ #include "chrome/browser/sora/kairi/kairi_tab_tools.h"
+@@ -112,8 +113,18 @@ struct KairiService::Approval {
+ 
+ KairiService::KairiService(Profile* profile)
+     : profile_(profile),
+-      workspace_(profile->GetPath().AppendASCII("kAIri")),
+-      tab_tools_(std::make_unique<TabTools>(profile)) {
++      workspace_(profile->GetPath().AppendASCII("kAIri")) {
++  agent_tabs_ = std::make_unique<AgentTabs>(
++      profile, base::BindRepeating(
++                   [](base::WeakPtr<KairiService> service) {
++                     if (service) {
++                       for (Observer& observer : service->observers_) {
++                         observer.OnAgentTabsChanged();
++                       }
++                     }
++                   },
++                   weak_ptr_factory_.GetWeakPtr()));
++  tab_tools_ = std::make_unique<TabTools>(profile, agent_tabs_.get());
+   mcp_server_ = std::make_unique<McpServer>(base::BindRepeating(
+       &KairiService::OnToolCall, weak_ptr_factory_.GetWeakPtr()));
+ }
+@@ -200,6 +211,7 @@ void KairiService::Ask(int conversation_id,
+   if (page) {
+     conversation.page = page->GetWeakPtr();
+   }
++  agent_tabs_->OnRunStarted(conversation_id);
+   std::string prompt =
+       BuildPrompt(question, contexts, conversation.first_turn);
+   conversation.first_turn = false;
+@@ -378,6 +390,11 @@ void KairiService::EndConversation(int conversation_id) {
+ 
+ void KairiService::EndRun(Conversation& conversation) {
+   conversation.process.reset();
++  for (const auto& [id, entry] : conversations_) {
++    if (entry.get() == &conversation) {
++      agent_tabs_->OnRunEnded(id);
++    }
++  }
+   if (!conversation.token.empty()) {
+     mcp_server_->RemoveToken(conversation.token);
+     conversation.token.clear();
+@@ -407,7 +424,7 @@ void KairiService::OnToolCall(const std::string& token,
+                               base::OnceCallback<void(McpToolResult)> done) {
+   for (const auto& [id, conversation] : conversations_) {
+     if (!conversation->token.empty() && conversation->token == token) {
+-      tab_tools_->Call(tool, arguments, conversation->page.get(),
++      tab_tools_->Call(tool, arguments, conversation->page.get(), id,
+                        base::BindRepeating(&KairiService::AskApproval,
+                                            weak_ptr_factory_.GetWeakPtr(), id),
+                        std::move(done));
+@@ -447,6 +464,14 @@ void KairiService::Answer(int approval, bool allowed, bool always) {
+   std::move(answered.done).Run(allowed);
+ }
+ 
++void KairiService::OpenAgentTab(int id, BrowserWindowInterface* browser) {
++  agent_tabs_->OpenAsTab(id, browser);
++}
++
++void KairiService::CloseAgentTab(int id) {
++  agent_tabs_->Close(id);
++}
++
+ base::DictValue KairiService::GetSiteModes() const {
+   return profile_->GetPrefs()->GetDict(kSiteModesPref).Clone();
+ }
+diff --git a/chrome/browser/sora/kairi/kairi_service.h b/chrome/browser/sora/kairi/kairi_service.h
+--- a/chrome/browser/sora/kairi/kairi_service.h
++++ b/chrome/browser/sora/kairi/kairi_service.h
+@@ -22,6 +22,7 @@
+ #include "chrome/browser/sora/kairi/kairi_mcp.h"
+ #include "components/keyed_service/core/keyed_service.h"
+ 
++class BrowserWindowInterface;
+ class Profile;
+ 
+ namespace content {
+@@ -35,6 +36,7 @@ class PrefRegistrySyncable;
+ namespace kairi {
+ 
+ class AgentProcess;
++class AgentTabs;
+ class McpServer;
+ class TabTools;
+ 
+@@ -57,6 +59,7 @@ class KairiService : public KeyedService {
+                                  const std::string& action,
+                                  const std::string& label,
+                                  const std::string& site) {}
++    virtual void OnAgentTabsChanged() {}
+   };
+ 
+   explicit KairiService(Profile* profile);
+@@ -82,6 +85,10 @@ class KairiService : public KeyedService {
+            content::WebContents* page);
+   void Answer(int approval, bool allowed, bool always);
+ 
++  AgentTabs* agent_tabs() { return agent_tabs_.get(); }
++  void OpenAgentTab(int id, BrowserWindowInterface* browser);
++  void CloseAgentTab(int id);
++
+   base::DictValue GetSiteModes() const;
+   void SetSiteMode(const std::string& site, std::optional<SiteMode> mode);
+   void Cancel(int conversation);
+@@ -128,6 +135,7 @@ class KairiService : public KeyedService {
+   const base::FilePath workspace_;
+   std::map<int, std::unique_ptr<Conversation>> conversations_;
+   std::unique_ptr<McpServer> mcp_server_;
++  std::unique_ptr<AgentTabs> agent_tabs_;
+   std::unique_ptr<TabTools> tab_tools_;
+   std::map<int, Approval> approvals_;
+   int next_approval_ = 1;
+diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/kairi/kairi_tab_tools.cc
+--- a/chrome/browser/sora/kairi/kairi_tab_tools.cc
++++ b/chrome/browser/sora/kairi/kairi_tab_tools.cc
+@@ -20,6 +20,7 @@
+ #include "base/task/sequenced_task_runner.h"
+ #include "base/time/time.h"
+ #include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/sora/kairi/kairi_agent_tabs.h"
+ #include "chrome/browser/ui/browser_tabstrip.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/browser_window/public/profile_browser_collection.h"
+@@ -50,6 +51,8 @@ namespace kairi {
+ 
+ namespace {
+ 
++// The page as text, with a ref per interactive element. The refs live in
++// this isolated world, which the page can't see.
+ constexpr char kSnapshotScript[] = R"JS((() => {
+   const kairi = globalThis.__soraKairi = {refs: new Map(), next: 1};
+   const MAX = 30000;
+@@ -59,6 +62,7 @@ constexpr char kSnapshotScript[] = R"JS((() => {
+     if (size < MAX) { lines.push(line); size += line.length + 1; }
+   };
+   const clean = (text) => (text || '').replace(/\s+/g, ' ').trim();
++  // Rendered (it has boxes) and not hidden.
+   const visible = (el) => el.getClientRects().length > 0 &&
+       getComputedStyle(el).visibility !== 'hidden';
+   const ownValue = (el) =>
+@@ -139,6 +143,8 @@ constexpr char kSnapshotScript[] = R"JS((() => {
+   return lines.join('\n');
+ })())JS";
+ 
++// The element of `ref`, scrolled into view: where to click it and what it
++// is, for the approval rule.
+ constexpr char kElementScript[] = R"JS(((ref) => {
+   const kairi = globalThis.__soraKairi;
+   const el = kairi && kairi.refs.get(ref);
+@@ -162,6 +168,9 @@ constexpr char kElementScript[] = R"JS(((ref) => {
+   });
+ })($1))JS";
+ 
++// Types `text` into the element of `ref`, which has focus from the click.
++// insertText goes through the editor as typing does; fields it doesn't
++// reach get the value set as frameworks expect.
+ constexpr char kTypeScript[] = R"JS(((ref, text, clear) => {
+   const kairi = globalThis.__soraKairi;
+   const el = kairi && kairi.refs.get(ref);
+@@ -210,6 +219,7 @@ constexpr char kScrollScript[] = R"JS(((up) => {
+       'px.';
+ })($1))JS";
+ 
++// Screenshots are scaled down to this width.
+ constexpr int kScreenshotMaxWidth = 1280;
+ constexpr base::TimeDelta kScreenshotTimeout = base::Seconds(5);
+ constexpr base::TimeDelta kMaxWait = base::Seconds(10);
+@@ -219,6 +229,7 @@ std::string Quote(std::string_view value) {
+   return base::WriteJson(base::Value(value)).value_or("\"\"");
+ }
+ 
++// The script with $1, $2... replaced by `args` (already JS literals).
+ std::string Script(const char* script, std::vector<std::string> args) {
+   return base::ReplaceStringPlaceholders(script, args, nullptr);
+ }
+@@ -239,6 +250,7 @@ std::string SiteOf(const GURL& url) {
+   return host;
+ }
+ 
++// Kept out of reach: kAIri's and Sora's own pages, and anything not web.
+ bool CanAct(content::WebContents* contents) {
+   return contents && contents->GetLastCommittedURL().SchemeIsHTTPOrHTTPS();
+ }
+@@ -251,6 +263,7 @@ void RunScript(content::WebContents* contents,
+       ISOLATED_WORLD_ID_CHROME_INTERNAL);
+ }
+ 
++// A real click at `point` (DIPs, in the page's widget).
+ void Click(content::WebContents* contents, const gfx::PointF& point) {
+   content::RenderWidgetHostView* const view =
+       contents->GetRenderWidgetHostView();
+@@ -274,6 +287,7 @@ void Click(content::WebContents* contents, const gfx::PointF& point) {
+   }
+ }
+ 
++// A real Enter.
+ void PressEnter(content::WebContents* contents) {
+   content::RenderWidgetHostView* const view =
+       contents->GetRenderWidgetHostView();
+@@ -300,13 +314,15 @@ void PressEnter(content::WebContents* contents) {
+ 
+ struct TabTools::Context {
+   std::string tool;
++  int conversation = 0;
+   base::DictValue arguments;
+   base::WeakPtr<content::WebContents> tab;
+   AskCallback ask;
+   base::OnceCallback<void(McpToolResult)> done;
+ };
+ 
+-TabTools::TabTools(Profile* profile) : profile_(profile) {}
++TabTools::TabTools(Profile* profile, AgentTabs* agent_tabs)
++    : profile_(profile), agent_tabs_(agent_tabs) {}
+ 
+ TabTools::~TabTools() = default;
+ 
+@@ -320,8 +336,12 @@ SiteMode TabTools::GetSiteMode(const std::string& site) const {
+ content::WebContents* TabTools::FindTab(const base::DictValue& arguments,
+                                         content::WebContents* page) {
+   if (const std::optional<int> id = arguments.FindInt("tab")) {
++    if (AgentTabs::IsAgentTabId(*id)) {
++      return agent_tabs_->Get(*id);
++    }
+     tabs::TabInterface* const tab = tabs::TabHandle(*id).Get();
+     content::WebContents* const contents = tab ? tab->GetContents() : nullptr;
++    // Only this profile's tabs.
+     return contents && Profile::FromBrowserContext(
+                            contents->GetBrowserContext()) == profile_
+                ? contents
+@@ -339,10 +359,17 @@ content::WebContents* TabTools::FindTab(const base::DictValue& arguments,
+ void TabTools::Call(const std::string& tool,
+                     const base::DictValue& arguments,
+                     content::WebContents* page,
++                    int conversation,
+                     AskCallback ask,
+                     base::OnceCallback<void(McpToolResult)> done) {
+-  Context context{tool, arguments.Clone(), nullptr, std::move(ask),
+-                  std::move(done)};
++  Context context{tool, conversation, arguments.Clone(), nullptr,
++                  std::move(ask), std::move(done)};
++  // Opening a page in a new tab doesn't need a tab to start from.
++  if (tool == "navigate" &&
++      arguments.FindBool("new_tab").value_or(false)) {
++    Navigate(std::move(context));
++    return;
++  }
+   if (tool == "tabs") {
+     Tabs(std::move(context));
+     return;
+@@ -413,6 +440,13 @@ void TabTools::Tabs(Context context) {
+         return true;
+       },
+       BrowserCollection::Order::kActivation);
++  // kAIri's own, in the background.
++  for (const AgentTabs::Info& tab : agent_tabs_->List()) {
++    text += base::StringPrintf(
++        "%d (kAIri's, in the background) %s | %s\n", tab.id,
++        base::UTF16ToUTF8(tab.contents->GetTitle()).c_str(),
++        tab.contents->GetVisibleURL().spec().c_str());
++  }
+   std::move(context.done).Run(Text(text.empty() ? "No tabs." : text));
+ }
+ 
+@@ -492,22 +526,15 @@ void TabTools::Navigate(Context context) {
+     return;
+   }
+   if (context.arguments.FindBool("new_tab").value_or(false)) {
+-    BrowserWindowInterface* const browser =
+-        ProfileBrowserCollection::GetForProfile(profile_)->FindBrowserWithTab(
+-            context.tab.get());
+-    if (!browser) {
+-      std::move(context.done).Run(Failure("No window to open it in."));
+-      return;
+-    }
+-    content::WebContents* const opened = chrome::AddAndReturnTabAt(
+-        browser, url, /*index=*/-1, /*foreground=*/false);
+-    tabs::TabInterface* const tab =
+-        opened ? tabs::TabInterface::MaybeGetFromContents(opened) : nullptr;
++    // In kAIri's own tabs, never in front of the user.
++    const int id = agent_tabs_->Open(url, context.conversation);
+     std::move(context.done)
+-        .Run(Text(tab ? "Opened in tab " +
+-                            base::NumberToString(tab->GetHandle().raw_value()) +
+-                            "."
+-                      : "Opened."));
++        .Run(Text("Opened in tab " + base::NumberToString(id) +
++                  " (kAIri's own, in the background). Use it with `tab`."));
++    return;
++  }
++  if (!context.tab) {
++    std::move(context.done).Run(Failure("No such tab."));
+     return;
+   }
+   context.tab->GetController().LoadURL(url, content::Referrer(),
+@@ -588,6 +615,7 @@ void TabTools::OnElement(Context context, base::Value result) {
+     return;
+   }
+ 
++  // Sensitive: the user decides.
+   AskCallback ask = context.ask;
+   ask.Run(context.tool == "click" ? "click" : "submit", info.label, site,
+           base::BindOnce(
+@@ -613,6 +641,8 @@ void TabTools::Perform(Context context, base::DictValue element) {
+   content::WebContents* const contents = context.tab.get();
+   content::RenderWidgetHostView* const view =
+       contents->GetRenderWidgetHostView();
++  // Page CSS px to the widget's DIPs: devicePixelRatio is the device scale
++  // times the zoom.
+   const double dpr = element.FindDouble("dpr").value_or(1.0);
+   const float scale =
+       view ? static_cast<float>(dpr) / view->GetDeviceScaleFactor() : 1.0f;
+@@ -642,6 +672,7 @@ void TabTools::Perform(Context context, base::DictValue element) {
+     return;
+   }
+ 
++  // type: a click puts the caret there, then the text goes in.
+   Click(contents, point);
+   const std::string* const text = context.arguments.FindString("text");
+   const bool clear = context.arguments.FindBool("clear").value_or(false);
+diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.h b/chrome/browser/sora/kairi/kairi_tab_tools.h
+--- a/chrome/browser/sora/kairi/kairi_tab_tools.h
++++ b/chrome/browser/sora/kairi/kairi_tab_tools.h
+@@ -22,24 +22,39 @@ class WebContents;
+ 
+ namespace kairi {
+ 
++class AgentTabs;
++
++// Prefs: per site (host without "www."), how kAIri may act there: "ask",
++// "auto" or "block" (kairi_approval.h). Sites not listed ask.
+ inline constexpr char kSiteModesPref[] = "sora.kairi.site_modes";
+ 
++// The "sora" MCP tools, run on the UI thread in the profile's tabs. The page
++// is read and its elements are found by script in an isolated world (the
++// page can't see it); clicks and Enter are real input events, so sites take
++// them as the user's. Password fields are never typed into nor shown.
+ class TabTools {
+  public:
++  // What a sensitive action asks the user: `action` ("click" or "submit"),
++  // the element's `label`, the `site` (host). `done(allowed)`.
+   using AskCallback =
+       base::RepeatingCallback<void(const std::string& action,
+                                    const std::string& label,
+                                    const std::string& site,
+                                    base::OnceCallback<void(bool)> done)>;
+ 
+-  explicit TabTools(Profile* profile);
++  // `agent_tabs`: kAIri's own background tabs, where `navigate` opens new
++  // ones.
++  TabTools(Profile* profile, AgentTabs* agent_tabs);
+   TabTools(const TabTools&) = delete;
+   TabTools& operator=(const TabTools&) = delete;
+   ~TabTools();
+ 
++  // `page`: the tab the run is about (the default tab), or null for the
++  // active tab of the last used window.
+   void Call(const std::string& tool,
+             const base::DictValue& arguments,
+             content::WebContents* page,
++            int conversation,
+             AskCallback ask,
+             base::OnceCallback<void(McpToolResult)> done);
+ 
+@@ -56,11 +71,13 @@ class TabTools {
+   void Screenshot(Context context);
+   void Navigate(Context context);
+   void Scroll(Context context);
++  // click, type and select: find the element, ask if sensitive, act.
+   void Act(Context context);
+   void OnElement(Context context, base::Value result);
+   void Perform(Context context, base::DictValue element);
+ 
+   const raw_ptr<Profile> profile_;
++  const raw_ptr<AgentTabs> agent_tabs_;
+   base::WeakPtrFactory<TabTools> weak_ptr_factory_{this};
+ };
+ 
+diff --git a/chrome/browser/ui/sora_kairi_host.h b/chrome/browser/ui/sora_kairi_host.h
+--- a/chrome/browser/ui/sora_kairi_host.h
++++ b/chrome/browser/ui/sora_kairi_host.h
+@@ -17,25 +17,16 @@ namespace content {
+ class WebContents;
+ }  // namespace content
+ 
+-// Sora: where kAIri's page (chrome://kairi) is shown, as seen from that page:
+-// the line at the foot of the page or the chat beside it, drawn by views
+-// (sora_kairi_bar.h). The page's handler finds its host through the page's
+-// WebContents; Ctrl+K reaches the views through ToggleKairi().
+ namespace sora {
+ 
+ class KairiHost {
+  public:
+   virtual ~KairiHost() = default;
+ 
+-  // The window kAIri belongs to; its active tab is "this page".
+   virtual BrowserWindowInterface* GetBrowser() = 0;
+-  // Hides kAIri and gives focus back to the page.
+   virtual void Close() = 0;
+-  // Shows kAIri if it was closed (an approval waits there).
+   virtual void Show() = 0;
+-  // The line's height, as the page measured it.
+   virtual void SetPreferredHeight(int height) = 0;
+-  // The chat beside the page, or the line at its foot.
+   virtual void SetChatMode(bool chat) = 0;
+   virtual bool IsChatMode() const = 0;
+ 
+@@ -43,7 +34,6 @@ class KairiHost {
+     const auto it = Hosts().find(contents);
+     return it == Hosts().end() ? nullptr : it->second;
+   }
+-  // The host registers the WebContents it shows the page in.
+   static void Register(const content::WebContents* contents,
+                        KairiHost* host) {
+     if (host) {
+@@ -69,7 +59,6 @@ inline KairiToggleHandler& GetKairiToggleHandler() {
+   return *handler;
+ }
+ 
+-// Ctrl+K: opens kAIri in `browser`'s active tab, or closes it.
+ inline void ToggleKairi(BrowserWindowInterface* browser) {
+   if (GetKairiToggleHandler()) {
+     GetKairiToggleHandler().Run(browser);
+diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
+--- a/chrome/browser/ui/views/frame/BUILD.gn
++++ b/chrome/browser/ui/views/frame/BUILD.gn
+@@ -558,6 +558,9 @@ source_set("vertical_tab_strip_region_view") {
+ 
+     ":top_container_view",
+     "//chrome/app:generated_resources",
++
++    "//chrome/browser/sora/kairi",
++    "//chrome/browser/ui/views/sora_kairi",
+     "//chrome/browser/ui:browser_actions",
+     "//chrome/browser/ui:browser_element_identifiers",
+     "//chrome/browser/ui:layout_constants",
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+@@ -58,7 +58,14 @@
+ #include "chrome/browser/ui/views/tabs/organizer/organizer_panel_view.h"
+ #include "chrome/browser/ui/views/tabs/shared/drop_arrow.h"
+ #include "chrome/browser/ui/views/tabs/shared/new_tab_button.h"
++#include "chrome/browser/sora/kairi/kairi_agent_tabs.h"
++#include "chrome/browser/sora/kairi/kairi_service.h"
++#include "chrome/browser/sora/kairi/kairi_service_factory.h"
++#include "chrome/browser/ui/views/sora_kairi/sora_kairi_bar.h"
+ #include "chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h"
++#include "base/scoped_observation.h"
++#include "ui/views/border.h"
++#include "ui/views/controls/button/label_button.h"
+ #include "chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h"
+ #include "chrome/browser/ui/views/tabs/vertical/top_container_button.h"
+ #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h"
+@@ -93,6 +100,8 @@
+ #include "ui/views/animation/animation_builder.h"
+ #include "ui/views/animation/ink_drop.h"
+ #include "ui/views/animation/ink_drop_host.h"
++#include "base/scoped_observation.h"
++#include "ui/views/border.h"
+ #include "ui/views/controls/button/label_button.h"
+ #include "ui/views/controls/focus_ring.h"
+ #include "ui/views/controls/resize_area.h"
+@@ -111,6 +120,54 @@
+ #include "ui/views/widget/widget.h"
+ 
+ namespace {
++
++class SoraKairiTabsRow : public views::LabelButton,
++                         public kairi::KairiService::Observer {
++  METADATA_HEADER(SoraKairiTabsRow, views::LabelButton)
++
++ public:
++  SoraKairiTabsRow(kairi::KairiService* service,
++                   BrowserWindowInterface* browser)
++      : views::LabelButton(
++            base::BindRepeating(&SoraKairiBar::ShowChat,
++                                base::Unretained(browser))),
++        service_(service) {
++    SetHorizontalAlignment(gfx::ALIGN_LEFT);
++    SetBorder(views::CreateEmptyBorder(gfx::Insets::VH(6, 10)));
++    observation_.Observe(service);
++    Update();
++  }
++  SoraKairiTabsRow(const SoraKairiTabsRow&) = delete;
++  SoraKairiTabsRow& operator=(const SoraKairiTabsRow&) = delete;
++  ~SoraKairiTabsRow() override = default;
++
++  bool HasTabs() const { return count_ > 0; }
++
++  void OnKairiEvent(int conversation, const kairi::AgentEvent& event) override {
++  }
++  void OnAgentTabsChanged() override {
++    Update();
++    if (parent()) {
++      parent()->InvalidateLayout();
++    }
++  }
++
++ private:
++  void Update() {
++    count_ = service_->agent_tabs()->List().size();
++    SetText(l10n_util::GetStringFUTF16Int(IDS_SORA_KAIRI_SIDEBAR_TABS,
++                                          static_cast<int>(count_)));
++    SetVisible(count_ > 0);
++  }
++
++  const raw_ptr<kairi::KairiService> service_;
++  size_t count_ = 0;
++  base::ScopedObservation<kairi::KairiService, kairi::KairiService::Observer>
++      observation_{this};
++};
++
++BEGIN_METADATA(SoraKairiTabsRow)
++END_METADATA
+ constexpr int kResizeAreaWidth = 5;
+ constexpr int kCollapsedResizeAreaWidth = 2;
+ constexpr int kKeyboardResizeWidth = 50;
+@@ -472,6 +529,17 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+           .WithWeight(1));
+   sora_workspace_creator_->SetVisible(false);
+ 
++  if (kairi::KairiService* const kairi_service =
++          kairi::KairiServiceFactory::GetForProfile(
++              browser_view->browser()->GetProfile())) {
++    sora_kairi_tabs_row_ = content_area_view_->AddChildViewAt(
++        std::make_unique<SoraKairiTabsRow>(kairi_service,
++                                           browser_view->browser()),
++        *content_area_view_->GetIndexOf(bottom_button_container_));
++    sora_kairi_tabs_row_->SetProperty(
++        views::kMarginsKey, gfx::Insets::VH(0, region_horizontal_padding));
++  }
++
+   gemini_button_ =
+       content_area_view_->AddChildView(std::make_unique<views::View>());
+ 
+@@ -1309,6 +1377,11 @@ void VerticalTabStripRegionView::UpdateSoraTabListRows(bool collapsed) {
+   sora_new_tab_row_->SetVisible(show_rows);
+   sora_workspace_indicator_->SetVisible(
+       show_rows && sora_workspace_indicator_->HasWorkspace());
++  if (sora_kairi_tabs_row_) {
++    sora_kairi_tabs_row_->SetVisible(
++        !collapsed &&
++        static_cast<SoraKairiTabsRow*>(sora_kairi_tabs_row_.get())->HasTabs());
++  }
+ }
+ 
+ void VerticalTabStripRegionView::OnSoraWorkspacesChanged() {
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
+@@ -273,6 +273,7 @@ class VerticalTabStripRegionView final
+   base::CallbackListSubscription sora_workspace_switch_subscription_;
+   raw_ptr<SoraWorkspaceIndicator> sora_workspace_indicator_ = nullptr;
+   raw_ptr<SoraWorkspaceCreator> sora_workspace_creator_ = nullptr;
++  raw_ptr<views::View> sora_kairi_tabs_row_ = nullptr;
+   base::CallbackListSubscription sora_workspace_create_subscription_;
+   raw_ptr<views::View> sora_new_tab_row_ = nullptr;
+   base::CallbackListSubscription sora_new_tab_row_pressed_subscription_;
+diff --git a/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.cc b/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.cc
+--- a/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.cc
++++ b/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.cc
+@@ -173,6 +173,20 @@ void SoraKairiBar::Toggle(BrowserWindowInterface* browser) {
+   bar->ToggleImpl();
+ }
+ 
++void SoraKairiBar::ShowChat(BrowserWindowInterface* browser) {
++  BrowserView* const browser_view =
++      BrowserView::GetBrowserViewForBrowser(browser);
++  if (!browser_view || !browser_view->GetWidget()) {
++    return;
++  }
++  std::unique_ptr<SoraKairiBar>& bar = Bars()[browser_view];
++  if (!bar) {
++    bar = std::make_unique<SoraKairiBar>(browser_view);
++  }
++  bar->SetChatMode(true);
++  bar->Open();
++}
++
+ SoraKairiBar::SoraKairiBar(BrowserView* browser_view)
+     : browser_view_(browser_view), line_height_(kDefaultLineHeight) {
+   browser_widget_observation_.Observe(browser_view->GetWidget());
+@@ -201,7 +215,8 @@ void SoraKairiBar::ToggleImpl() {
+ void SoraKairiBar::Open() {
+   if (!widget_) {
+     Profile* const profile = browser_view_->browser()->GetProfile();
+-    chat_ = profile->GetPrefs()->GetString(kairi::kViewPref) == "chat";
++    chat_ = chat_ ||
++            profile->GetPrefs()->GetString(kairi::kViewPref) == "chat";
+     auto widget = std::make_unique<ThemeCopyingWidget>(
+         browser_view_->GetWidget());
+     views::Widget::InitParams params(
+diff --git a/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.h b/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.h
+--- a/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.h
++++ b/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.h
+@@ -30,6 +30,7 @@ class SoraKairiBar : public sora::KairiHost,
+                      public views::WidgetObserver {
+  public:
+   static void Toggle(BrowserWindowInterface* browser);
++  static void ShowChat(BrowserWindowInterface* browser);
+ 
+   explicit SoraKairiBar(BrowserView* browser_view);
+   SoraKairiBar(const SoraKairiBar&) = delete;
+diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
+--- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
++++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
+@@ -11,6 +11,7 @@
+ #include "base/strings/utf_string_conversions.h"
+ #include "chrome/browser/browser_process.h"
+ #include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/sora/kairi/kairi_agent_tabs.h"
+ #include "chrome/browser/sora/kairi/kairi_commands.h"
+ #include "chrome/common/chrome_isolated_world_ids.h"
+ #include "chrome/browser/ui/browser_tabstrip.h"
+@@ -116,6 +117,8 @@ void SoraKairiHandler::RegisterMessages() {
+   add("kairiRunCommand", &SoraKairiHandler::HandleRunCommand);
+   add("kairiReplaceSelection", &SoraKairiHandler::HandleReplaceSelection);
+   add("kairiSetCommands", &SoraKairiHandler::HandleSetCommands);
++  add("kairiOpenAgentTab", &SoraKairiHandler::HandleOpenAgentTab);
++  add("kairiCloseAgentTab", &SoraKairiHandler::HandleCloseAgentTab);
+ }
+ 
+ void SoraKairiHandler::OnJavascriptAllowed() {
+@@ -194,6 +197,11 @@ void SoraKairiHandler::OnAgents(
+                             ->GetList(kairi::kCommandsPref)
+                             .Clone());
+   state.Set("selectionEditable", editable);
++  state.Set("agentTabs", DescribeAgentTabs());
++  if (sora::KairiHost* const host =
++          sora::KairiHost::FromWebContents(web_ui()->GetWebContents())) {
++    state.Set("chat", host->IsChatMode());
++  }
+ 
+   content::WebContents* const page = GetPage();
+   if (IsReadable(page)) {
+@@ -347,6 +355,43 @@ void SoraKairiHandler::OnKairiApproval(int conversation,
+   }
+ }
+ 
++void SoraKairiHandler::OnAgentTabsChanged() {
++  if (IsJavascriptAllowed()) {
++    FireWebUIListener("kairi-agent-tabs", DescribeAgentTabs());
++  }
++}
++
++base::ListValue SoraKairiHandler::DescribeAgentTabs() {
++  base::ListValue tabs;
++  if (!service_) {
++    return tabs;
++  }
++  for (const kairi::AgentTabs::Info& info : service_->agent_tabs()->List()) {
++    base::DictValue tab;
++    tab.Set("id", info.id);
++    tab.Set("title", info.contents->GetTitle());
++    tab.Set("url", info.contents->GetVisibleURL().spec());
++    tabs.Append(std::move(tab));
++  }
++  return tabs;
++}
++
++void SoraKairiHandler::HandleOpenAgentTab(const base::ListValue& args) {
++  CHECK_EQ(1U, args.size());
++  sora::KairiHost* const host =
++      sora::KairiHost::FromWebContents(web_ui()->GetWebContents());
++  if (service_ && host && args[0].is_int()) {
++    service_->OpenAgentTab(args[0].GetInt(), host->GetBrowser());
++  }
++}
++
++void SoraKairiHandler::HandleCloseAgentTab(const base::ListValue& args) {
++  CHECK_EQ(1U, args.size());
++  if (service_ && args[0].is_int()) {
++    service_->CloseAgentTab(args[0].GetInt());
++  }
++}
++
+ void SoraKairiHandler::HandleAnswer(const base::ListValue& args) {
+   CHECK_EQ(3U, args.size());
+   if (service_ && args[0].is_int() && args[1].is_bool() &&
+diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
+--- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
++++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
+@@ -37,6 +37,7 @@ class SoraKairiHandler : public content::WebUIMessageHandler,
+                        const std::string& action,
+                        const std::string& label,
+                        const std::string& site) override;
++  void OnAgentTabsChanged() override;
+ 
+  private:
+   void HandleGetState(const base::ListValue& args);
+@@ -57,6 +58,9 @@ class SoraKairiHandler : public content::WebUIMessageHandler,
+   void HandleRunCommand(const base::ListValue& args);
+   void HandleReplaceSelection(const base::ListValue& args);
+   void HandleSetCommands(const base::ListValue& args);
++  void HandleOpenAgentTab(const base::ListValue& args);
++  void HandleCloseAgentTab(const base::ListValue& args);
++  base::ListValue DescribeAgentTabs();
+ 
+   void OnSelectionEditable(base::Value callback_id, bool editable);
+   void OnAgents(base::Value callback_id,
+diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
+--- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
++++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
+@@ -90,6 +90,9 @@ SoraKairiUI::SoraKairiUI(content::WebUI* web_ui)
+       {"commandPrompt", IDS_SORA_KAIRI_COMMAND_PROMPT},
+       {"addCommand", IDS_SORA_KAIRI_ADD_COMMAND},
+       {"removeCommand", IDS_SORA_KAIRI_REMOVE_COMMAND},
++      {"agentTabsTitle", IDS_SORA_KAIRI_AGENT_TABS_TITLE},
++      {"openAsTab", IDS_SORA_KAIRI_OPEN_AS_TAB},
++      {"closeTab", IDS_SORA_KAIRI_CLOSE_TAB},
+   };
+   source->AddLocalizedStrings(kStrings);
+   webui::SetupWebUIDataSource(source, kSoraKairiResources,

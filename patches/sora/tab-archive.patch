@@ -1,7 +1,7 @@
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -11056,4 +11056,13 @@
+@@ -9749,4 +9749,13 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="5129657386196913603">Elementos apagados</translation>
  <translation id="533263726386489310">Desfazer tudo</translation>
  <translation id="2922560965807694149">esconder</translation>
@@ -15,6 +15,7 @@ diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/res
 +<translation id="4677789486744632319">Depois de um dia</translation>
 +<translation id="6223824510573044424">Depois de uma semana</translation>
  </translationbundle>
+\ No newline at end of file
 diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 --- a/chrome/app/sora_strings.grdp
 +++ b/chrome/app/sora_strings.grdp
@@ -60,7 +61,7 @@ diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
 --- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
 +++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
-@@ -304,6 +304,8 @@
+@@ -305,6 +305,8 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
        settings_api::PrefType::kDictionary;
    (*s_allowlist)[::prefs::kSoraSiteBoosts] =
        settings_api::PrefType::kDictionary;
@@ -72,7 +73,7 @@ diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chro
 diff --git a/chrome/browser/profiles/BUILD.gn b/chrome/browser/profiles/BUILD.gn
 --- a/chrome/browser/profiles/BUILD.gn
 +++ b/chrome/browser/profiles/BUILD.gn
-@@ -1026,6 +1026,7 @@
+@@ -1051,6 +1051,7 @@ source_set("profiles_extra_parts_impl") {
  
    if (is_win) {
      deps += [
@@ -91,7 +92,7 @@ diff --git a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
  #endif
  #include "chrome/browser/ui/toolbar/pinned_toolbar/pinned_toolbar_actions_model_factory.h"
  #include "chrome/browser/ui/toolbar/toolbar_actions_model_factory.h"
-@@ -1295,6 +1296,7 @@
+@@ -1296,6 +1297,7 @@ void ChromeBrowserMainExtraPartsProfiles::
  #endif
  #if BUILDFLAG(IS_WIN)
    kairi::KairiServiceFactory::GetInstance();
@@ -102,7 +103,7 @@ diff --git a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
-@@ -228,6 +228,18 @@
+@@ -227,6 +227,18 @@ export function getHtml(this: SettingsAppearancePageElement) {
          label="$i18n{soraNewTabNextToActive}">
      </settings-toggle-button>
  
@@ -124,7 +125,7 @@ diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.h
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
-@@ -162,6 +162,7 @@
+@@ -162,6 +162,7 @@ export class SettingsAppearancePageElement extends
        colorSchemeModeOptions_: {type: Array},
        selectedColorSchemeMode_: {type: Number},
        fontSizeOptions_: {type: Array},
@@ -132,25 +133,25 @@ diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.t
        pageZoomLevels_: {type: Array},
        themeSublabel_: {type: String},
        themeUrl_: {type: String},
-@@ -273,6 +274,14 @@
-     {value: 0, name: loadTimeData.getString('bookmarksBarAlwaysShow')},
-     {value: 1, name: loadTimeData.getString('bookmarksBarOnlyShowOnNtp')},
+@@ -283,6 +284,14 @@ export class SettingsAppearancePageElement extends
      {value: 2, name: loadTimeData.getString('bookmarksBarAlwaysHide')},
-+  ];
-+
+   ];
+ 
 +  protected accessor soraArchiveOptions_: DropdownMenuOptionList = [
 +    {value: 0, name: loadTimeData.getString('soraArchiveNever')},
 +    {value: 6, name: loadTimeData.getString('soraArchive6Hours')},
 +    {value: 12, name: loadTimeData.getString('soraArchive12Hours')},
 +    {value: 24, name: loadTimeData.getString('soraArchiveDay')},
 +    {value: 168, name: loadTimeData.getString('soraArchiveWeek')},
-   ];
- 
++  ];
++
    protected accessor sidePanelAlignmentOptions_: DropdownMenuOptionList = [
+     {value: 'false', name: loadTimeData.getString('uiFeatureAlignLeft')},
+     {value: 'true', name: loadTimeData.getString('uiFeatureAlignRight')},
 diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
 --- a/chrome/browser/sora/BUILD.gn
 +++ b/chrome/browser/sora/BUILD.gn
-@@ -30,6 +30,26 @@
+@@ -30,6 +30,26 @@ source_set("shield") {
    ]
  }
  
@@ -177,90 +178,6 @@ diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
  test("sora_unittests") {
    sources = [
      "kairi/kairi_agent_unittest.cc",
-diff --git a/chrome/browser/ui/toolbar/BUILD.gn b/chrome/browser/ui/toolbar/BUILD.gn
---- a/chrome/browser/ui/toolbar/BUILD.gn
-+++ b/chrome/browser/ui/toolbar/BUILD.gn
-@@ -111,6 +111,8 @@
-     sources += [
-       "app_menu_icon_controller.cc",
-       "app_menu_model.cc",
-+      "sora_archive_menu_model.cc",
-+      "sora_archive_menu_model.h",
-       "avatar_toolbar_iph_controller.cc",
-       "back_forward_menu_model.cc",
-       "bookmark_sub_menu_model.cc",
-diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/toolbar/app_menu_model.cc
---- a/chrome/browser/ui/toolbar/app_menu_model.cc
-+++ b/chrome/browser/ui/toolbar/app_menu_model.cc
-@@ -3,6 +3,7 @@
- // found in the LICENSE file.
- 
- #include "chrome/browser/ui/toolbar/app_menu_model.h"
-+#include "chrome/browser/ui/toolbar/sora_archive_menu_model.h"
- 
- #include <algorithm>
- #include <cmath>
-@@ -203,6 +204,10 @@
- DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kTabGroupsMenuItem);
- DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kDownloadsMenuItem);
- DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kHistoryMenuItem);
-+
-+namespace {
-+constexpr int kSoraArchiveMenuPlaceholder = 34121;
-+}  // namespace
- DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kExtensionsMenuItem);
- DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel,
-                                       kSkillsAndExtensionsMenuItem);
-@@ -1905,6 +1910,9 @@
-   if (error) {
-     return true;
-   }
-+  if (command_id == kSoraArchiveMenuPlaceholder) {
-+    return true;
-+  }
- 
-   switch (command_id) {
-     case IDC_NEW_INCOGNITO_WINDOW:
-@@ -2077,6 +2085,9 @@
-     SetElementIdentifierAt(
-         GetIndexOfCommandId(kRecentTabsMenuPlaceholder).value(),
-         kHistoryMenuItem);
-+    sub_menus_.push_back(std::make_unique<sora::ArchiveMenuModel>(browser_));
-+    AddSubMenuWithStringId(kSoraArchiveMenuPlaceholder, IDS_SORA_ARCHIVE_MENU,
-+                           sub_menus_.back().get());
-   }
-   AddItemWithStringIdAndVectorIcon(
-       this, IDC_SHOW_DOWNLOADS, IDS_SHOW_DOWNLOADS,
-diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
---- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
-+++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
-@@ -637,6 +637,13 @@
-       {"soraSitesDeleted", IDS_SORA_SETTINGS_SITES_DELETED},
-       {"soraSitesRestore", IDS_SORA_SETTINGS_SITES_RESTORE},
-       {"soraSitesReset", IDS_SORA_SETTINGS_SITES_RESET},
-+      {"soraArchiveTitle", IDS_SORA_SETTINGS_ARCHIVE_TITLE},
-+      {"soraArchiveDescription", IDS_SORA_SETTINGS_ARCHIVE_DESCRIPTION},
-+      {"soraArchiveNever", IDS_SORA_SETTINGS_ARCHIVE_NEVER},
-+      {"soraArchive6Hours", IDS_SORA_SETTINGS_ARCHIVE_6_HOURS},
-+      {"soraArchive12Hours", IDS_SORA_SETTINGS_ARCHIVE_12_HOURS},
-+      {"soraArchiveDay", IDS_SORA_SETTINGS_ARCHIVE_DAY},
-+      {"soraArchiveWeek", IDS_SORA_SETTINGS_ARCHIVE_WEEK},
-       {"hoverCardTitle", IDS_SETTINGS_HOVER_CARD_TITLE},
-       {"showHoverCardImages", IDS_SETTINGS_SHOW_HOVER_CARD_IMAGES},
-       {"showHoverCardMemoryUsage", IDS_SETTINGS_SHOW_HOVER_CARD_MEMORY_USAGE},
-diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
---- a/chrome/common/pref_names.h
-+++ b/chrome/common/pref_names.h
-@@ -1294,6 +1294,9 @@
- inline constexpr char kSoraCompactModeEnabled[] = "sora.compact_mode.enabled";
- inline constexpr char kSoraZappedElements[] = "sora.zapped_elements";
- inline constexpr char kSoraSiteBoosts[] = "sora.site_boosts";
-+inline constexpr char kSoraTabArchiveAfterHours[] =
-+    "sora.tabs.archive_after_hours";
-+inline constexpr char kSoraArchivedTabs[] = "sora.tabs.archived";
- #endif  // !BUILDFLAG(IS_ANDROID)
- 
- #if BUILDFLAG(ENABLE_COMPOSE)
 diff --git a/chrome/browser/sora/sora_tab_archive.cc b/chrome/browser/sora/sora_tab_archive.cc
 new file mode 100644
 --- /dev/null
@@ -486,6 +403,60 @@ new file mode 100644
 +}  // namespace sora
 +
 +#endif  // CHROME_BROWSER_SORA_SORA_TAB_ARCHIVE_H_
+diff --git a/chrome/browser/ui/toolbar/BUILD.gn b/chrome/browser/ui/toolbar/BUILD.gn
+--- a/chrome/browser/ui/toolbar/BUILD.gn
++++ b/chrome/browser/ui/toolbar/BUILD.gn
+@@ -114,6 +114,8 @@ source_set("impl") {
+     sources += [
+       "app_menu_icon_controller.cc",
+       "app_menu_model.cc",
++      "sora_archive_menu_model.cc",
++      "sora_archive_menu_model.h",
+       "avatar_toolbar_iph_controller.cc",
+       "back_forward_menu_model.cc",
+       "bookmark_sub_menu_model.cc",
+diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/toolbar/app_menu_model.cc
+--- a/chrome/browser/ui/toolbar/app_menu_model.cc
++++ b/chrome/browser/ui/toolbar/app_menu_model.cc
+@@ -3,6 +3,7 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ui/toolbar/app_menu_model.h"
++#include "chrome/browser/ui/toolbar/sora_archive_menu_model.h"
+ 
+ #include <algorithm>
+ #include <cmath>
+@@ -211,6 +212,10 @@ DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kTabGroupsMenuItem);
+ DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kDownloadsMenuItem);
+ DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kHistoryMenuItem);
+ DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kOtherDeviceTabsMenuItem);
++
++namespace {
++constexpr int kSoraArchiveMenuPlaceholder = 34121;
++}  // namespace
+ DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kExtensionsMenuItem);
+ DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel,
+                                       kSkillsAndExtensionsMenuItem);
+@@ -1924,6 +1929,9 @@ bool AppMenuModel::IsCommandIdEnabled(int command_id) const {
+   if (error) {
+     return true;
+   }
++  if (command_id == kSoraArchiveMenuPlaceholder) {
++    return true;
++  }
+ 
+   switch (command_id) {
+     case IDC_NEW_INCOGNITO_WINDOW:
+@@ -2114,6 +2122,9 @@ void AppMenuModel::Build() {
+           GetIndexOfCommandId(kOtherDeviceTabsMenuPlaceholder).value(),
+           kOtherDeviceTabsMenuItem);
+     }
++    sub_menus_.push_back(std::make_unique<sora::ArchiveMenuModel>(browser_));
++    AddSubMenuWithStringId(kSoraArchiveMenuPlaceholder, IDS_SORA_ARCHIVE_MENU,
++                           sub_menus_.back().get());
+   }
+   AddItemWithStringIdAndVectorIcon(
+       this, IDC_SHOW_DOWNLOADS, IDS_SHOW_DOWNLOADS,
 diff --git a/chrome/browser/ui/toolbar/sora_archive_menu_model.cc b/chrome/browser/ui/toolbar/sora_archive_menu_model.cc
 new file mode 100644
 --- /dev/null
@@ -657,3 +628,33 @@ new file mode 100644
 +}  // namespace sora
 +
 +#endif  // CHROME_BROWSER_UI_TOOLBAR_SORA_ARCHIVE_MENU_MODEL_H_
+diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -613,6 +613,13 @@ void AddAppearanceStrings(content::WebUIDataSource* html_source,
+       {"soraSitesDeleted", IDS_SORA_SETTINGS_SITES_DELETED},
+       {"soraSitesRestore", IDS_SORA_SETTINGS_SITES_RESTORE},
+       {"soraSitesReset", IDS_SORA_SETTINGS_SITES_RESET},
++      {"soraArchiveTitle", IDS_SORA_SETTINGS_ARCHIVE_TITLE},
++      {"soraArchiveDescription", IDS_SORA_SETTINGS_ARCHIVE_DESCRIPTION},
++      {"soraArchiveNever", IDS_SORA_SETTINGS_ARCHIVE_NEVER},
++      {"soraArchive6Hours", IDS_SORA_SETTINGS_ARCHIVE_6_HOURS},
++      {"soraArchive12Hours", IDS_SORA_SETTINGS_ARCHIVE_12_HOURS},
++      {"soraArchiveDay", IDS_SORA_SETTINGS_ARCHIVE_DAY},
++      {"soraArchiveWeek", IDS_SORA_SETTINGS_ARCHIVE_WEEK},
+       {"hoverCardTitle", IDS_SETTINGS_HOVER_CARD_TITLE},
+       {"showHoverCardImages", IDS_SETTINGS_SHOW_HOVER_CARD_IMAGES},
+       {"showHoverCardMemoryUsage", IDS_SETTINGS_SHOW_HOVER_CARD_MEMORY_USAGE},
+diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
+--- a/chrome/common/pref_names.h
++++ b/chrome/common/pref_names.h
+@@ -1153,6 +1153,9 @@ inline constexpr char kVerticalTabsEverythingMenuLastPressed[] =
+ inline constexpr char kSoraCompactModeEnabled[] = "sora.compact_mode.enabled";
+ inline constexpr char kSoraZappedElements[] = "sora.zapped_elements";
+ inline constexpr char kSoraSiteBoosts[] = "sora.site_boosts";
++inline constexpr char kSoraTabArchiveAfterHours[] =
++    "sora.tabs.archive_after_hours";
++inline constexpr char kSoraArchivedTabs[] = "sora.tabs.archived";
+ #endif  // !BUILDFLAG(IS_ANDROID)
+ 
+ #if BUILDFLAG(ENABLE_COMPOSE)

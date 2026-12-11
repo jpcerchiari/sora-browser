@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/ui/color/chrome_color_id.h b/chrome/browser/ui/color/chrome_color_id.h
 --- a/chrome/browser/ui/color/chrome_color_id.h
 +++ b/chrome/browser/ui/color/chrome_color_id.h
-@@ -1158,6 +1158,10 @@
+@@ -1192,6 +1192,10 @@
    /* Vertical tabstrip colors. */ \
    E_CPONLY(kColorVerticalTabStripShadow) \
    E_CPONLY(kColorVerticalTabPinnedOutline) \
@@ -15,7 +15,7 @@ diff --git a/chrome/browser/ui/color/chrome_color_id.h b/chrome/browser/ui/color
 diff --git a/chrome/browser/ui/color/sora_color_mixer.cc b/chrome/browser/ui/color/sora_color_mixer.cc
 --- a/chrome/browser/ui/color/sora_color_mixer.cc
 +++ b/chrome/browser/ui/color/sora_color_mixer.cc
-@@ -57,10 +57,39 @@
+@@ -57,10 +57,39 @@ constexpr SkAlpha kHoverAlpha = 0x12;
  constexpr SkAlpha kPressedAlpha = 0x1A;
  constexpr SkAlpha kIconAlpha = 0xB3;
  
@@ -55,7 +55,7 @@ diff --git a/chrome/browser/ui/color/sora_color_mixer.cc b/chrome/browser/ui/col
    if (key.contrast_mode == ui::ColorProviderKey::ContrastMode::kHigh ||
        key.forced_colors != ui::ColorProviderKey::ForcedColors::kNone) {
      return;
-@@ -124,4 +153,14 @@
+@@ -124,4 +153,14 @@ void AddSoraColorMixer(ui::ColorProvider* provider,
        ui::AlphaBlend(text, background, p.element_alpha);
    mixer[kColorToolbarBackgroundSubtleEmphasisHovered] =
        ui::AlphaBlend({p.element_hover}, background, p.element_hover_alpha);
@@ -70,24 +70,33 @@ diff --git a/chrome/browser/ui/color/sora_color_mixer.cc b/chrome/browser/ui/col
 +  mixer[kColorSoraEssentialTileSelectedCardHovered] = {
 +      essentials.selected_card_hovered};
  }
-diff --git a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc
---- a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc
-+++ b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc
-@@ -4,7 +4,10 @@
+diff --git a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h
+--- a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h
++++ b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h
+@@ -54,6 +54,8 @@ class PinnedTabContainerView
+   std::optional<BrowserRootView::DropIndex> GetLinkDropIndex(
+       const gfx::Point& loc_in_container);
  
- #include "chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h"
- 
-+#include <algorithm>
++  static int GetVerticalStripHorizontalInset(bool expanded);
 +
- #include "base/i18n/rtl.h"
-+#include "base/numerics/safe_conversions.h"
- #include "chrome/browser/ui/layout_constants.h"
- #include "chrome/browser/ui/tabs/tab_style.h"
- #include "chrome/browser/ui/views/tabs/common/dragged_tabs_container.h"
-@@ -27,7 +30,52 @@
- 
- namespace {
- constexpr int kTabPadding = 4;
+  private:
+   friend class PinnedTabContainerViewVerticalLayout;
+   friend class PinnedTabContainerViewHorizontalLayout;
+diff --git a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view_vertical_layout.cc b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view_vertical_layout.cc
+--- a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view_vertical_layout.cc
++++ b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view_vertical_layout.cc
+@@ -12,10 +12,62 @@
+ #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
+ #include "chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h"
+ #include "chrome/browser/ui/views/tabs/common/tab_collection_node.h"
++#include "chrome/browser/ui/views/tabs/common/tab_view.h"
+ #include "ui/gfx/geometry/rect.h"
+ #include "ui/gfx/geometry/size.h"
+ #include "ui/views/layout/proposed_layout.h"
+ #include "ui/views/view.h"
++#include "ui/views/view_utils.h"
++
++namespace {
 +
 +constexpr int kEssentialsTileHeight = 46;
 +constexpr int kEssentialsMinTileWidth = 50;
@@ -117,7 +126,7 @@ diff --git a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc b/
 +  const EssentialsColumnTrack track = GetEssentialsColumnTrack(count);
 +  const int min_width =
 +      std::max(base::ClampCeil(width * track.share), track.min_width);
-+  int columns = (width + kTabPadding) / (min_width + kTabPadding);
++  int columns = (width + PinnedTabContainerView::kTabPadding) / (min_width + PinnedTabContainerView::kTabPadding);
 +  columns -= columns % track.column_multiple;
 +  return std::clamp(columns, 1, std::max(count, 1));
 +}
@@ -127,40 +136,43 @@ diff --git a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc b/
 +             ? kEssentialsTileHeight
 +             : GetLayoutConstant(LayoutConstant::kVerticalTabPinnedHeight);
 +}
- }  // namespace
 +
++}  // namespace
++
++// static
 +int PinnedTabContainerView::GetVerticalStripHorizontalInset(bool expanded) {
 +  return expanded ? kEssentialsHorizontalInset
 +                  : GetLayoutConstant(
 +                        LayoutConstant::kVerticalTabStripHorizontalPadding);
 +}
  
- PinnedTabContainerView::PinnedTabContainerView(
-     TabCollectionNode* collection_node)
-@@ -122,8 +170,7 @@
+ PinnedTabContainerViewVerticalLayout::PinnedTabContainerViewVerticalLayout() =
+     default;
+@@ -38,8 +90,7 @@ gfx::Size PinnedTabContainerViewVerticalLayout::GetMinimumSize(
                                                                          : 1.0f),
        static_cast<float>(num_children));
    const int min_height =
 -      base::ClampCeil(GetLayoutConstant(LayoutConstant::kVerticalTabHeight) *
 -                      min_rows) +
 +      base::ClampCeil(GetPinnedTileHeight(collapse_state) * min_rows) +
-       (num_children > 1 ? kTabPadding : 0);
+       (num_children > 1 ? PinnedTabContainerView::kTabPadding : 0);
    return gfx::Size(GetLayoutConstant(LayoutConstant::kVerticalTabMinWidth),
                     min_height);
-@@ -399,25 +446,29 @@
+@@ -79,26 +130,31 @@ PinnedTabContainerViewVerticalLayout::CalculateProposedLayout(
    // If the width is bounded, calculate how many children can fit on a row.
    // Since all children are allocated the same width this will be the same for
    // every row.
-+  const auto collapse_state = GetTabStripCollapseState();
++  const auto collapse_state =
++      PinnedTabContainerView().GetTabStripCollapseState();
    if (size_bounds.width().is_bounded() && size_bounds.width().value() > 0) {
--    auto collapse_state = GetTabStripCollapseState();
+-    auto collapse_state = PinnedTabContainerView().GetTabStripCollapseState();
 -
      // Apply horizontal padding immediately at start of collapse animation by
      // including collapsing state.
      int available_width =
          size_bounds.width().value() -
 -        GetLayoutConstant(LayoutConstant::kVerticalTabStripHorizontalPadding);
-+        GetVerticalStripHorizontalInset(
++        PinnedTabContainerView::GetVerticalStripHorizontalInset(
 +            collapse_state == tabs::VerticalTabStripCollapseState::kExpanded);
  
      // When we are in collapsed state, only one child should be shown per row.
@@ -168,19 +180,21 @@ diff --git a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc b/
 -    children_on_row =
 -        collapse_state == tabs::VerticalTabStripCollapseState::kCollapsed
 -            ? 1
--            : std::min(
--                  children_on_row,
--                  static_cast<int>(std::floor((available_width - child_width) /
--                                              (child_width + kTabPadding)) +
--                                   1));
+-            : std::min(children_on_row,
+-                       static_cast<int>(
+-                           std::floor((available_width - child_width) /
+-                                      (child_width +
+-                                       PinnedTabContainerView::kTabPadding)) +
+-                           1));
 +    if (collapse_state == tabs::VerticalTabStripCollapseState::kCollapsed) {
 +      children_on_row = 1;
 +    } else if (contains_split) {
 +      children_on_row = std::min(
 +          children_on_row,
-+          static_cast<int>(std::floor((available_width - child_width) /
-+                                      (child_width + kTabPadding)) +
-+                           1));
++          static_cast<int>(
++              std::floor((available_width - child_width) /
++                         (child_width + PinnedTabContainerView::kTabPadding)) +
++              1));
 +    } else {
 +      children_on_row =
 +          GetEssentialsColumnCount(available_width, children_on_row);
@@ -188,7 +202,7 @@ diff --git a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc b/
  
      // Allocate extra space to the tabs.
      available_width -=
-@@ -430,6 +481,9 @@
+@@ -112,6 +168,9 @@ PinnedTabContainerViewVerticalLayout::CalculateProposedLayout(
      gfx::Rect bounds =
          gfx::Rect(child->GetPreferredSize(views::SizeBounds(child_width, {})));
      bounds.set_width(child_width);
@@ -196,24 +210,12 @@ diff --git a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc b/
 +      bounds.set_height(GetPinnedTileHeight(collapse_state));
 +    }
  
-     auto drag_data = GetVisualDataForDraggedView(*child);
-     const bool should_show_child = !(drag_data && drag_data->should_hide);
-diff --git a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h
---- a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h
-+++ b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h
-@@ -50,6 +50,8 @@
-   std::optional<BrowserRootView::DropIndex> GetLinkDropIndex(
-       const gfx::Point& loc_in_container);
- 
-+  static int GetVerticalStripHorizontalInset(bool expanded);
-+
-  private:
-   // DraggedTabsContainer:
-   views::ScrollView* GetScrollViewForContainer() const override;
+     auto drag_data =
+         PinnedTabContainerView().GetVisualDataForDraggedView(*child);
 diff --git a/chrome/browser/ui/views/tabs/common/tab_strip_view_layout.cc b/chrome/browser/ui/views/tabs/common/tab_strip_view_layout.cc
 --- a/chrome/browser/ui/views/tabs/common/tab_strip_view_layout.cc
 +++ b/chrome/browser/ui/views/tabs/common/tab_strip_view_layout.cc
-@@ -245,9 +245,12 @@
+@@ -256,9 +256,12 @@ views::ProposedLayout TabStripViewLayout::CalculateVerticalLayout(
  
    int y = 0;
  
@@ -227,7 +229,7 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_strip_view_layout.cc b/chro
    const int pinned_preferred_height =
        pinned_tabs_scroll_view
            ->GetPreferredSize(pinned_tab_container_size_bounds)
-@@ -289,7 +292,7 @@
+@@ -300,7 +303,7 @@ views::ProposedLayout TabStripViewLayout::CalculateVerticalLayout(
      remaining_height -= pinned_container_height;
    }
    gfx::Rect pinned_container_bounds(
@@ -262,7 +264,7 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui
  #include "chrome/browser/ui/browser_element_identifiers.h"
  #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
  #include "chrome/browser/ui/layout_constants.h"
-@@ -68,23 +72,31 @@
+@@ -67,23 +71,31 @@
  #include "third_party/skia/include/core/SkPath.h"
  #include "third_party/skia/include/core/SkPathBuilder.h"
  #include "third_party/skia/include/core/SkRRect.h"
@@ -295,18 +297,18 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui
  #include "ui/views/background.h"
  #include "ui/views/border.h"
 @@ -101,6 +113,11 @@
- 
  namespace {
  constexpr int kFocusRingInset = 0.0f;
-+
+ 
 +constexpr int kEssentialsFaviconBackdropScale = 2;
 +constexpr float kEssentialsFaviconBlurSigma = 20.0f;
 +constexpr float kEssentialsSelectedCardInset = 2.0f;
 +constexpr float kEssentialsSelectedCardRadius = 5.0f;
- 
++
  class TabHighlightPathGenerator : public views::HighlightPathGenerator {
   public:
-@@ -843,6 +860,12 @@
+   explicit TabHighlightPathGenerator(TabView* tab_view) : tab_view_(tab_view) {}
+@@ -885,6 +902,12 @@ void TabView::OnPaint(gfx::Canvas* canvas) {
      return;
    }
  
@@ -319,7 +321,7 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui
    tab_styling()->PaintTab(canvas);
  
    views::View::OnPaint(canvas);
-@@ -1202,6 +1225,10 @@
+@@ -1269,6 +1292,10 @@ void TabView::UpdateTabData(const tabs::TabData& data) {
    UpdateTitle(tab_data_.title, tab_data_.should_render_loading_title);
    alert_indicator_->TransitionToAlertState(tab_data_.alert_state);
    SetHoverCardDataFrom(tab_data_);
@@ -330,7 +332,7 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui
  }
  
  void TabView::SetDataForTesting(const tabs::TabData& data) {
-@@ -1226,21 +1253,75 @@
+@@ -1293,23 +1320,77 @@ void TabView::UpdateBorder() {
      return;
    }
  
@@ -352,8 +354,8 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui
    } else if (GetBorder()) {
      SetBorder(nullptr);
    }
-+}
-+
+ }
+ 
 +bool TabView::IsEssentialsTile() const {
 +  return orientation_ == TabStripOrientation::kVertical && pinned_ && !split_;
 +}
@@ -415,13 +417,15 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui
 +      color_provider->GetColor(kColorSoraEssentialTileSelectedCard),
 +      hover_value));
 +  canvas->DrawRoundRect(card_bounds, kEssentialsSelectedCardRadius, flags);
- }
- 
++}
++
  void TabView::UpdateColors() {
+   UpdateContrastRatioValues();
+   if (auto* theme_provider = GetThemeProvider()) {
 diff --git a/chrome/browser/ui/views/tabs/common/tab_view.h b/chrome/browser/ui/views/tabs/common/tab_view.h
 --- a/chrome/browser/ui/views/tabs/common/tab_view.h
 +++ b/chrome/browser/ui/views/tabs/common/tab_view.h
-@@ -183,6 +183,9 @@
+@@ -187,6 +187,9 @@ class TabView : public views::View,
  
    void UpdateTitle(std::u16string title, bool should_render_loading_title);
    void UpdateBorder();
@@ -434,7 +438,7 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.h b/chrome/browser/ui/
 diff --git a/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc b/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc
 --- a/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc
 +++ b/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc
-@@ -50,9 +50,15 @@
+@@ -50,9 +50,15 @@ views::ProposedLayout TabViewVerticalLayout::CalculateProposedLayout(
      const views::SizeBounds& size_bounds) const {
    const int width =
        size_bounds.width().value_or(tabs::kVerticalTabStripUncollapsedMaxWidth);

@@ -1,7 +1,7 @@
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -11043,4 +11043,16 @@
+@@ -9736,4 +9736,16 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="3669418511917230778">Fisch</translation>
  <translation id="2679206576783873383">Mostrar Procurar na Fischipedia no texto selecionado</translation>
  <translation id="4897918562459357910">Site, como exemplo.com</translation>
@@ -18,6 +18,7 @@ diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/res
 +<translation id="5129657386196913603">Elementos apagados</translation>
 +<translation id="533263726386489310">Desfazer tudo</translation>
  </translationbundle>
+\ No newline at end of file
 diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 --- a/chrome/app/sora_strings.grdp
 +++ b/chrome/app/sora_strings.grdp
@@ -68,7 +69,7 @@ diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
 --- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
 +++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
-@@ -300,6 +300,10 @@
+@@ -301,6 +301,10 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
    (*s_allowlist)[tabs::kSoraNewTabNextToActive] =
        settings_api::PrefType::kBoolean;
    (*s_allowlist)[sora::kUBlockEnabled] = settings_api::PrefType::kBoolean;
@@ -82,7 +83,7 @@ diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chro
 diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
 --- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
 +++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
-@@ -400,6 +400,7 @@
+@@ -403,6 +403,7 @@
  #include "chrome/browser/devtools/devtools_policy_dialog.h"
  // Sora: "Open Link in Glance". nogncheck: a GN dep on the delegate's target
  #include "chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h"  // nogncheck
@@ -90,7 +91,7 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
  #include "chrome/browser/ui/toasts/api/toast_id.h"
  #include "chrome/browser/ui/toasts/toast_controller.h"
  #include "chrome/browser/ui/toasts/toast_features.h"
-@@ -456,6 +457,8 @@
+@@ -460,6 +461,8 @@ constexpr int kTabMenuIconSize = 16;
  
  constexpr int kSoraOpenLinkInGlanceCommandId = 50119;
  constexpr int kSoraSearchFischipediaCommandId = 50166;
@@ -99,7 +100,7 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
  constexpr size_t kSoraFischipediaMaxSelection = 60;
  
  base::OnceCallback<void(RenderViewContextMenu*)>* GetMenuShownCallback() {
-@@ -793,7 +796,8 @@
+@@ -828,7 +831,8 @@ int CollapseCommandsForUMA(int id) {
    }
  
    if (id == kSoraOpenLinkInGlanceCommandId ||
@@ -109,7 +110,7 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
      return IDC_CONTENT_CONTEXT_OPENLINKNEWTAB;
    }
  
-@@ -1926,6 +1930,15 @@
+@@ -1978,6 +1982,15 @@ void RenderViewContextMenu::AppendDeveloperItems() {
    // In the DevTools popup menu, "developer items" is normally the only
    // section, so omit the separator there.
    menu_model_.AddSeparator(ui::NORMAL_SEPARATOR);
@@ -125,7 +126,7 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
    if (content_type_->SupportsGroup(ContextMenuContentType::ITEM_GROUP_PAGE)) {
      menu_model_.AddItemWithStringId(IDC_VIEW_SOURCE,
                                      IDS_CONTENT_CONTEXT_VIEWPAGESOURCE);
-@@ -3715,6 +3728,12 @@
+@@ -3854,6 +3867,12 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
      case kSoraSearchFischipediaCommandId:
        return !!GetBrowser();
  
@@ -138,12 +139,10 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
      case IDC_CONTENT_CONTEXT_DELETE:
        return !!(params_.edit_flags & ContextMenuDataEditFlags::kCanDelete);
  
-@@ -4358,6 +4377,29 @@
-       if (BrowserWindowInterface* const browser = GetBrowser()) {
-         sora::ToggleKairi(browser);
+@@ -4514,6 +4533,29 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
        }
-+      break;
-+
+       break;
+ 
 +    case kSoraZapCommandId:
 +#if !BUILDFLAG(IS_ANDROID)
 +      if (tabs::TabInterface* const tab =
@@ -165,13 +164,15 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
 +                             /*use_plus=*/false));
 +      }
 +#endif  // !BUILDFLAG(IS_ANDROID)
-       break;
- 
++      break;
++
      case IDC_CONTENT_CONTEXT_SORA_FORCE_PASTE: {
+       std::optional<ui::DataTransferEndpoint> data_dst;
+       if (auto endpoint = CreateDataEndpoint(/*notify_if_restricted=*/true)) {
 diff --git a/chrome/browser/resources/settings/BUILD.gn b/chrome/browser/resources/settings/BUILD.gn
 --- a/chrome/browser/resources/settings/BUILD.gn
 +++ b/chrome/browser/resources/settings/BUILD.gn
-@@ -206,6 +206,8 @@
+@@ -175,6 +175,8 @@ build_webui("build") {
      "appearance_page/home_url_input.ts",
      "appearance_page/sora_shortcuts.html.ts",
      "appearance_page/sora_shortcuts.ts",
@@ -180,7 +181,7 @@ diff --git a/chrome/browser/resources/settings/BUILD.gn b/chrome/browser/resourc
      "autofill_page/account_card.html.ts",
      "autofill_page/account_card.ts",
      "autofill_page/autofill_ai_add_or_edit_dialog.html.ts",
-@@ -593,6 +595,7 @@
+@@ -641,6 +643,7 @@ build_webui("build") {
      "appearance_page/appearance_page_index.css",
      "appearance_page/home_url_input.css",
      "appearance_page/sora_shortcuts.css",
@@ -191,7 +192,7 @@ diff --git a/chrome/browser/resources/settings/BUILD.gn b/chrome/browser/resourc
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
-@@ -236,6 +236,8 @@
+@@ -235,6 +235,8 @@ export function getHtml(this: SettingsAppearancePageElement) {
  
      <settings-sora-shortcuts class="hr"></settings-sora-shortcuts>
  
@@ -203,7 +204,7 @@ diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.h
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
-@@ -12,6 +12,7 @@
+@@ -12,6 +12,7 @@ import '../controls/settings_toggle_button.js';
  import '../settings_page/settings_section.js';
  import './home_url_input.js';
  import './sora_shortcuts.js';
@@ -211,10 +212,275 @@ diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.t
  import '../controls/settings_dropdown_menu.js';
  
  import {PrefService} from '/shared/settings/prefs2/pref_service.js';
+diff --git a/chrome/browser/resources/settings/appearance_page/sora_sites.css b/chrome/browser/resources/settings/appearance_page/sora_sites.css
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/resources/settings/appearance_page/sora_sites.css
+@@ -0,0 +1,33 @@
++/* Copyright 2026 The Sora Authors
++ * Use of this source code is governed by a BSD-style license that can be
++ * found in the LICENSE file. */
++
++/* #css_wrapper_metadata_start
++ * #type=style-lit
++ * #import=../settings_shared_lit.css.js
++ * #include=settings-shared-lit
++ * #css_wrapper_metadata_end */
++
++.site {
++  border-top: var(--cr-separator-line);
++}
++
++.site-name {
++  font-weight: 500;
++}
++
++.css-row {
++  padding-bottom: 8px;
++}
++
++.selector-row {
++  align-items: center;
++  min-height: 40px;
++}
++
++.selector {
++  color: var(--cr-secondary-text-color);
++  font-family: monospace;
++  font-size: 12px;
++  overflow-wrap: anywhere;
++}
+diff --git a/chrome/browser/resources/settings/appearance_page/sora_sites.html.ts b/chrome/browser/resources/settings/appearance_page/sora_sites.html.ts
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/resources/settings/appearance_page/sora_sites.html.ts
+@@ -0,0 +1,63 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++import {html} from 'chrome://resources/lit/v3_0/lit.rollup.js';
++
++import type {SettingsSoraSitesElement} from './sora_sites.js';
++
++export function getHtml(this: SettingsSoraSitesElement) {
++  // clang-format off
++  return html`<!--_html_template_start_-->
++<div class="cr-row first">
++  <div class="flex cr-padded-text">
++    <div>$i18n{soraSitesTitle}</div>
++    <div class="secondary">$i18n{soraSitesDescription}</div>
++  </div>
++</div>
++${this.sites_().length === 0 ? html`
++  <div class="cr-row continuation secondary">$i18n{soraSitesEmpty}</div>
++` : ''}
++${this.sites_().map(site => html`
++  <div class="site" data-site="${site}">
++    <div class="cr-row site-head">
++      <div class="flex site-name">${site}</div>
++      <cr-button data-site="${site}" @click="${this.onResetClick_}">
++        $i18n{soraSitesReset}
++      </cr-button>
++    </div>
++    <div class="cr-row continuation">
++      <div class="flex cr-padded-text">
++        <div>$i18n{soraSitesDark}</div>
++        <div class="secondary">$i18n{soraSitesDarkDescription}</div>
++      </div>
++      <cr-toggle data-site="${site}" aria-label="$i18n{soraSitesDark}"
++          ?checked="${this.isDark_(site)}"
++          @change="${this.onDarkChange_}">
++      </cr-toggle>
++    </div>
++    <div class="cr-row continuation css-row">
++      <cr-textarea class="flex" data-site="${site}"
++          label="$i18n{soraSitesCss}" spellcheck="false" rows="3"
++          placeholder="body { font-size: 18px; }"
++          .value="${this.cssOf_(site)}"
++          @change="${this.onCssChange_}">
++      </cr-textarea>
++    </div>
++    ${this.deletedOf_(site).length ? html`
++      <div class="cr-row continuation secondary">$i18n{soraSitesDeleted}</div>
++      ${this.deletedOf_(site).map(selector => html`
++        <div class="cr-row continuation selector-row">
++          <code class="flex selector">${selector}</code>
++          <cr-button data-site="${site}" data-selector="${selector}"
++              @click="${this.onRestoreClick_}">
++            $i18n{soraSitesRestore}
++          </cr-button>
++        </div>
++      `)}
++    ` : ''}
++  </div>
++`)}
++<!--_html_template_end_-->`;
++  // clang-format on
++}
+diff --git a/chrome/browser/resources/settings/appearance_page/sora_sites.ts b/chrome/browser/resources/settings/appearance_page/sora_sites.ts
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/resources/settings/appearance_page/sora_sites.ts
+@@ -0,0 +1,154 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++import 'chrome://resources/cr_elements/cr_button/cr_button.js';
++import 'chrome://resources/cr_elements/cr_textarea/cr_textarea.js';
++import 'chrome://resources/cr_elements/cr_toggle/cr_toggle.js';
++
++import {PrefService} from '/shared/settings/prefs2/pref_service.js';
++import {PrefServiceObserverMixinLit} from '/shared/settings/prefs2/pref_service_observer_mixin_lit.js';
++import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
++
++import {Router} from '../router.js';
++
++import {getCss} from './sora_sites.css.js';
++import {getHtml} from './sora_sites.html.js';
++
++type PrefObject<T> = chrome.settingsPrivate.PrefObject<T>;
++
++export interface SoraBoost {
++  dark?: boolean;
++  css?: string;
++}
++
++const ZAPPED = 'sora.zapped_elements';
++const BOOSTS = 'sora.site_boosts';
++
++const SettingsSoraSitesElementBase = PrefServiceObserverMixinLit(CrLitElement);
++
++export class SettingsSoraSitesElement extends SettingsSoraSitesElementBase {
++  static get is() {
++    return 'settings-sora-sites';
++  }
++
++  static override get styles() {
++    return getCss();
++  }
++
++  override render() {
++    return getHtml.bind(this)();
++  }
++
++  static override get properties() {
++    return {
++      zappedPref_: {type: Object},
++      boostsPref_: {type: Object},
++      requestedSite_: {type: String},
++    };
++  }
++
++  protected accessor zappedPref_: PrefObject<Record<string, string[]>>|
++      undefined = undefined;
++  protected accessor boostsPref_: PrefObject<Record<string, SoraBoost>>|
++      undefined = undefined;
++  protected accessor requestedSite_: string = '';
++
++  override connectedCallback() {
++    super.connectedCallback();
++    this.mirrorPrefs({[ZAPPED]: 'zappedPref_', [BOOSTS]: 'boostsPref_'});
++    this.requestedSite_ =
++        Router.getInstance().getQueryParameters().get('soraSite') || '';
++    if (this.requestedSite_) {
++      this.updateComplete.then(() => {
++        this.shadowRoot.querySelector(
++                `[data-site="${CSS.escape(this.requestedSite_)}"]`)
++            ?.scrollIntoView({block: 'center'});
++      });
++    }
++  }
++
++  protected zapped_(): Record<string, string[]> {
++    return this.zappedPref_?.value || {};
++  }
++
++  protected boosts_(): Record<string, SoraBoost> {
++    return this.boostsPref_?.value || {};
++  }
++
++  protected sites_(): string[] {
++    const sites = new Set(
++        [...Object.keys(this.zapped_()), ...Object.keys(this.boosts_())]);
++    if (this.requestedSite_) {
++      sites.add(this.requestedSite_);
++    }
++    return [...sites].sort();
++  }
++
++  protected isDark_(site: string): boolean {
++    return !!this.boosts_()[site]?.dark;
++  }
++
++  protected cssOf_(site: string): string {
++    return this.boosts_()[site]?.css || '';
++  }
++
++  protected deletedOf_(site: string): string[] {
++    return this.zapped_()[site] || [];
++  }
++
++  private setBoost_(site: string, change: SoraBoost) {
++    const boosts = {...this.boosts_()};
++    const boost = {...boosts[site], ...change};
++    if (!boost.dark && !boost.css) {
++      delete boosts[site];
++    } else {
++      boosts[site] = boost;
++    }
++    PrefService.getInstance().setPrefValue(BOOSTS, boosts);
++  }
++
++  protected onDarkChange_(e: CustomEvent<boolean>) {
++    const site = (e.target as HTMLElement).dataset['site']!;
++    this.setBoost_(site, {dark: e.detail});
++  }
++
++  protected onCssChange_(e: Event) {
++    const target = e.target as HTMLElement & {value: string};
++    this.setBoost_(target.dataset['site']!, {css: target.value.trim()});
++  }
++
++  protected onRestoreClick_(e: Event) {
++    const target = e.target as HTMLElement;
++    const site = target.dataset['site']!;
++    const zapped = {...this.zapped_()};
++    const left = (zapped[site] || []).filter(s => s !== target.dataset['selector']);
++    if (left.length) {
++      zapped[site] = left;
++    } else {
++      delete zapped[site];
++    }
++    PrefService.getInstance().setPrefValue(ZAPPED, zapped);
++  }
++
++  protected onResetClick_(e: Event) {
++    const site = (e.target as HTMLElement).dataset['site']!;
++    const zapped = {...this.zapped_()};
++    const boosts = {...this.boosts_()};
++    delete zapped[site];
++    delete boosts[site];
++    if (site === this.requestedSite_) {
++      this.requestedSite_ = '';
++    }
++    PrefService.getInstance().setPrefValue(ZAPPED, zapped);
++    PrefService.getInstance().setPrefValue(BOOSTS, boosts);
++  }
++}
++
++declare global {
++  interface HTMLElementTagNameMap {
++    'settings-sora-sites': SettingsSoraSitesElement;
++  }
++}
++
++customElements.define(SettingsSoraSitesElement.is, SettingsSoraSitesElement);
 diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
 --- a/chrome/browser/ui/BUILD.gn
 +++ b/chrome/browser/ui/BUILD.gn
-@@ -305,6 +305,7 @@
+@@ -309,6 +309,7 @@ if (!is_android) {
        ":intent_picker_tab_helper",
        ":singleton_tabs",
        "//build:branding_buildflags",
@@ -225,9 +491,9 @@ diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
 diff --git a/chrome/browser/ui/actions/chrome_action_id.h b/chrome/browser/ui/actions/chrome_action_id.h
 --- a/chrome/browser/ui/actions/chrome_action_id.h
 +++ b/chrome/browser/ui/actions/chrome_action_id.h
-@@ -565,6 +565,7 @@
-   E(kActionAutofillPayment) \
+@@ -400,6 +400,7 @@
    E(kActionWalletReminderNotice) \
+   E(kActionGmailOtpOptIn) \
    E(kActionTtcToolbar) \
 +  E(kActionSoraRestoreZapped) \
  
@@ -236,7 +502,7 @@ diff --git a/chrome/browser/ui/actions/chrome_action_id.h b/chrome/browser/ui/ac
 diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_actions.cc
 --- a/chrome/browser/ui/browser_actions.cc
 +++ b/chrome/browser/ui/browser_actions.cc
-@@ -239,6 +239,7 @@
+@@ -247,6 +247,7 @@
  #include "components/lens/lens_overlay_invocation_source.h"
  #include "components/user_prefs/user_prefs.h"
  #include "components/vector_icons/vector_icons.h"
@@ -244,10 +510,15 @@ diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_ac
  #include "components/webapps/browser/installable/installable_metrics.h"
  #include "printing/buildflags/buildflags.h"
  #include "third_party/omnibox_proto/chrome_aim_entry_point.pb.h"
-@@ -1516,6 +1517,27 @@
-           base::BindRepeating(
-               [](BrowserWindowInterface* bwi, actions::ActionItem* item,
-                  actions::ActionInvocationContext context) {
+@@ -1666,6 +1667,27 @@ void BrowserActions::InitializeChromeMenuActions() {
+           .SetActionId(kActionShowCookieControls)
+           .Build());
+ 
++  root_action_item_->AddChild(
++      actions::ActionItem::Builder(
++          base::BindRepeating(
++              [](BrowserWindowInterface* bwi, actions::ActionItem* item,
++                 actions::ActionInvocationContext context) {
 +                if (tabs::TabInterface* const tab =
 +                        bwi->GetActiveTabInterface()) {
 +                  if (sora::ZapController* const zap =
@@ -264,20 +535,15 @@ diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_ac
 +              vector_icons::kVisibilityOffIcon, ui::kColorIcon))
 +          .Build());
 +
-+  root_action_item_->AddChild(
-+      actions::ActionItem::Builder(
-+          base::BindRepeating(
-+              [](BrowserWindowInterface* bwi, actions::ActionItem* item,
-+                 actions::ActionInvocationContext context) {
-                 std::underlying_type_t<page_actions::PageActionTrigger>
-                     page_action_trigger = context.GetProperty(
-                         page_actions::kPageActionTriggerKey);
+   root_action_item_->AddChild(
+       actions::ActionItem::Builder(
+           base::BindRepeating(
 diff --git a/chrome/browser/ui/browser_element_identifiers.cc b/chrome/browser/ui/browser_element_identifiers.cc
 --- a/chrome/browser/ui/browser_element_identifiers.cc
 +++ b/chrome/browser/ui/browser_element_identifiers.cc
-@@ -239,6 +239,7 @@
- DEFINE_ELEMENT_IDENTIFIER_VALUE(kVerticalTabStripTopContainerElementId);
+@@ -233,6 +233,7 @@ DEFINE_ELEMENT_IDENTIFIER_VALUE(kVerticalTabStripTopContainerElementId);
  DEFINE_ELEMENT_IDENTIFIER_VALUE(kVerticalTabTitleElementId);
+ DEFINE_ELEMENT_IDENTIFIER_VALUE(kPageActionGmailOtpOptInElementId);
  DEFINE_ELEMENT_IDENTIFIER_VALUE(kPageActionWalletReminderNoticeElementId);
 +DEFINE_ELEMENT_IDENTIFIER_VALUE(kSoraRestoreZappedElementId);
  DEFINE_ELEMENT_IDENTIFIER_VALUE(kWebAppUninstallButtonElementId);
@@ -286,9 +552,9 @@ diff --git a/chrome/browser/ui/browser_element_identifiers.cc b/chrome/browser/u
 diff --git a/chrome/browser/ui/browser_element_identifiers.h b/chrome/browser/ui/browser_element_identifiers.h
 --- a/chrome/browser/ui/browser_element_identifiers.h
 +++ b/chrome/browser/ui/browser_element_identifiers.h
-@@ -282,6 +282,7 @@
- DECLARE_ELEMENT_IDENTIFIER_VALUE(kVerticalTabStripTopContainerElementId);
+@@ -276,6 +276,7 @@ DECLARE_ELEMENT_IDENTIFIER_VALUE(kVerticalTabStripTopContainerElementId);
  DECLARE_ELEMENT_IDENTIFIER_VALUE(kVerticalTabTitleElementId);
+ DECLARE_ELEMENT_IDENTIFIER_VALUE(kPageActionGmailOtpOptInElementId);
  DECLARE_ELEMENT_IDENTIFIER_VALUE(kPageActionWalletReminderNoticeElementId);
 +DECLARE_ELEMENT_IDENTIFIER_VALUE(kSoraRestoreZappedElementId);
  DECLARE_ELEMENT_IDENTIFIER_VALUE(kWebAppUninstallButtonElementId);
@@ -297,7 +563,7 @@ diff --git a/chrome/browser/ui/browser_element_identifiers.h b/chrome/browser/ui
 diff --git a/chrome/browser/ui/browser_ui_prefs.cc b/chrome/browser/ui/browser_ui_prefs.cc
 --- a/chrome/browser/ui/browser_ui_prefs.cc
 +++ b/chrome/browser/ui/browser_ui_prefs.cc
-@@ -128,6 +128,8 @@
+@@ -128,6 +128,8 @@ void RegisterBrowserUserPrefs(user_prefs::PrefRegistrySyncable* registry) {
    sora::RegisterKeyboardShortcutsPref(registry);
    registry->RegisterBooleanPref(sora::kUBlockEnabled, true);
    registry->RegisterBooleanPref(sora::kOnboardingCompleted, false);
@@ -309,10 +575,10 @@ diff --git a/chrome/browser/ui/browser_ui_prefs.cc b/chrome/browser/ui/browser_u
 diff --git a/chrome/browser/ui/page_action/action_ids.h b/chrome/browser/ui/page_action/action_ids.h
 --- a/chrome/browser/ui/page_action/action_ids.h
 +++ b/chrome/browser/ui/page_action/action_ids.h
-@@ -55,6 +55,7 @@
-     kActionShowPaymentsChurnedUsersBubble,
+@@ -56,6 +56,7 @@ inline constexpr auto kActionIds = std::to_array<actions::ActionId>({
      kActionFakePageActionForDebug,
      kActionWalletReminderNotice,
+     kActionGmailOtpOptIn,
 +    kActionSoraRestoreZapped,
  
      // Add any new page actions before this line to ensure that the bookmark
@@ -320,12 +586,12 @@ diff --git a/chrome/browser/ui/page_action/action_ids.h b/chrome/browser/ui/page
 diff --git a/chrome/browser/ui/page_action/page_action_icon_type.h b/chrome/browser/ui/page_action/page_action_icon_type.h
 --- a/chrome/browser/ui/page_action/page_action_icon_type.h
 +++ b/chrome/browser/ui/page_action/page_action_icon_type.h
-@@ -62,7 +62,8 @@
-   kPaymentsChurnedUsers = 47,
+@@ -63,7 +63,8 @@ enum class PageActionIconType {
    kFakePageActionForDebug = 48,
    kWalletReminderNotice = 49,
--  kMaxValue = kWalletReminderNotice,
-+  kSoraRestoreZapped = 50,
+   kGmailOtpOptIn = 50,
+-  kMaxValue = kGmailOtpOptIn,
++  kSoraRestoreZapped = 51,
 +  kMaxValue = kSoraRestoreZapped,
  };
  // LINT.ThenChange(//tools/metrics/histograms/metadata/page/enums.xml:PageActionIconType)
@@ -333,26 +599,26 @@ diff --git a/chrome/browser/ui/page_action/page_action_icon_type.h b/chrome/brow
 diff --git a/chrome/browser/ui/page_action/page_action_properties_provider.cc b/chrome/browser/ui/page_action/page_action_properties_provider.cc
 --- a/chrome/browser/ui/page_action/page_action_properties_provider.cc
 +++ b/chrome/browser/ui/page_action/page_action_properties_provider.cc
-@@ -340,6 +340,14 @@
-             .histogram_name = "WalletReminderNotice",
-             .type = PageActionIconType::kWalletReminderNotice,
-             .element_identifier = kPageActionWalletReminderNoticeElementId,
-+        },
-+    },
+@@ -345,6 +345,14 @@ constexpr auto kPageActionProperties = base::MakeFixedFlatMap<
+             .element_identifier = kPageActionGmailOtpOptInElementId,
+         },
+     },
 +    {
 +        kActionSoraRestoreZapped,
 +        {
 +            .histogram_name = "SoraRestoreZapped",
 +            .type = PageActionIconType::kSoraRestoreZapped,
 +            .element_identifier = kSoraRestoreZappedElementId,
-         },
-     },
++        },
++    },
  });
+ // LINT.ThenChange(//components/browser_apis/ui_controllers/toolbar/toolbar_ui_api_data_model.mojom:PageActionId,//chrome/browser/ui/page_action/action_ids.h:kActionIds)
+ 
 diff --git a/chrome/browser/ui/tabs/BUILD.gn b/chrome/browser/ui/tabs/BUILD.gn
 --- a/chrome/browser/ui/tabs/BUILD.gn
 +++ b/chrome/browser/ui/tabs/BUILD.gn
-@@ -496,6 +496,15 @@
-     allow_circular_includes_from = [ ":tab_group" ]
+@@ -499,6 +499,15 @@ if (!is_android) {
+     ]
    }
  
 +  source_set("sora_zap") {
@@ -367,7 +633,7 @@ diff --git a/chrome/browser/ui/tabs/BUILD.gn b/chrome/browser/ui/tabs/BUILD.gn
    source_set("impl") {
      public_deps = [
        ":page_context_eligibility_helper",
-@@ -510,6 +519,7 @@
+@@ -513,6 +522,7 @@ if (!is_android) {
        "pinned_tab_service.cc",
        "pinned_tab_service_factory.cc",
        "recent_tabs_builder.cc",
@@ -375,7 +641,7 @@ diff --git a/chrome/browser/ui/tabs/BUILD.gn b/chrome/browser/ui/tabs/BUILD.gn
        "recent_tabs_sub_menu_model.cc",
        "remote_tabs_menu_util.cc",
        "split_tab_highlight_controller.cc",
-@@ -535,6 +545,7 @@
+@@ -539,6 +549,7 @@ if (!is_android) {
      }
  
      deps = [
@@ -386,7 +652,7 @@ diff --git a/chrome/browser/ui/tabs/BUILD.gn b/chrome/browser/ui/tabs/BUILD.gn
 diff --git a/chrome/browser/ui/tabs/public/tab_features.h b/chrome/browser/ui/tabs/public/tab_features.h
 --- a/chrome/browser/ui/tabs/public/tab_features.h
 +++ b/chrome/browser/ui/tabs/public/tab_features.h
-@@ -155,6 +155,10 @@
+@@ -156,6 +156,10 @@ namespace chrome_browser_net {
  class NetErrorTabHelper;
  }  // namespace chrome_browser_net
  
@@ -397,7 +663,7 @@ diff --git a/chrome/browser/ui/tabs/public/tab_features.h b/chrome/browser/ui/ta
  namespace commerce {
  class CommerceTabHelper;
  class CommerceUiTabHelper;
-@@ -683,6 +687,8 @@
+@@ -576,6 +580,8 @@ class TabFeatures {
    std::unique_ptr<CookieControlsPageActionController>
        cookie_controls_page_action_controller_;
  
@@ -406,93 +672,6 @@ diff --git a/chrome/browser/ui/tabs/public/tab_features.h b/chrome/browser/ui/ta
    // Manages the Lens Overlay Homework page action.
    std::unique_ptr<LensOverlayHomeworkPageActionController>
        lens_overlay_homework_page_action_controller_;
-diff --git a/chrome/browser/ui/tabs/tab_features.cc b/chrome/browser/ui/tabs/tab_features.cc
---- a/chrome/browser/ui/tabs/tab_features.cc
-+++ b/chrome/browser/ui/tabs/tab_features.cc
-@@ -185,6 +185,7 @@
- #include "chrome/browser/ui/views/intent_picker/intent_picker_view_page_action_controller.h"
- #include "chrome/browser/ui/views/js_optimization/js_optimizations_page_action_controller.h"
- #include "chrome/browser/ui/views/location_bar/cookie_controls/cookie_controls_page_action_controller.h"
-+#include "chrome/browser/ui/tabs/sora_zap_controller.h"
- #include "chrome/browser/ui/views/location_bar/lens_overlay_homework_page_action_controller.h"
- #include "chrome/browser/ui/views/passwords/manage_passwords_page_action_controller.h"
- #include "chrome/browser/ui/views/side_panel/customize_chrome/side_panel_controller_views.h"
-@@ -561,6 +562,12 @@
-     cookie_controls_page_action_controller_->Init();
-   }
- 
-+  if (page_action_controller_->ActionExists(kActionSoraRestoreZapped)) {
-+    sora_zap_controller_ =
-+        GetUserDataFactory().CreateInstance<sora::ZapController>(
-+            tab, tab, *profile->GetPrefs(), *page_action_controller_);
-+  }
-+
-   if (page_action_controller_->ActionExists(kActionLensOverlayHomework)) {
-     lens_overlay_homework_page_action_controller_ =
-         GetUserDataFactory()
-diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
---- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
-+++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
-@@ -628,6 +628,15 @@
-       {"soraShortcutsReset", IDS_SORA_SETTINGS_SHORTCUTS_RESET},
-       {"soraShortcutsEdit", IDS_SORA_SETTINGS_SHORTCUTS_EDIT},
-       {"soraShortcutsClear", IDS_SORA_SETTINGS_SHORTCUTS_CLEAR},
-+      {"soraSitesTitle", IDS_SORA_SETTINGS_SITES_TITLE},
-+      {"soraSitesDescription", IDS_SORA_SETTINGS_SITES_DESCRIPTION},
-+      {"soraSitesEmpty", IDS_SORA_SETTINGS_SITES_EMPTY},
-+      {"soraSitesDark", IDS_SORA_SETTINGS_SITES_DARK},
-+      {"soraSitesDarkDescription", IDS_SORA_SETTINGS_SITES_DARK_DESCRIPTION},
-+      {"soraSitesCss", IDS_SORA_SETTINGS_SITES_CSS},
-+      {"soraSitesDeleted", IDS_SORA_SETTINGS_SITES_DELETED},
-+      {"soraSitesRestore", IDS_SORA_SETTINGS_SITES_RESTORE},
-+      {"soraSitesReset", IDS_SORA_SETTINGS_SITES_RESET},
-       {"hoverCardTitle", IDS_SETTINGS_HOVER_CARD_TITLE},
-       {"showHoverCardImages", IDS_SETTINGS_SHOW_HOVER_CARD_IMAGES},
-       {"showHoverCardMemoryUsage", IDS_SETTINGS_SHOW_HOVER_CARD_MEMORY_USAGE},
-diff --git a/chrome/browser/ui/webui/webui_toolbar/utils/toolbar_button_utils.cc b/chrome/browser/ui/webui/webui_toolbar/utils/toolbar_button_utils.cc
---- a/chrome/browser/ui/webui/webui_toolbar/utils/toolbar_button_utils.cc
-+++ b/chrome/browser/ui/webui/webui_toolbar/utils/toolbar_button_utils.cc
-@@ -502,6 +502,8 @@
-       return kActionFakePageActionForDebug;
-     case MojomPageActionId::kActionWalletReminderNotice:
-       return kActionWalletReminderNotice;
-+    case MojomPageActionId::kActionSoraRestoreZapped:
-+      return kActionSoraRestoreZapped;
-   }
-   NOTREACHED();
- }
-@@ -578,6 +580,8 @@
-       return MojomPageActionId::kActionFakePageActionForDebug;
-     case kActionWalletReminderNotice:
-       return MojomPageActionId::kActionWalletReminderNotice;
-+    case kActionSoraRestoreZapped:
-+      return MojomPageActionId::kActionSoraRestoreZapped;
-   }
-   NOTREACHED();
- }
-diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
---- a/chrome/common/pref_names.h
-+++ b/chrome/common/pref_names.h
-@@ -1292,6 +1292,8 @@
-     "vertical_tabs.everything_menu_last_pressed";
- 
- inline constexpr char kSoraCompactModeEnabled[] = "sora.compact_mode.enabled";
-+inline constexpr char kSoraZappedElements[] = "sora.zapped_elements";
-+inline constexpr char kSoraSiteBoosts[] = "sora.site_boosts";
- #endif  // !BUILDFLAG(IS_ANDROID)
- 
- #if BUILDFLAG(ENABLE_COMPOSE)
-diff --git a/components/browser_apis/ui_controllers/toolbar/toolbar_ui_api_data_model.mojom b/components/browser_apis/ui_controllers/toolbar/toolbar_ui_api_data_model.mojom
---- a/components/browser_apis/ui_controllers/toolbar/toolbar_ui_api_data_model.mojom
-+++ b/components/browser_apis/ui_controllers/toolbar/toolbar_ui_api_data_model.mojom
-@@ -498,6 +498,7 @@
-   kActionShowPaymentsChurnedUsersBubble,
-   kActionFakePageActionForDebug,
-   kActionWalletReminderNotice,
-+  kActionSoraRestoreZapped,
- };
- // LINT.ThenChange(//chrome/browser/ui/page_action/page_action_properties_provider.cc:kPageActionProperties,//chrome/browser/ui/page_action/action_ids.h:kActionIds)
- 
 diff --git a/chrome/browser/ui/tabs/sora_zap_controller.cc b/chrome/browser/ui/tabs/sora_zap_controller.cc
 new file mode 100644
 --- /dev/null
@@ -1028,268 +1207,90 @@ new file mode 100644
 +}  // namespace sora
 +
 +#endif  // CHROME_BROWSER_UI_TABS_SORA_ZAP_CONTROLLER_H_
-diff --git a/chrome/browser/resources/settings/appearance_page/sora_sites.css b/chrome/browser/resources/settings/appearance_page/sora_sites.css
-new file mode 100644
---- /dev/null
-+++ b/chrome/browser/resources/settings/appearance_page/sora_sites.css
-@@ -0,0 +1,33 @@
-+/* Copyright 2026 The Sora Authors
-+ * Use of this source code is governed by a BSD-style license that can be
-+ * found in the LICENSE file. */
-+
-+/* #css_wrapper_metadata_start
-+ * #type=style-lit
-+ * #import=../settings_shared_lit.css.js
-+ * #include=settings-shared-lit
-+ * #css_wrapper_metadata_end */
-+
-+.site {
-+  border-top: var(--cr-separator-line);
-+}
-+
-+.site-name {
-+  font-weight: 500;
-+}
-+
-+.css-row {
-+  padding-bottom: 8px;
-+}
-+
-+.selector-row {
-+  align-items: center;
-+  min-height: 40px;
-+}
-+
-+.selector {
-+  color: var(--cr-secondary-text-color);
-+  font-family: monospace;
-+  font-size: 12px;
-+  overflow-wrap: anywhere;
-+}
-diff --git a/chrome/browser/resources/settings/appearance_page/sora_sites.html.ts b/chrome/browser/resources/settings/appearance_page/sora_sites.html.ts
-new file mode 100644
---- /dev/null
-+++ b/chrome/browser/resources/settings/appearance_page/sora_sites.html.ts
-@@ -0,0 +1,63 @@
-+// Copyright 2026 The Sora Authors
-+// Use of this source code is governed by a BSD-style license that can be
-+// found in the LICENSE file.
-+
-+import {html} from 'chrome://resources/lit/v3_0/lit.rollup.js';
-+
-+import type {SettingsSoraSitesElement} from './sora_sites.js';
-+
-+export function getHtml(this: SettingsSoraSitesElement) {
-+  // clang-format off
-+  return html`<!--_html_template_start_-->
-+<div class="cr-row first">
-+  <div class="flex cr-padded-text">
-+    <div>$i18n{soraSitesTitle}</div>
-+    <div class="secondary">$i18n{soraSitesDescription}</div>
-+  </div>
-+</div>
-+${this.sites_().length === 0 ? html`
-+  <div class="cr-row continuation secondary">$i18n{soraSitesEmpty}</div>
-+` : ''}
-+${this.sites_().map(site => html`
-+  <div class="site" data-site="${site}">
-+    <div class="cr-row site-head">
-+      <div class="flex site-name">${site}</div>
-+      <cr-button data-site="${site}" @click="${this.onResetClick_}">
-+        $i18n{soraSitesReset}
-+      </cr-button>
-+    </div>
-+    <div class="cr-row continuation">
-+      <div class="flex cr-padded-text">
-+        <div>$i18n{soraSitesDark}</div>
-+        <div class="secondary">$i18n{soraSitesDarkDescription}</div>
-+      </div>
-+      <cr-toggle data-site="${site}" aria-label="$i18n{soraSitesDark}"
-+          ?checked="${this.isDark_(site)}"
-+          @change="${this.onDarkChange_}">
-+      </cr-toggle>
-+    </div>
-+    <div class="cr-row continuation css-row">
-+      <cr-textarea class="flex" data-site="${site}"
-+          label="$i18n{soraSitesCss}" spellcheck="false" rows="3"
-+          placeholder="body { font-size: 18px; }"
-+          .value="${this.cssOf_(site)}"
-+          @change="${this.onCssChange_}">
-+      </cr-textarea>
-+    </div>
-+    ${this.deletedOf_(site).length ? html`
-+      <div class="cr-row continuation secondary">$i18n{soraSitesDeleted}</div>
-+      ${this.deletedOf_(site).map(selector => html`
-+        <div class="cr-row continuation selector-row">
-+          <code class="flex selector">${selector}</code>
-+          <cr-button data-site="${site}" data-selector="${selector}"
-+              @click="${this.onRestoreClick_}">
-+            $i18n{soraSitesRestore}
-+          </cr-button>
-+        </div>
-+      `)}
-+    ` : ''}
-+  </div>
-+`)}
-+<!--_html_template_end_-->`;
-+  // clang-format on
-+}
-diff --git a/chrome/browser/resources/settings/appearance_page/sora_sites.ts b/chrome/browser/resources/settings/appearance_page/sora_sites.ts
-new file mode 100644
---- /dev/null
-+++ b/chrome/browser/resources/settings/appearance_page/sora_sites.ts
-@@ -0,0 +1,154 @@
-+// Copyright 2026 The Sora Authors
-+// Use of this source code is governed by a BSD-style license that can be
-+// found in the LICENSE file.
-+
-+import 'chrome://resources/cr_elements/cr_button/cr_button.js';
-+import 'chrome://resources/cr_elements/cr_textarea/cr_textarea.js';
-+import 'chrome://resources/cr_elements/cr_toggle/cr_toggle.js';
-+
-+import {PrefService} from '/shared/settings/prefs2/pref_service.js';
-+import {PrefServiceObserverMixinLit} from '/shared/settings/prefs2/pref_service_observer_mixin_lit.js';
-+import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
-+
-+import {Router} from '../router.js';
-+
-+import {getCss} from './sora_sites.css.js';
-+import {getHtml} from './sora_sites.html.js';
-+
-+type PrefObject<T> = chrome.settingsPrivate.PrefObject<T>;
-+
-+export interface SoraBoost {
-+  dark?: boolean;
-+  css?: string;
-+}
-+
-+const ZAPPED = 'sora.zapped_elements';
-+const BOOSTS = 'sora.site_boosts';
-+
-+const SettingsSoraSitesElementBase = PrefServiceObserverMixinLit(CrLitElement);
-+
-+export class SettingsSoraSitesElement extends SettingsSoraSitesElementBase {
-+  static get is() {
-+    return 'settings-sora-sites';
+diff --git a/chrome/browser/ui/tabs/tab_features.cc b/chrome/browser/ui/tabs/tab_features.cc
+--- a/chrome/browser/ui/tabs/tab_features.cc
++++ b/chrome/browser/ui/tabs/tab_features.cc
+@@ -191,6 +191,7 @@
+ #include "chrome/browser/ui/views/intent_picker/intent_picker_view_page_action_controller.h"
+ #include "chrome/browser/ui/views/js_optimization/js_optimizations_page_action_controller.h"
+ #include "chrome/browser/ui/views/location_bar/cookie_controls/cookie_controls_page_action_controller.h"
++#include "chrome/browser/ui/tabs/sora_zap_controller.h"
+ #include "chrome/browser/ui/views/location_bar/lens_overlay_homework_page_action_controller.h"
+ #include "chrome/browser/ui/views/passwords/manage_passwords_page_action_controller.h"
+ #include "chrome/browser/ui/views/side_panel/customize_chrome/side_panel_controller_views.h"
+@@ -582,6 +583,12 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
+     cookie_controls_page_action_controller_->Init();
+   }
+ 
++  if (page_action_controller_->ActionExists(kActionSoraRestoreZapped)) {
++    sora_zap_controller_ =
++        GetUserDataFactory().CreateInstance<sora::ZapController>(
++            tab, tab, *profile->GetPrefs(), *page_action_controller_);
 +  }
 +
-+  static override get styles() {
-+    return getCss();
-+  }
-+
-+  override render() {
-+    return getHtml.bind(this)();
-+  }
-+
-+  static override get properties() {
-+    return {
-+      zappedPref_: {type: Object},
-+      boostsPref_: {type: Object},
-+      requestedSite_: {type: String},
-+    };
-+  }
-+
-+  protected accessor zappedPref_: PrefObject<Record<string, string[]>>|
-+      undefined = undefined;
-+  protected accessor boostsPref_: PrefObject<Record<string, SoraBoost>>|
-+      undefined = undefined;
-+  protected accessor requestedSite_: string = '';
-+
-+  override connectedCallback() {
-+    super.connectedCallback();
-+    this.mirrorPrefs({[ZAPPED]: 'zappedPref_', [BOOSTS]: 'boostsPref_'});
-+    this.requestedSite_ =
-+        Router.getInstance().getQueryParameters().get('soraSite') || '';
-+    if (this.requestedSite_) {
-+      this.updateComplete.then(() => {
-+        this.shadowRoot.querySelector(
-+                `[data-site="${CSS.escape(this.requestedSite_)}"]`)
-+            ?.scrollIntoView({block: 'center'});
-+      });
-+    }
-+  }
-+
-+  protected zapped_(): Record<string, string[]> {
-+    return this.zappedPref_?.value || {};
-+  }
-+
-+  protected boosts_(): Record<string, SoraBoost> {
-+    return this.boostsPref_?.value || {};
-+  }
-+
-+  protected sites_(): string[] {
-+    const sites = new Set(
-+        [...Object.keys(this.zapped_()), ...Object.keys(this.boosts_())]);
-+    if (this.requestedSite_) {
-+      sites.add(this.requestedSite_);
-+    }
-+    return [...sites].sort();
-+  }
-+
-+  protected isDark_(site: string): boolean {
-+    return !!this.boosts_()[site]?.dark;
-+  }
-+
-+  protected cssOf_(site: string): string {
-+    return this.boosts_()[site]?.css || '';
-+  }
-+
-+  protected deletedOf_(site: string): string[] {
-+    return this.zapped_()[site] || [];
-+  }
-+
-+  private setBoost_(site: string, change: SoraBoost) {
-+    const boosts = {...this.boosts_()};
-+    const boost = {...boosts[site], ...change};
-+    if (!boost.dark && !boost.css) {
-+      delete boosts[site];
-+    } else {
-+      boosts[site] = boost;
-+    }
-+    PrefService.getInstance().setPrefValue(BOOSTS, boosts);
-+  }
-+
-+  protected onDarkChange_(e: CustomEvent<boolean>) {
-+    const site = (e.target as HTMLElement).dataset['site']!;
-+    this.setBoost_(site, {dark: e.detail});
-+  }
-+
-+  protected onCssChange_(e: Event) {
-+    const target = e.target as HTMLElement & {value: string};
-+    this.setBoost_(target.dataset['site']!, {css: target.value.trim()});
-+  }
-+
-+  protected onRestoreClick_(e: Event) {
-+    const target = e.target as HTMLElement;
-+    const site = target.dataset['site']!;
-+    const zapped = {...this.zapped_()};
-+    const left = (zapped[site] || []).filter(s => s !== target.dataset['selector']);
-+    if (left.length) {
-+      zapped[site] = left;
-+    } else {
-+      delete zapped[site];
-+    }
-+    PrefService.getInstance().setPrefValue(ZAPPED, zapped);
-+  }
-+
-+  protected onResetClick_(e: Event) {
-+    const site = (e.target as HTMLElement).dataset['site']!;
-+    const zapped = {...this.zapped_()};
-+    const boosts = {...this.boosts_()};
-+    delete zapped[site];
-+    delete boosts[site];
-+    if (site === this.requestedSite_) {
-+      this.requestedSite_ = '';
-+    }
-+    PrefService.getInstance().setPrefValue(ZAPPED, zapped);
-+    PrefService.getInstance().setPrefValue(BOOSTS, boosts);
-+  }
-+}
-+
-+declare global {
-+  interface HTMLElementTagNameMap {
-+    'settings-sora-sites': SettingsSoraSitesElement;
-+  }
-+}
-+
-+customElements.define(SettingsSoraSitesElement.is, SettingsSoraSitesElement);
+   if (page_action_controller_->ActionExists(kActionLensOverlayHomework)) {
+     lens_overlay_homework_page_action_controller_ =
+         GetUserDataFactory()
+diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -604,6 +604,15 @@ void AddAppearanceStrings(content::WebUIDataSource* html_source,
+       {"soraShortcutsReset", IDS_SORA_SETTINGS_SHORTCUTS_RESET},
+       {"soraShortcutsEdit", IDS_SORA_SETTINGS_SHORTCUTS_EDIT},
+       {"soraShortcutsClear", IDS_SORA_SETTINGS_SHORTCUTS_CLEAR},
++      {"soraSitesTitle", IDS_SORA_SETTINGS_SITES_TITLE},
++      {"soraSitesDescription", IDS_SORA_SETTINGS_SITES_DESCRIPTION},
++      {"soraSitesEmpty", IDS_SORA_SETTINGS_SITES_EMPTY},
++      {"soraSitesDark", IDS_SORA_SETTINGS_SITES_DARK},
++      {"soraSitesDarkDescription", IDS_SORA_SETTINGS_SITES_DARK_DESCRIPTION},
++      {"soraSitesCss", IDS_SORA_SETTINGS_SITES_CSS},
++      {"soraSitesDeleted", IDS_SORA_SETTINGS_SITES_DELETED},
++      {"soraSitesRestore", IDS_SORA_SETTINGS_SITES_RESTORE},
++      {"soraSitesReset", IDS_SORA_SETTINGS_SITES_RESET},
+       {"hoverCardTitle", IDS_SETTINGS_HOVER_CARD_TITLE},
+       {"showHoverCardImages", IDS_SETTINGS_SHOW_HOVER_CARD_IMAGES},
+       {"showHoverCardMemoryUsage", IDS_SETTINGS_SHOW_HOVER_CARD_MEMORY_USAGE},
+diff --git a/chrome/browser/ui/webui/webui_toolbar/utils/toolbar_button_utils.cc b/chrome/browser/ui/webui/webui_toolbar/utils/toolbar_button_utils.cc
+--- a/chrome/browser/ui/webui/webui_toolbar/utils/toolbar_button_utils.cc
++++ b/chrome/browser/ui/webui/webui_toolbar/utils/toolbar_button_utils.cc
+@@ -562,6 +562,8 @@ actions::ActionId MojomPageActionIdToActionId(
+       return kActionWalletReminderNotice;
+     case MojomPageActionId::kActionGmailOtpOptIn:
+       return kActionGmailOtpOptIn;
++    case MojomPageActionId::kActionSoraRestoreZapped:
++      return kActionSoraRestoreZapped;
+   }
+   NOTREACHED();
+ }
+@@ -640,6 +642,8 @@ MojomPageActionId ActionIdToMojomPageActionId(actions::ActionId action_id) {
+       return MojomPageActionId::kActionWalletReminderNotice;
+     case kActionGmailOtpOptIn:
+       return MojomPageActionId::kActionGmailOtpOptIn;
++    case kActionSoraRestoreZapped:
++      return MojomPageActionId::kActionSoraRestoreZapped;
+   }
+   NOTREACHED();
+ }
+diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
+--- a/chrome/common/pref_names.h
++++ b/chrome/common/pref_names.h
+@@ -1151,6 +1151,8 @@ inline constexpr char kVerticalTabsEverythingMenuLastPressed[] =
+     "vertical_tabs.everything_menu_last_pressed";
+ 
+ inline constexpr char kSoraCompactModeEnabled[] = "sora.compact_mode.enabled";
++inline constexpr char kSoraZappedElements[] = "sora.zapped_elements";
++inline constexpr char kSoraSiteBoosts[] = "sora.site_boosts";
+ #endif  // !BUILDFLAG(IS_ANDROID)
+ 
+ #if BUILDFLAG(ENABLE_COMPOSE)
+diff --git a/components/browser_apis/ui_controllers/toolbar/toolbar_ui_api_data_model.mojom b/components/browser_apis/ui_controllers/toolbar/toolbar_ui_api_data_model.mojom
+--- a/components/browser_apis/ui_controllers/toolbar/toolbar_ui_api_data_model.mojom
++++ b/components/browser_apis/ui_controllers/toolbar/toolbar_ui_api_data_model.mojom
+@@ -543,6 +543,7 @@ enum PageActionId {
+   kActionFakePageActionForDebug,
+   kActionWalletReminderNotice,
+   kActionGmailOtpOptIn,
++  kActionSoraRestoreZapped,
+ };
+ 
+ // LINT.ThenChange(//chrome/browser/ui/page_action/page_action_properties_provider.cc:kPageActionProperties,//chrome/browser/ui/page_action/action_ids.h:kActionIds)

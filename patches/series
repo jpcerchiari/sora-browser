@@ -95,7 +95,6 @@ sora/updater.patch
 sora/settings-backup.patch
 sora/kairi-fixes.patch
 sora/updater-fixes.patch
-sora/theme-fixes.patch
 sora/import-fixes.patch
 sora/kairi-conversations.patch
 sora/tab-fixes.patch
@@ -106,3 +105,4 @@ sora/incognito-art.patch
 sora/command-fixes.patch
 sora/zap-fixes.patch
 sora/browser-tests.patch
+sora/safety.patch

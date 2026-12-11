@@ -1,10 +1,10 @@
 diff --git a/chrome/app/chrome_command_ids.h b/chrome/app/chrome_command_ids.h
 --- a/chrome/app/chrome_command_ids.h
 +++ b/chrome/app/chrome_command_ids.h
-@@ -131,6 +131,16 @@
+@@ -120,6 +120,16 @@
+ #define IDC_CLOSE_TAB_GROUP           34104
  #define IDC_GROUP_UNGROUPED_TABS      34105
  #define IDC_ADD_NEW_TAB_RECENT_GROUP  34107
- #define IDC_UNFOCUS_TAB_GROUP         34108
 +#define IDC_SORA_SELECT_WORKSPACE_0   34110
 +#define IDC_SORA_SELECT_WORKSPACE_1   34111
 +#define IDC_SORA_SELECT_WORKSPACE_2   34112
@@ -21,7 +21,7 @@ diff --git a/chrome/app/chrome_command_ids.h b/chrome/app/chrome_command_ids.h
 diff --git a/chrome/browser/ui/accelerator_table.cc b/chrome/browser/ui/accelerator_table.cc
 --- a/chrome/browser/ui/accelerator_table.cc
 +++ b/chrome/browser/ui/accelerator_table.cc
-@@ -269,6 +269,18 @@
+@@ -322,6 +322,18 @@ constexpr AcceleratorMapping kTabGroupAcceleratorMap[] = {
       IDC_FOCUS_NEXT_TAB_GROUP},
      {ui::VKEY_LEFT, ui::EF_CONTROL_DOWN | ui::EF_ALT_DOWN,
       IDC_FOCUS_PREV_TAB_GROUP},
@@ -38,12 +38,12 @@ diff --git a/chrome/browser/ui/accelerator_table.cc b/chrome/browser/ui/accelera
 +    {ui::VKEY_0, ui::EF_ALT_DOWN, IDC_SORA_SELECT_WORKSPACE_9},
 +#endif  // BUILDFLAG(IS_WIN)
  };
- #endif  // !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_CHROMEOS)
- 
+ #endif  // !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_CHROMEOS) &&
+         // !BUILDFLAG(IS_ANDROID)
 diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui/browser_command_controller.cc
 --- a/chrome/browser/ui/browser_command_controller.cc
 +++ b/chrome/browser/ui/browser_command_controller.cc
-@@ -1433,6 +1433,18 @@
+@@ -1460,6 +1460,18 @@ void BrowserCommandController::HandleCommandWithDisposition(
        base::UmaHistogramEnumeration("TabGroups.Shortcuts",
                                      TabGroupShortcut::kFocusPrevTabGroup);
        break;
@@ -62,10 +62,10 @@ diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui
      case IDC_CLOSE_TAB_GROUP:
        CloseTabGroup(browser_);
        base::UmaHistogramEnumeration("TabGroups.Shortcuts",
-@@ -1805,6 +1817,10 @@
+@@ -1823,6 +1835,10 @@ void BrowserCommandController::InitCommandState() {
+   command_updater_->UpdateCommandEnabled(IDC_CLOSE_TAB_GROUP, true);
    command_updater_->UpdateCommandEnabled(IDC_GROUP_UNGROUPED_TABS, true);
    command_updater_->UpdateCommandEnabled(IDC_ADD_NEW_TAB_RECENT_GROUP, true);
-   command_updater_->UpdateCommandEnabled(IDC_UNFOCUS_TAB_GROUP, true);
 +  for (int id = IDC_SORA_SELECT_WORKSPACE_0; id <= IDC_SORA_SELECT_WORKSPACE_9;
 +       ++id) {
 +    command_updater_->UpdateCommandEnabled(id, true);
@@ -76,7 +76,7 @@ diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui
 diff --git a/chrome/browser/ui/browser_commands.cc b/chrome/browser/ui/browser_commands.cc
 --- a/chrome/browser/ui/browser_commands.cc
 +++ b/chrome/browser/ui/browser_commands.cc
-@@ -1931,6 +1931,51 @@
+@@ -1916,6 +1916,51 @@ void FocusPreviousTabGroup(BrowserWindowInterface* browser) {
    }
  }
  
@@ -131,7 +131,7 @@ diff --git a/chrome/browser/ui/browser_commands.cc b/chrome/browser/ui/browser_c
 diff --git a/chrome/browser/ui/browser_commands.h b/chrome/browser/ui/browser_commands.h
 --- a/chrome/browser/ui/browser_commands.h
 +++ b/chrome/browser/ui/browser_commands.h
-@@ -229,6 +229,7 @@
+@@ -233,6 +233,7 @@ void FocusNextTabGroup(BrowserWindowInterface* browser);
  // Finds the previous tab group that isn't the current one in the tabstrip and
  // activates the first tab in the group.
  void FocusPreviousTabGroup(BrowserWindowInterface* browser);
@@ -142,7 +142,7 @@ diff --git a/chrome/browser/ui/browser_commands.h b/chrome/browser/ui/browser_co
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
-@@ -576,11 +576,14 @@
+@@ -565,11 +565,14 @@ source_set("vertical_tab_strip_region_view") {
      "//chrome/browser/ui/browser_window",
      "//chrome/browser/ui/color:color_headers",
      "//chrome/browser/ui/tabs:features",
@@ -157,7 +157,7 @@ diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/fr
      "//ui/base/dragdrop:types",
      "//ui/compositor",
      "//ui/display",
-@@ -3425,8 +3428,13 @@
+@@ -3327,8 +3330,13 @@ source_set("browser_widget_impl") {
      "//chrome/browser/ui/browser_window",
      "//chrome/browser/ui/immersive:immersive_mode_controller",
      "//chrome/browser/ui/sessions",
@@ -182,7 +182,7 @@ diff --git a/chrome/browser/ui/views/frame/browser_widget.cc b/chrome/browser/ui
  #include <utility>
  
  #include "base/command_line.h"
-@@ -23,6 +24,8 @@
+@@ -24,6 +25,8 @@
  #include "chrome/browser/ui/browser_window_state.h"
  #include "chrome/browser/ui/immersive/immersive_mode_controller.h"
  #include "chrome/browser/ui/sessions/session_service_browser_helper.h"
@@ -191,7 +191,7 @@ diff --git a/chrome/browser/ui/views/frame/browser_widget.cc b/chrome/browser/ui
  #include "chrome/browser/ui/unload_controller.h"
  #include "chrome/browser/ui/views/frame/browser_frame_view.h"
  #include "chrome/browser/ui/views/frame/browser_native_widget.h"
-@@ -34,6 +37,10 @@
+@@ -35,6 +38,10 @@
  #include "chrome/browser/ui/views/frame/top_container_view.h"
  #include "chrome/browser/ui/web_applications/app_browser_controller.h"
  #include "chrome/common/chrome_switches.h"
@@ -202,11 +202,10 @@ diff --git a/chrome/browser/ui/views/frame/browser_widget.cc b/chrome/browser/ui
  #include "ui/base/hit_test.h"
  #include "ui/base/mojom/menu_source_type.mojom-shared.h"
  #include "ui/base/mojom/window_show_state.mojom.h"
-@@ -86,6 +93,25 @@
-   base::ScopedObservation<views::Widget, views::WidgetObserver>
+@@ -88,6 +95,25 @@ class ThemeChangedObserver : public views::WidgetObserver {
        widget_observation{this};
  };
-+
+ 
 +constexpr tab_groups::TabGroupColorId kSoraUnthemedWorkspaceColor =
 +    tab_groups::TabGroupColorId::kGrey;
 +
@@ -225,10 +224,11 @@ diff --git a/chrome/browser/ui/views/frame/browser_widget.cc b/chrome/browser/ui
 +  return group_model->GetTabGroup(*focused)->visual_data()->color() !=
 +         kSoraUnthemedWorkspaceColor;
 +}
- 
++
  bool IsUsingLinuxSystemTheme(Profile* profile) {
  #if BUILDFLAG(IS_LINUX)
-@@ -328,7 +354,7 @@
+   return ThemeServiceFactory::GetForProfile(profile)->UsingSystemTheme();
+@@ -347,7 +373,7 @@ const ui::ThemeProvider* BrowserWidget::GetThemeProvider() const {
    // If there is a user color override (e.g., Focus Mode is active),
    // fallback to the un-themed baseline provider so custom extension
    // theme images are suppressed.
@@ -237,7 +237,7 @@ diff --git a/chrome/browser/ui/views/frame/browser_widget.cc b/chrome/browser/ui
      Profile* profile = browser_view_->browser()->GetProfile();
      return &ThemeServiceFactory::GetForProfile(profile)
                  ->GetDefaultThemeProvider();
-@@ -356,7 +382,7 @@
+@@ -375,7 +401,7 @@ ui::ColorProviderKey::ThemeInitializerSupplier* BrowserWidget::GetCustomTheme()
    // enterprise isolated mode browser, or if there is a user color override
    // (e.g. Focus Mode).
    if (IsIncognitoBrowser() || IsEnterpriseIsolatedModeBrowser() ||
@@ -246,7 +246,7 @@ diff --git a/chrome/browser/ui/views/frame/browser_widget.cc b/chrome/browser/ui
      return nullptr;
    }
  
-@@ -491,7 +517,7 @@
+@@ -522,7 +548,7 @@ ui::ColorProviderKey BrowserWidget::GetColorProviderKey() const {
    if (color_mode_override().has_value()) {
      key.color_mode = color_mode_override().value();
    }
@@ -266,7 +266,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "chrome/browser/ui/tabs/tab_group_model.h"
  #include "chrome/browser/ui/tabs/tab_strip_model.h"
  #include "chrome/browser/ui/tabs/vertical_tab_strip_state.h"
-@@ -66,6 +67,7 @@
+@@ -67,6 +68,7 @@
  #include "chrome/common/pref_names.h"
  #include "chrome/grit/generated_resources.h"
  #include "components/prefs/pref_service.h"
@@ -274,7 +274,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "components/tabs/public/tab_group.h"
  #include "components/tabs/public/tab_interface.h"
  #include "ui/base/dragdrop/os_exchange_data.h"
-@@ -78,6 +80,7 @@
+@@ -79,6 +81,7 @@
  #include "ui/compositor/scoped_layer_animation_settings.h"
  #include "ui/display/screen.h"
  #include "ui/events/event.h"
@@ -282,7 +282,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "ui/gfx/animation/tween.h"
  #include "ui/gfx/canvas.h"
  #include "ui/gfx/font_list.h"
-@@ -145,6 +148,10 @@
+@@ -146,6 +149,10 @@ constexpr gfx::Tween::Type kSoraCompactShowTween =
  constexpr gfx::Tween::Type kSoraCompactHideTween = gfx::Tween::FAST_OUT_SLOW_IN;
  constexpr base::TimeDelta kSoraCompactKeepHoverDelay = base::Milliseconds(150);
  
@@ -293,18 +293,18 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  constexpr int kSoraNewTabRowMargin = 2;
  constexpr int kSoraNewTabRowPadding = 8;
  constexpr int kSoraNewTabRowIconSize = 16;
-@@ -453,6 +460,10 @@
-   sora_workspaces_subscription_ =
+@@ -455,6 +462,10 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
        sora_workspaces_->RegisterOnChanged(base::BindRepeating(
            &VerticalTabStripRegionView::OnSoraWorkspacesChanged,
-+          base::Unretained(this)));
+           base::Unretained(this)));
 +  sora_workspace_switch_subscription_ =
 +      sora_workspaces_->RegisterOnSwitched(base::BindRepeating(
 +          &VerticalTabStripRegionView::AnimateSoraWorkspaceSwitch,
-           base::Unretained(this)));
++          base::Unretained(this)));
  
    // Views that go into the content area above
-@@ -1252,6 +1263,60 @@
+   // --------------
+@@ -1258,6 +1269,60 @@ void VerticalTabStripRegionView::OnSoraWorkspacesChanged() {
        !state_controller_->IsCollapsed() &&
        sora_workspace_indicator_->HasWorkspace());
    bottom_button_container_->UpdateSoraWorkspaces();
@@ -365,7 +365,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  }
  
  bool VerticalTabStripRegionView::IsCollapseButtonHovered() const {
-@@ -1391,11 +1456,19 @@
+@@ -1397,11 +1462,19 @@ bool VerticalTabStripRegionView::IsInSoraCompactPanel(
  
  void VerticalTabStripRegionView::AnimationProgressed(
      const gfx::Animation* animation) {
@@ -388,8 +388,8 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
-@@ -218,6 +218,10 @@
-   void OnExpandOnHoverEnabledChanged(bool enabled);
+@@ -221,6 +221,10 @@ class VerticalTabStripRegionView final
+   void HandlePaintAsActiveChanged();
  
    void OnSoraWorkspacesChanged();
 +  void SyncSoraWorkspaceTheme();
@@ -399,7 +399,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/ch
    void ResetSoraWidth();
    void OnSoraCompactModeChanged();
    void UpdateSoraCompactReveal(std::optional<bool> hovered);
-@@ -256,6 +260,7 @@
+@@ -259,6 +263,7 @@ class VerticalTabStripRegionView final
    raw_ptr<views::Separator> top_button_separator_ = nullptr;
    std::unique_ptr<SoraWorkspacesController> sora_workspaces_;
    base::CallbackListSubscription sora_workspaces_subscription_;
@@ -407,7 +407,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/ch
    raw_ptr<SoraWorkspaceIndicator> sora_workspace_indicator_ = nullptr;
    raw_ptr<views::View> sora_new_tab_row_ = nullptr;
    base::CallbackListSubscription sora_new_tab_row_pressed_subscription_;
-@@ -327,6 +332,10 @@
+@@ -333,6 +338,10 @@ class VerticalTabStripRegionView final
    int sora_toolbar_inset_ = 0;
    gfx::SlideAnimation sora_compact_reveal_{this};
  
@@ -421,7 +421,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/ch
 diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
 --- a/chrome/browser/ui/views/tabs/vertical/BUILD.gn
 +++ b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
-@@ -57,6 +57,7 @@
+@@ -55,6 +55,7 @@ source_set("impl") {
    ]
  
    deps = [
@@ -429,7 +429,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/
      "//cc/paint",
      "//chrome/browser:primitives",
      "//chrome/browser/glic",
-@@ -99,6 +100,7 @@
+@@ -96,6 +97,7 @@ source_set("impl") {
      "//content/public/browser",
      "//skia",
      "//third_party/abseil-cpp:absl",
@@ -470,7 +470,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
  #include "ui/views/layout/box_layout.h"
  #include "ui/views/view_utils.h"
  #include "ui/views/widget/widget.h"
-@@ -53,6 +59,10 @@
+@@ -53,6 +59,10 @@ constexpr float kSoraWorkspaceButtonRadius = 6.0f;
  constexpr int kSoraWorkspaceButtonGap = 4;
  constexpr float kSoraWorkspaceDotDiameter = 8.0f;
  constexpr float kSoraInactiveWorkspaceOpacity = 0.7f;
@@ -481,11 +481,10 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
  
  bool ShouldPaintAsActive(const views::View* view) {
    const views::Widget* widget = view->GetWidget();
-@@ -72,6 +82,61 @@
-   flags.setColor(color);
+@@ -73,6 +83,61 @@ void PaintDot(gfx::Canvas* canvas, const gfx::PointF& center, SkColor color) {
    canvas->DrawCircle(center, kSoraWorkspaceDotDiameter / 2, flags);
  }
-+
+ 
 +gfx::FontList GetEmojiFontList() {
 +  const gfx::FontList base;
 +  return base.DeriveWithSizeDelta(kSoraWorkspaceEmojiFontSize -
@@ -540,10 +539,11 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
 +
 +BEGIN_METADATA(SoraRenameField)
 +END_METADATA
- 
++
  class SoraWorkspaceButton : public views::Button {
    METADATA_HEADER(SoraWorkspaceButton, views::Button)
-@@ -94,6 +159,7 @@
+ 
+@@ -94,6 +159,7 @@ class SoraWorkspaceButton : public views::Button {
    ~SoraWorkspaceButton() override = default;
  
    void SetData(const std::u16string& name,
@@ -551,7 +551,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
                 tab_groups::TabGroupColorId color,
                 bool active) {
      if (name != name_) {
-@@ -101,6 +167,7 @@
+@@ -101,6 +167,7 @@ class SoraWorkspaceButton : public views::Button {
        SetTooltipText(name);
        GetViewAccessibility().SetName(name);
      }
@@ -559,7 +559,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
      color_ = color;
      active_ = active;
      SchedulePaint();
-@@ -123,6 +190,12 @@
+@@ -123,6 +190,12 @@ class SoraWorkspaceButton : public views::Button {
        canvas->DrawRoundRect(gfx::RectF(GetLocalBounds()),
                              kSoraWorkspaceButtonRadius, flags);
      }
@@ -572,7 +572,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
      SkColor dot_color = GetWorkspaceColor(this, color_);
      if (!active_ && !hovered) {
        const uint8_t luma = color_utils::GetLuma(dot_color);
-@@ -149,6 +222,7 @@
+@@ -149,6 +222,7 @@ class SoraWorkspaceButton : public views::Button {
    base::WeakPtr<SoraWorkspacesController> controller_;
    const tab_groups::TabGroupId workspace_;
    std::u16string name_;
@@ -580,7 +580,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
    tab_groups::TabGroupColorId color_ = tab_groups::TabGroupColorId::kGrey;
    bool active_ = false;
  };
-@@ -164,8 +238,7 @@
+@@ -164,8 +238,7 @@ SoraWorkspaceIndicator::SoraWorkspaceIndicator(
      : views::Button(base::BindRepeating(&SoraWorkspaceIndicator::OnPressed,
                                          base::Unretained(this))),
        controller_(std::move(controller)) {
@@ -590,7 +590,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
    name_label_ = AddChildView(std::make_unique<views::Label>());
    name_label_->SetFontList(gfx::FontList()
                                 .DeriveWithSizeDelta(kSoraIndicatorNameSizeDelta)
-@@ -176,6 +249,15 @@
+@@ -176,6 +249,15 @@ SoraWorkspaceIndicator::SoraWorkspaceIndicator(
    name_label_->SetCanProcessEventsWithinSubtree(false);
    name_label_->SetSubpixelRenderingEnabled(false);
  
@@ -606,7 +606,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
    views::InstallRoundRectHighlightPathGenerator(
        this, gfx::Insets::VH(kSoraIndicatorBackplateVerticalInset, 0),
        static_cast<int>(kSoraIndicatorBackplateRadius));
-@@ -183,7 +265,12 @@
+@@ -183,7 +265,12 @@ SoraWorkspaceIndicator::SoraWorkspaceIndicator(
    Update();
  }
  
@@ -620,7 +620,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
  
  void SoraWorkspaceIndicator::Update() {
    std::optional<tab_groups::TabGroupId> workspace =
-@@ -193,11 +280,15 @@
+@@ -193,11 +280,15 @@ void SoraWorkspaceIndicator::Update() {
    if (!visual_data) {
      workspace.reset();
    }
@@ -636,7 +636,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
    color_ = visual_data->color();
    if (name_label_->GetText() != name) {
      name_label_->SetText(name);
-@@ -224,6 +315,10 @@
+@@ -224,6 +315,10 @@ void SoraWorkspaceIndicator::Layout(PassKey) {
    gfx::Rect label_bounds = GetLocalBounds();
    label_bounds.Inset(gfx::Insets::TLBR(0, leading, 0, trailing));
    name_label_->SetBoundsRect(label_bounds);
@@ -647,12 +647,10 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
  }
  
  void SoraWorkspaceIndicator::OnThemeChanged() {
-@@ -241,6 +336,75 @@
- void SoraWorkspaceIndicator::RemovedFromWidget() {
-   paint_as_active_subscription_ = {};
+@@ -243,6 +338,75 @@ void SoraWorkspaceIndicator::RemovedFromWidget() {
    views::Button::RemovedFromWidget();
-+}
-+
+ }
+ 
 +bool SoraWorkspaceIndicator::OnMousePressed(const ui::MouseEvent& event) {
 +  if (event.IsOnlyLeftMouseButton() && event.GetClickCount() == 2 &&
 +      controller_ && workspace_) {
@@ -720,10 +718,12 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
 +  if (commit && controller_ && workspace_) {
 +    controller_->Rename(*workspace_, name);
 +  }
- }
- 
++}
++
  void SoraWorkspaceIndicator::PaintButtonContents(gfx::Canvas* canvas) {
-@@ -259,12 +423,12 @@
+   if (!workspace_) {
+     return;
+@@ -259,12 +423,12 @@ void SoraWorkspaceIndicator::PaintButtonContents(gfx::Canvas* canvas) {
          gfx::InsetsF::VH(kSoraIndicatorBackplateVerticalInset, 0));
      canvas->DrawRoundRect(backplate, kSoraIndicatorBackplateRadius, flags);
    }
@@ -742,7 +742,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
    PaintDot(canvas, gfx::RectF(icon_bounds).CenterPoint(),
             GetWorkspaceColor(this, color_));
  }
-@@ -283,6 +447,7 @@
+@@ -283,6 +447,7 @@ void SoraWorkspaceIndicator::UpdateColors() {
                                      ? kColorTabForegroundInactiveFrameActive
                                      : kColorTabForegroundInactiveFrameInactive;
    name_label_->SetEnabledColor(text_color);
@@ -750,7 +750,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
    SchedulePaint();
  }
  
-@@ -313,7 +478,8 @@
+@@ -313,7 +478,8 @@ void SoraWorkspaceSwitcher::Update() {
          continue;
        }
        entries.push_back({id, controller_->GetDisplayName(id),
@@ -760,7 +760,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
      }
    }
    if (entries == entries_) {
-@@ -334,7 +500,8 @@
+@@ -334,7 +500,8 @@ void SoraWorkspaceSwitcher::Update() {
      auto* const button =
          views::AsViewClass<SoraWorkspaceButton>(children()[i]);
      if (button) {
@@ -795,7 +795,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h b/chro
    METADATA_HEADER(SoraWorkspaceIndicator, views::Button)
  
   public:
-@@ -44,6 +48,10 @@
+@@ -44,6 +48,10 @@ class SoraWorkspaceIndicator : public views::Button {
    void OnThemeChanged() override;
    void AddedToWidget() override;
    void RemovedFromWidget() override;
@@ -806,7 +806,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h b/chro
  
   protected:
    void PaintButtonContents(gfx::Canvas* canvas) override;
-@@ -51,11 +59,17 @@
+@@ -51,11 +59,17 @@ class SoraWorkspaceIndicator : public views::Button {
   private:
    void OnPressed();
    void UpdateColors();
@@ -824,7 +824,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h b/chro
    base::CallbackListSubscription paint_as_active_subscription_;
  };
  
-@@ -77,6 +91,7 @@
+@@ -77,6 +91,7 @@ class SoraWorkspaceSwitcher : public views::View {
    struct Entry {
      tab_groups::TabGroupId id;
      std::u16string name;
@@ -852,7 +852,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
  #include "ui/views/view.h"
  #include "ui/views/widget/widget.h"
  #include "url/gurl.h"
-@@ -32,7 +35,42 @@
+@@ -32,8 +35,43 @@ constexpr char16_t kSoraDefaultWorkspaceName[] = u"Space";
  
  constexpr base::TimeDelta kSoraRetryDelay = base::Milliseconds(250);
  
@@ -872,7 +872,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
 +}
 +
  }  // namespace
-+
+ 
 +SoraWorkspacesController::Title SoraWorkspacesController::ParseTitle(
 +    std::u16string_view title) {
 +  base::i18n::BreakIterator graphemes(
@@ -892,10 +892,11 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
 +  }
 +  return {std::u16string(icon), std::u16string(name)};
 +}
- 
++
  SoraWorkspacesController::SoraWorkspacesController(
      BrowserWindowInterface* browser,
-@@ -97,10 +135,29 @@
+     tabs::VerticalTabStripStateController* state_controller)
+@@ -97,10 +135,29 @@ const tab_groups::TabGroupVisualData* SoraWorkspacesController::GetVisualData(
  std::u16string SoraWorkspacesController::GetDisplayName(
      const tab_groups::TabGroupId& workspace) const {
    const tab_groups::TabGroupVisualData* visual_data = GetVisualData(workspace);
@@ -927,37 +928,19 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
  }
  
  void SoraWorkspacesController::SwitchTo(
-@@ -126,28 +183,40 @@
+@@ -126,28 +183,40 @@ void SoraWorkspacesController::CreateWorkspace(
    if (!IsEnabled()) {
      return;
    }
--  model_->ExitFocusMode();
--  content::WebContents* const contents = chrome::AddAndReturnTabAt(
--      browser_, GURL(), /*index=*/-1, /*foreground=*/true);
--  int index = contents ? model_->GetIndexOfWebContents(contents)
--                       : TabStripModel::kNoTab;
--  if (index == TabStripModel::kNoTab || model_->IsTabPinned(index)) {
--    ScheduleUpdate();
--    return;
--  }
--  if (model_->GetTabGroupForTab(index).has_value()) {
--    model_->RemoveFromGroup({index});
--    index = model_->GetIndexOfWebContents(contents);
--  }
--  const tab_groups::TabGroupId workspace = model_->AddToNewGroup({index});
--  SetTitle(workspace, kSoraDefaultWorkspaceName);
--  last_workspace_ = workspace;
--  model_->EnterFocusMode(workspace);
 +  const std::optional<tab_groups::TabGroupId> workspace = AddWorkspace(
 +      /*index=*/-1, kSoraDefaultWorkspaceName, /*color=*/std::nullopt);
 +  if (!workspace) {
 +    return;
 +  }
-   views::View* const anchor_view =
-       editor_anchor_.view() && editor_anchor_.view()->IsDrawn()
-           ? editor_anchor_.view()
-           : fallback_anchor_view;
--  ShowEditor(workspace, anchor_view);
++  views::View* const anchor_view =
++      editor_anchor_.view() && editor_anchor_.view()->IsDrawn()
++          ? editor_anchor_.view()
++          : fallback_anchor_view;
 +  ShowEditor(*workspace, anchor_view);
 +}
 +
@@ -965,28 +948,39 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
 +    int index,
 +    const std::u16string& title,
 +    std::optional<tab_groups::TabGroupColorId> color) {
-+  model_->ExitFocusMode();
+   model_->ExitFocusMode();
+-  content::WebContents* const contents = chrome::AddAndReturnTabAt(
+-      browser_, GURL(), /*index=*/-1, /*foreground=*/true);
+-  int index = contents ? model_->GetIndexOfWebContents(contents)
+-                       : TabStripModel::kNoTab;
 +  content::WebContents* const contents =
 +      chrome::AddAndReturnTabAt(browser_, GURL(), index, /*foreground=*/true);
 +  index = contents ? model_->GetIndexOfWebContents(contents)
 +                   : TabStripModel::kNoTab;
-+  if (index == TabStripModel::kNoTab || model_->IsTabPinned(index)) {
-+    ScheduleUpdate();
+   if (index == TabStripModel::kNoTab || model_->IsTabPinned(index)) {
+     ScheduleUpdate();
+-    return;
 +    return std::nullopt;
-+  }
-+  if (model_->GetTabGroupForTab(index).has_value()) {
-+    model_->RemoveFromGroup({index});
-+    index = model_->GetIndexOfWebContents(contents);
-+  }
-+  const tab_groups::TabGroupId workspace = model_->AddToNewGroup({index});
+   }
+   if (model_->GetTabGroupForTab(index).has_value()) {
+     model_->RemoveFromGroup({index});
+     index = model_->GetIndexOfWebContents(contents);
+   }
+   const tab_groups::TabGroupId workspace = model_->AddToNewGroup({index});
+-  SetTitle(workspace, kSoraDefaultWorkspaceName);
 +  SetVisuals(workspace, title, color);
-+  last_workspace_ = workspace;
-+  model_->EnterFocusMode(workspace);
+   last_workspace_ = workspace;
+   model_->EnterFocusMode(workspace);
+-  views::View* const anchor_view =
+-      editor_anchor_.view() && editor_anchor_.view()->IsDrawn()
+-          ? editor_anchor_.view()
+-          : fallback_anchor_view;
+-  ShowEditor(workspace, anchor_view);
 +  return workspace;
  }
  
  void SoraWorkspacesController::SetEditorAnchor(views::View* anchor_view) {
-@@ -174,10 +243,29 @@
+@@ -174,10 +243,29 @@ base::CallbackListSubscription SoraWorkspacesController::RegisterOnChanged(
    return on_changed_callbacks_.Add(std::move(callback));
  }
  
@@ -1016,12 +1010,10 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
    if (selection.active_tab_changed() && selection.new_tab) {
      if (std::optional<tab_groups::TabGroupId> group =
              selection.new_tab->GetGroup()) {
-@@ -185,6 +273,27 @@
-     }
-   }
+@@ -187,6 +275,27 @@ void SoraWorkspacesController::OnTabStripModelChanged(
    ScheduleUpdate();
-+}
-+
+ }
+ 
 +void SoraWorkspacesController::OnTabWillBeRemoved(tabs::TabInterface* tab,
 +                                                  int index) {
 +  if (!IsEnabled() || model_->closing_all() ||
@@ -1041,10 +1033,12 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
 +      ClosingWorkspace{.tab = tab->GetHandle(),
 +                       .visual_data = *tab_group->visual_data(),
 +                       .index = index};
- }
- 
++}
++
  void SoraWorkspacesController::OnTabPinnedStateChanged(tabs::TabInterface* tab,
-@@ -214,6 +323,24 @@
+                                                        int index) {
+   ScheduleUpdate();
+@@ -214,6 +323,24 @@ void SoraWorkspacesController::OnTabGroupFocusChanged(
    if (new_focused_group_id) {
      last_workspace_ = new_focused_group_id;
    }
@@ -1069,7 +1063,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
    ScheduleUpdate();
  }
  
-@@ -241,7 +368,7 @@
+@@ -241,7 +368,7 @@ void SoraWorkspacesController::Update() {
    if (!model_) {
      return;
    }
@@ -1078,7 +1072,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
      ScheduleUpdate(kSoraRetryDelay);
    }
    on_changed_callbacks_.Notify();
-@@ -288,7 +415,7 @@
+@@ -288,7 +415,7 @@ bool SoraWorkspacesController::EnsureActiveWorkspace() {
        model_->AddToExistingGroup(loose_tabs, *target);
      } else {
        target = model_->AddToNewGroup(loose_tabs);
@@ -1087,13 +1081,10 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
      }
    }
  
-@@ -300,6 +427,29 @@
-     ExpandIfCollapsed(*target);
-     model_->EnterFocusMode(*target);
-   }
-+  return true;
-+}
-+
+@@ -303,6 +430,29 @@ bool SoraWorkspacesController::EnsureActiveWorkspace() {
+   return true;
+ }
+ 
 +bool SoraWorkspacesController::ReopenClosedWorkspace() {
 +  if (!closing_workspace_) {
 +    return true;
@@ -1114,10 +1105,13 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
 +  const int index = std::clamp(closed.index, model_->IndexOfFirstNonPinnedTab(),
 +                               model_->count());
 +  AddWorkspace(index, closed.visual_data.title(), closed.visual_data.color());
-   return true;
- }
- 
-@@ -317,13 +467,31 @@
++  return true;
++}
++
+ void SoraWorkspacesController::ExpandIfCollapsed(
+     const tab_groups::TabGroupId& workspace) {
+   const tab_groups::TabGroupVisualData* visual_data = GetVisualData(workspace);
+@@ -317,13 +467,31 @@ void SoraWorkspacesController::ExpandIfCollapsed(
  
  void SoraWorkspacesController::SetTitle(const tab_groups::TabGroupId& workspace,
                                          const std::u16string& title) {
@@ -1154,7 +1148,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
 diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
 --- a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
 +++ b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
-@@ -11,22 +11,21 @@
+@@ -11,23 +11,22 @@
  #include <vector>
  
  #include "base/callback_list.h"
@@ -1173,14 +1167,15 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h 
  
  class BrowserWindowInterface;
  class TabStripModel;
--
+ 
 -namespace tab_groups {
 -class TabGroupVisualData;
 -}  // namespace tab_groups
- 
+-
  namespace tabs {
  class VerticalTabStripStateController;
-@@ -38,6 +37,15 @@
+ }  // namespace tabs
+@@ -38,6 +37,15 @@ class View;
  
  class SoraWorkspacesController : public TabStripModelObserver {
   public:
@@ -1196,7 +1191,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h 
    SoraWorkspacesController(
        BrowserWindowInterface* browser,
        tabs::VerticalTabStripStateController* state_controller);
-@@ -53,15 +61,20 @@
+@@ -53,15 +61,20 @@ class SoraWorkspacesController : public TabStripModelObserver {
    const tab_groups::TabGroupVisualData* GetVisualData(
        const tab_groups::TabGroupId& workspace) const;
    std::u16string GetDisplayName(const tab_groups::TabGroupId& workspace) const;
@@ -1217,7 +1212,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h 
  
    base::WeakPtr<SoraWorkspacesController> GetWeakPtr() {
      return weak_ptr_factory_.GetWeakPtr();
-@@ -72,6 +85,7 @@
+@@ -72,6 +85,7 @@ class SoraWorkspacesController : public TabStripModelObserver {
        TabStripModel* tab_strip_model,
        const TabStripModelChange& change,
        const TabStripSelectionChange& selection) override;
@@ -1225,7 +1220,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h 
    void OnTabPinnedStateChanged(tabs::TabInterface* tab, int index) override;
    void TabGroupedStateChanged(TabStripModel* tab_strip_model,
                                std::optional<tab_groups::TabGroupId> old_group,
-@@ -87,9 +101,19 @@
+@@ -87,9 +101,19 @@ class SoraWorkspacesController : public TabStripModelObserver {
    void ScheduleUpdate(base::TimeDelta delay = base::TimeDelta());
    void Update();
    bool EnsureActiveWorkspace();
@@ -1245,7 +1240,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h 
    tabs::TabInterface* GetTabToSelect(const tab_groups::TabGroupId& workspace);
  
    const raw_ptr<BrowserWindowInterface> browser_;
-@@ -97,9 +121,19 @@
+@@ -97,9 +121,19 @@ class SoraWorkspacesController : public TabStripModelObserver {
  
    std::map<tab_groups::TabGroupId, tabs::TabHandle> last_active_tabs_;
    std::optional<tab_groups::TabGroupId> last_workspace_;

@@ -1,13 +1,13 @@
 diff --git a/chrome/browser/ui/layout_constants.cc b/chrome/browser/ui/layout_constants.cc
 --- a/chrome/browser/ui/layout_constants.cc
 +++ b/chrome/browser/ui/layout_constants.cc
-@@ -157,18 +157,19 @@
+@@ -161,18 +161,19 @@ int GetLayoutConstant(LayoutConstant constant) {
        return 20;
      case LayoutConstant::kMainBackgroundRegionCornerRadius:
      case LayoutConstant::kToolbarCornerRadius:
-+      return 8;
-     case LayoutConstant::kVerticalTabCornerRadius:
--      return 8;
+-    case LayoutConstant::kVerticalTabCornerRadius:
+       return 8;
++    case LayoutConstant::kVerticalTabCornerRadius:
 +      return 6;
      case LayoutConstant::kVerticalTabHeight:
 -      return 30;
@@ -48,10 +48,10 @@ diff --git a/chrome/browser/ui/tabs/vertical_tab_strip_state.h b/chrome/browser/
  // TODO(crbug.com/465833741): Determine snapping behavior.
  inline constexpr int kVerticalTabStripCollapseSnapWidth =
      (kVerticalTabStripUncollapsedMinWidth + kVerticalTabStripCollapsedWidth) /
-diff --git a/chrome/browser/ui/views/tabs/common/unpinned_tab_container_view_layout.cc b/chrome/browser/ui/views/tabs/common/unpinned_tab_container_view_layout.cc
---- a/chrome/browser/ui/views/tabs/common/unpinned_tab_container_view_layout.cc
-+++ b/chrome/browser/ui/views/tabs/common/unpinned_tab_container_view_layout.cc
-@@ -25,7 +25,7 @@
+diff --git a/chrome/browser/ui/views/tabs/common/unpinned_tab_container_view_vertical_layout.cc b/chrome/browser/ui/views/tabs/common/unpinned_tab_container_view_vertical_layout.cc
+--- a/chrome/browser/ui/views/tabs/common/unpinned_tab_container_view_vertical_layout.cc
++++ b/chrome/browser/ui/views/tabs/common/unpinned_tab_container_view_vertical_layout.cc
+@@ -21,7 +21,7 @@
  #include "ui/views/view_utils.h"
  
  namespace {
@@ -59,4 +59,4 @@ diff --git a/chrome/browser/ui/views/tabs/common/unpinned_tab_container_view_lay
 +constexpr int kTabVerticalPadding = 4;
  }  // namespace
  
- UnpinnedTabContainerViewLayout::UnpinnedTabContainerViewLayout(
+ UnpinnedTabContainerViewVerticalLayout::

@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn b/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn
 --- a/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn
 +++ b/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn
-@@ -37,6 +37,7 @@
+@@ -37,6 +37,7 @@ if (!is_android) {
        "//chrome/browser/ui/views:status_bubble",
        "//chrome/browser/ui/views/frame:browser_view_header",
        "//chrome/browser/ui/views/frame:contents_web_view",
@@ -12,7 +12,7 @@ diff --git a/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn b/chrome/b
 diff --git a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
 --- a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
 +++ b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
-@@ -52,6 +52,7 @@
+@@ -55,6 +55,7 @@
  #include "chrome/browser/ui/unload_controller.h"
  #include "chrome/browser/ui/views/frame/browser_view.h"
  #include "chrome/browser/ui/views/frame/contents_web_view.h"
@@ -20,7 +20,7 @@ diff --git a/chrome/browser/ui/browser_web_contents_delegate/browser_web_content
  #include "chrome/browser/ui/views/status_bubble_views.h"
  #include "chrome/browser/ui/web_applications/app_browser_controller.h"
  #include "chrome/browser/web_applications/web_app_provider.h"
-@@ -788,6 +789,13 @@
+@@ -875,6 +876,13 @@ void BrowserWebContentsDelegate::SetContentsBounds(content::WebContents* source,
  
  void BrowserWebContentsDelegate::UpdateTargetURL(content::WebContents* source,
                                                   const GURL& url) {
@@ -34,32 +34,32 @@ diff --git a/chrome/browser/ui/browser_web_contents_delegate/browser_web_content
    std::vector<StatusBubble*> status_bubbles =
        browser_ui_controller_->GetStatusBubbles();
    for (StatusBubble* status_bubble : status_bubbles) {
-@@ -800,6 +808,12 @@
-       break;
-     }
+@@ -889,6 +897,12 @@ void BrowserWebContentsDelegate::UpdateTargetURL(content::WebContents* source,
    }
-+}
-+
+ }
+ 
 +bool BrowserWebContentsDelegate::PreHandleMouseEvent(
 +    content::WebContents* source,
 +    const blink::WebMouseEvent& event) {
 +  return glance_controller_ && glance_controller_->OnMouseEvent(source, event);
- }
- 
++}
++
  void BrowserWebContentsDelegate::ContentsMouseEvent(
+     content::WebContents* source,
+     const ui::Event& event) {
 diff --git a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h
 --- a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h
 +++ b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h
-@@ -4,6 +4,8 @@
- 
+@@ -5,6 +5,8 @@
  #ifndef CHROME_BROWSER_UI_BROWSER_WEB_CONTENTS_DELEGATE_BROWSER_WEB_CONTENTS_DELEGATE_H_
  #define CHROME_BROWSER_UI_BROWSER_WEB_CONTENTS_DELEGATE_BROWSER_WEB_CONTENTS_DELEGATE_H_
-+
-+#include <memory>
  
++#include <memory>
++
  #include "base/memory/raw_ref.h"
  #include "base/timer/elapsed_timer.h"
-@@ -16,6 +18,7 @@
+ #include "content/public/browser/file_select_listener.h"
+@@ -17,6 +19,7 @@ class BrowserWindow;
  class BrowserWindowInterface;
  class DesktopBrowserWindowCapabilities;
  class ExclusiveAccessManager;
@@ -67,7 +67,7 @@ diff --git a/chrome/browser/ui/browser_web_contents_delegate/browser_web_content
  class UnloadController;
  
  namespace chrome {
-@@ -132,6 +135,8 @@
+@@ -133,6 +136,8 @@ class BrowserWebContentsDelegate : public content::WebContentsDelegate {
    void SetContentsBounds(content::WebContents* source,
                           const gfx::Rect& bounds) override;
    void UpdateTargetURL(content::WebContents* source, const GURL& url) override;
@@ -76,7 +76,7 @@ diff --git a/chrome/browser/ui/browser_web_contents_delegate/browser_web_content
    void ContentsMouseEvent(content::WebContents* source,
                            const ui::Event& event) override;
    void ContentsZoomChange(bool zoom_in) override;
-@@ -269,6 +274,7 @@
+@@ -265,6 +270,7 @@ class BrowserWebContentsDelegate : public content::WebContentsDelegate {
    const raw_ref<DesktopBrowserWindowCapabilities> capabilities_;
    const raw_ref<BrowserUiController> browser_ui_controller_;
    const raw_ref<BrowserWindowInterface> browser_;

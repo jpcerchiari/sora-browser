@@ -22,11 +22,10 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_close_button.cc b/chrome/brows
  #include "ui/gfx/image/canvas_image_source.h"
  #include "ui/gfx/image/image_skia_operations.h"
  #include "ui/gfx/scoped_canvas.h"
-@@ -61,6 +65,27 @@
- constexpr float kSoraCrossEndAngle = 45.0f;
+@@ -62,6 +66,27 @@ constexpr float kSoraCrossEndAngle = 45.0f;
  constexpr base::TimeDelta kSoraCrossDuration = base::Milliseconds(120);
  constexpr gfx::Tween::Type kSoraCrossTween = gfx::Tween::FAST_OUT_SLOW_IN;
-+
+ 
 +constexpr float kSoraCloseBoxSize = 24.0f;
 +constexpr float kSoraCloseBoxRadius = 8.0f;
 +constexpr float kSoraCloseHoverOpacity = 0.10f;
@@ -47,10 +46,11 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_close_button.cc b/chrome/brows
 +    return gfx::RRectF(box, kSoraCloseBoxRadius);
 +  }
 +};
- 
++
  class SoraCrossImageSource : public gfx::CanvasImageSource {
   public:
-@@ -208,6 +233,14 @@
+   SoraCrossImageSource(int size, SkColor color, double progress)
+@@ -208,6 +233,14 @@ void TabCloseButton::SetSoraAnimatedCross(bool animated_cross) {
    }
    sora_cross_animation_ =
        animated_cross ? std::make_unique<SoraCrossAnimation>(this) : nullptr;

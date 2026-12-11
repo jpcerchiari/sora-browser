@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/ui/tabs/tab_strip_prefs.cc b/chrome/browser/ui/tabs/tab_strip_prefs.cc
 --- a/chrome/browser/ui/tabs/tab_strip_prefs.cc
 +++ b/chrome/browser/ui/tabs/tab_strip_prefs.cc
-@@ -33,6 +33,7 @@
+@@ -33,6 +33,7 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
                                  kVerticalTabStripDefaultUncollapsedWidth);
    registry->RegisterTimePref(prefs::kVerticalTabsEverythingMenuLastPressed,
                               base::Time());
@@ -12,7 +12,7 @@ diff --git a/chrome/browser/ui/tabs/tab_strip_prefs.cc b/chrome/browser/ui/tabs/
 diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 --- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 +++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
-@@ -48,6 +48,7 @@
+@@ -50,6 +50,7 @@
  #include "chrome/browser/ui/views/tabs/organizer/organizer_tray_view.h"
  #include "ui/base/ui_base_features.h"
  #include "ui/compositor/layer.h"
@@ -20,17 +20,17 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
  #include "ui/gfx/geometry/insets.h"
  #include "ui/gfx/geometry/outsets.h"
  #include "ui/gfx/geometry/rect.h"
-@@ -84,6 +85,9 @@
- // The opacity of the vertical tab strip background when the glass frame is
+@@ -87,6 +88,9 @@ constexpr double kVerticalTabStripOutlineFadeOnHover = 0.5;
  // enabled and expand-on-hover is active.
  constexpr double kGlassExpandOnHoverOpacity = 0.95;
-+
+ 
 +constexpr int kSoraCompactPanelInset = 4;
 +constexpr int kSoraCompactRevealStripWidth = 5;
- 
++
  // Increases the leading or trailing exclusion padding to `minimum`.
  void IncreasePaddingToMinimum(BrowserLayoutParams& params, int minimum) {
-@@ -226,6 +230,7 @@
+   // Default to increasing the trailing exclusion padding. On ChromeOS, the
+@@ -236,6 +240,7 @@ struct BrowserViewTabbedLayoutImpl::TransientLayoutData {
    VerticalTabStripAnimation vertical_tab_strip_animation;
    SeparatorInfo separator_info;
    SidePanelContentAnimation side_panel_content_animation;
@@ -38,7 +38,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
  
    double vertical_tabs_top_corner() const {
      double top_corner = vertical_tab_strip_animation.top_corner;
-@@ -574,9 +579,10 @@
+@@ -591,9 +596,10 @@ BrowserViewTabbedLayoutImpl::CalculateHorizontalLayout(
                    layout.side_panel_padding - min_vertical_tab_strip_width -
                    min_side_panel_width;
  
@@ -52,7 +52,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
      const int vertical_tab_strip_flex_amount =
          std::min(remaining, preferred_vertical_tab_strip_width -
                                  min_vertical_tab_strip_width);
-@@ -897,6 +903,7 @@
+@@ -910,6 +916,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
  
    const bool sora_sidebar_toolbar =
        layout_data_->separator_info.sora_floating_contents &&
@@ -60,7 +60,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
        !delegate().IsVerticalTabStripCollapsed() &&
        delegate().IsToolbarVisible() &&
        IsParentedTo(views().top_container, views().browser_view);
-@@ -906,10 +913,12 @@
+@@ -919,10 +926,12 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
    const VerticalTabStripAnimation& vertical_tab_strip_animation =
        layout_data_->vertical_tab_strip_animation;
    gfx::Rect vertical_tab_strip_bounds;
@@ -74,7 +74,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
          collapsed_vertical_tab_strip_adjustment =
              horizontal_layout.vertical_tab_strip_width;
        }
-@@ -991,12 +1000,16 @@
+@@ -1004,12 +1013,16 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
              gfx::Outsets::TLBR(0, 0, 0, extra_amount));
        }
  
@@ -92,9 +92,9 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
 +      if (layout_data_->sora_compact_mode) {
 +      } else if (vertical_tab_strip_animation.current_motion) {
          clip_content_for_animation =
-             vertical_tab_strip_animation.current_motion ==
-                 TabStripAnimations::kExpand ||
-@@ -1009,9 +1022,12 @@
+             vertical_tab_strip_animation.is_expanding_or_collapsing();
+         unclipped_contents_region.Inset(
+@@ -1019,9 +1032,12 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
              0, horizontal_layout.vertical_tab_strip_width, 0, 0));
        }
      }
@@ -110,7 +110,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
    }
  
    if (IsParentedTo(views().vertical_tab_strip_background_blur_backdrop,
-@@ -1104,6 +1120,19 @@
+@@ -1114,6 +1130,19 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      }
    }
  
@@ -130,7 +130,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
    // Lay out the main area background.
    ProposedLayout* main_background_layout = nullptr;
    if (IsParentedTo(views().main_background_region, views().browser_view)) {
-@@ -1191,7 +1220,9 @@
+@@ -1201,7 +1230,9 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
              ? std::max(margin, base::ClampCeil(
                                     params.trailing_exclusion.content.height()))
              : margin;
@@ -141,10 +141,10 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
      params.Inset(shadow_overlay_insets);
      if (!side_panel_is_animating) {
        unclipped_contents_region.Inset(shadow_overlay_insets);
-@@ -1613,6 +1644,11 @@
-   layout_data_ = std::make_unique<TransientLayoutData>(params);
+@@ -1624,6 +1655,11 @@ void BrowserViewTabbedLayoutImpl::DoPreLayoutComputations(
    layout_data_->window_state = delegate().GetBrowserWindowState();
    layout_data_->tab_strip_type = delegate().GetTabStripType();
+   layout_data_->organizer_panel_animation = CalculateOrganizerPanelAnimation();
 +  layout_data_->sora_compact_mode =
 +      layout_data_->tab_strip_type == TabStripType::kVertical &&
 +      !is_fullscreen(layout_data_->window_state) &&
@@ -152,8 +152,8 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
 +      views().vertical_tab_strip_region_view->IsSoraCompactMode();
    layout_data_->horizontal_layout =
        CalculateHorizontalLayout(layout_data_->revised_params);
-   layout_data_->organizer_panel_animation = CalculateOrganizerPanelAnimation();
-@@ -1660,7 +1696,10 @@
+   layout_data_->vertical_tab_strip_animation =
+@@ -1670,7 +1706,10 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
                                                    1.0f);
    CustomCornersBackground* vertical_tabs_background = nullptr;
    if (layout_data_->tab_strip_type == TabStripType::kVertical) {
@@ -165,7 +165,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
  
      // Vertical tabstrip goes all the way to the top of the window if it is not
      // collapsed or there are no caption buttons on the leading edge.
-@@ -1730,12 +1769,34 @@
+@@ -1740,12 +1779,34 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
            vertical_tabs_bottom_corner_size;
      }
  
@@ -201,17 +201,17 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
        shadow_frame->SetShadowCornerRadius(vertical_tabs_bottom_corner_size);
        shadow_frame->SetShadowOpacity(vertical_tabs_bottom_corner_amount);
        shadow_frame->SetShadowVisible(true);
-@@ -1765,6 +1826,10 @@
-     }
+@@ -1776,6 +1837,10 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
      if (animation.expand_on_hover_width > 0.0) {
        vertical_tabs_outline.bottom = true;
-+    }
+     }
 +    if (layout_data_->sora_compact_mode) {
 +      vertical_tabs_outline.top = vertical_tabs_outline.leading =
 +          vertical_tabs_outline.bottom = vertical_tabs_outline.trailing = false;
-     }
++    }
      vertical_tabs_background->SetOutline(vertical_tabs_outline);
  
+     // Cut the vertical tab strip out of the top container.
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
@@ -223,7 +223,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "chrome/browser/ui/actions/chrome_action_id.h"
  #include "chrome/browser/ui/animation/browser_animation_controller.h"
  #include "chrome/browser/ui/animation/browser_animation_types.h"
-@@ -58,7 +59,9 @@
+@@ -59,7 +60,9 @@
  #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_focus_swipe_controller.h"
  #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_top_container.h"
  #include "chrome/browser/ui/web_applications/app_browser_controller.h"
@@ -233,7 +233,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "components/tabs/public/tab_group.h"
  #include "components/tabs/public/tab_interface.h"
  #include "ui/base/dragdrop/os_exchange_data.h"
-@@ -70,6 +73,7 @@
+@@ -71,6 +74,7 @@
  #include "ui/compositor/scoped_layer_animation_settings.h"
  #include "ui/display/screen.h"
  #include "ui/events/event.h"
@@ -241,7 +241,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "ui/gfx/font_list.h"
  #include "ui/gfx/geometry/insets.h"
  #include "ui/gfx/geometry/point.h"
-@@ -125,6 +129,13 @@
+@@ -126,6 +130,13 @@ constexpr double kVerticalTabsExpandOnHoverVelocityHeuristicThreshold = 0.25;
  constexpr base::TimeDelta kVerticalTabsExpandOnHoverVelocityHeuristicEdgeDelay =
      base::Milliseconds(200);
  
@@ -255,7 +255,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  constexpr int kSoraNewTabRowMargin = 2;
  constexpr int kSoraNewTabRowPadding = 8;
  constexpr int kSoraNewTabRowIconSize = 16;
-@@ -206,6 +217,7 @@
+@@ -207,6 +218,7 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
      : BaseTabStripRegionView(browser_view,
                               root_action_item,
                               TabStripOrientation::kVertical),
@@ -263,7 +263,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
        resize_area_width_(kResizeAreaWidth),
        state_controller_(state_controller) {
    // For z-ordering purposes this needs to be on a layer.
-@@ -299,6 +311,11 @@
+@@ -300,6 +312,11 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
        l10n_util::GetStringUTF16(IDS_VERTICAL_RESIZE_AREA));
    resize_area_->GetViewAccessibility().SetRole(ax::mojom::Role::kSlider);
  
@@ -275,7 +275,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
    state_controller_->SetDelegate(this);
    target_collapse_state_ = state_controller_->GetState();
    OnCollapseStateChanged(state_controller_->GetCollapseState());
-@@ -597,9 +614,13 @@
+@@ -613,9 +630,13 @@ void VerticalTabStripRegionView::Layout(PassKey) {
  
    // Manually position the resize area as it overlaps views handled by the flex
    // layout.
@@ -289,10 +289,10 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
 +          ? gfx::Rect()
 +          : gfx::Rect(bounds().right() - resize_area_width_, 0,
 +                      resize_area_width_, bounds().height()));
+   resize_area_->SetVisible(ShouldShowResizeArea());
    shadow_frame_->SetBoundsRect(GetLocalBounds());
  
-   // Ensure that we update the drop arrow position so that it does not render in
-@@ -718,6 +739,14 @@
+@@ -729,6 +750,14 @@ bool VerticalTabStripRegionView::HasOrganizerPanelView() const {
  }
  
  void VerticalTabStripRegionView::HandleMouseExited() {
@@ -307,7 +307,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
    // On Windows, we get mouse exit events when moving between the caption area
    // and client as well as when we transition between web contents area
    // underneath the expanded on hover overlay to outside it.
-@@ -1066,7 +1095,106 @@
+@@ -1072,9 +1101,108 @@ bool VerticalTabStripRegionView::IsCollapseButtonHovered() const {
  bool VerticalTabStripRegionView::IsSoraToolbarInSidebar() const {
    const views::Widget* const widget = GetWidget();
    return !state_controller_->IsCollapsed() &&
@@ -319,8 +319,8 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
 +  return sora_compact_mode_.GetValue() &&
 +         state_controller_->ShouldDisplayVerticalTabs() &&
           !(widget && widget->IsFullscreen());
-+}
-+
+ }
+ 
 +double VerticalTabStripRegionView::GetSoraCompactRevealAmount() const {
 +  return sora_compact_reveal_.GetCurrentValue();
 +}
@@ -411,10 +411,12 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
 +void VerticalTabStripRegionView::AnimationEnded(
 +    const gfx::Animation* animation) {
 +  browser_view()->InvalidateLayout();
- }
- 
++}
++
  gfx::Rect VerticalTabStripRegionView::GetTabStripDraggableBounds() const {
-@@ -1091,6 +1219,16 @@
+   // Tabs should be draggable from the top of the tab strip to the bottom of the
+   // tab strip's max size, saving space for the bottom button container and
+@@ -1123,6 +1251,16 @@ void VerticalTabStripRegionView::HandlePaintAsActiveChanged() {
  
  void VerticalTabStripRegionView::UpdateExpandOnHoverState(
      std::optional<bool> hovered) {
@@ -450,7 +452,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/ch
  #include "ui/views/controls/resize_area_delegate.h"
  #include "ui/views/focus/focus_manager.h"
  #include "ui/views/layout/delegating_layout_manager.h"
-@@ -58,7 +61,8 @@
+@@ -58,7 +61,8 @@ class VerticalTabStripRegionView final
        public OmniboxTabHelper::Observer,
        public tabs::VerticalTabStripStateController::Delegate,
        public OrganizerPanelHost,
@@ -460,7 +462,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/ch
    METADATA_HEADER(VerticalTabStripRegionView, BaseTabStripRegionView)
  
   public:
-@@ -139,6 +143,10 @@
+@@ -138,6 +142,10 @@ class VerticalTabStripRegionView final
    }
  
    bool is_expanded_on_hover() const { return is_expanded_on_hover_; }
@@ -471,10 +473,10 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/ch
    ShadowFrameView* shadow_frame() { return shadow_frame_; }
    int uncollapsed_width() const {
      return target_collapse_state_.uncollapsed_width;
-@@ -204,6 +212,16 @@
-   gfx::Rect GetTabStripDraggableBounds() const override;
+@@ -207,6 +215,16 @@ class VerticalTabStripRegionView final
  
    void OnExpandOnHoverEnabledChanged(bool enabled);
+   void HandlePaintAsActiveChanged();
 +
 +  void OnSoraCompactModeChanged();
 +  void UpdateSoraCompactReveal(std::optional<bool> hovered);
@@ -488,10 +490,10 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/ch
    void UpdateExpandOnHoverState(std::optional<bool> hovered = std::nullopt);
    void OnMouseVelocityHeuristicInterval();
    void CalculateMouseVelocityForExpandOnHover();
-@@ -294,6 +312,10 @@
-   // The mouse exit event debounce timer.
-   base::OneShotTimer mouse_exit_timer_;
- 
+@@ -300,6 +318,10 @@ class VerticalTabStripRegionView final
+   // Debounces transient active -> inactive -> active blips (e.g. during child
+   // popup/bubble focus handoffs) before collapsing expand-on-hover.
+   base::OneShotTimer paint_as_active_timer_;
 +  BooleanPrefMember sora_compact_mode_;
 +  bool sora_compact_revealed_ = false;
 +  gfx::SlideAnimation sora_compact_reveal_{this};
@@ -510,7 +512,7 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui
  #include "chrome/browser/actor/ui/actor_ui_metrics.h"
  #include "chrome/browser/command_updater.h"
  #include "chrome/browser/glic/browser_ui/activity_list_bubble/glic_activity_list_bubble.h"
-@@ -144,6 +145,7 @@
+@@ -141,6 +142,7 @@
  #include "content/public/browser/web_contents.h"
  #include "third_party/skia/include/core/SkPath.h"
  #include "third_party/skia/include/core/SkPathBuilder.h"
@@ -518,7 +520,7 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui
  #include "ui/accessibility/ax_node_data.h"
  #include "ui/actions/actions.h"
  #include "ui/base/interaction/element_identifier.h"
-@@ -197,6 +199,7 @@
+@@ -197,6 +199,7 @@ constexpr int kSoraButtonRowHeight = 36;
  constexpr int kSoraLocationRowHeight = 37;
  constexpr int kSoraLocationBarMargin = 1;
  constexpr int kSoraButtonGap = 2;
@@ -526,7 +528,7 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui
  
  // Gets the display mode for a given browser.
  ToolbarView::DisplayMode GetDisplayMode(BrowserWindowInterface* browser) {
-@@ -647,6 +650,18 @@
+@@ -645,6 +648,18 @@ void ToolbarView::Init() {
      app_menu_button_ = AddChildView(std::move(app_menu_button));
    }
  
@@ -545,19 +547,19 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui
    if (base::FeatureList::IsEnabled(contextual_tasks::kContextualTasks) &&
        contextual_tasks::GetExpandButtonOption() ==
            contextual_tasks::ExpandButtonOption::kToolbarCloseButton) {
-@@ -692,6 +707,11 @@
-   if (home_) {
+@@ -680,6 +695,11 @@ void ToolbarView::Init() {
      home_->SetVisible(show_home_button_.GetValue());
    }
-+
+ 
 +  sora_compact_mode_.Init(
 +      prefs::kSoraCompactModeEnabled, prefs,
 +      base::BindRepeating(&ToolbarView::OnSoraCompactModeChanged,
 +                          base::Unretained(this)));
- 
++
    auto* vertical_tab_strip_state_controller =
        tabs::VerticalTabStripStateController::From(browser_view_->browser());
-@@ -715,7 +735,7 @@
+   if (vertical_tab_strip_state_controller) {
+@@ -707,7 +727,7 @@ void ToolbarView::Init() {
    }
  
    InitLayout();
@@ -566,7 +568,7 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui
  
    for (auto* button : std::array<views::Button*, 5>{back_, forward_, reload_,
                                                      home_, avatar_}) {
-@@ -1545,10 +1565,16 @@
+@@ -1562,10 +1582,16 @@ void ToolbarView::Layout(PassKey) {
  void ToolbarView::UpdateSoraSidebarMode() {
    const auto* controller =
        tabs::VerticalTabStripStateController::From(browser_view_->browser());
@@ -586,7 +588,7 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui
    if (sidebar_mode == sora_sidebar_mode_) {
      return;
    }
-@@ -1574,6 +1600,19 @@
+@@ -1591,6 +1617,19 @@ void ToolbarView::UpdateSoraSidebarMode() {
    PreferredSizeChanged();
  }
  
@@ -606,7 +608,7 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui
  void ToolbarView::LayoutSoraSidebarRows() {
    gfx::Rect area = GetContentsBounds();
    area.Inset(gfx::Insets::VH(0, kSoraSidebarPadding));
-@@ -1596,6 +1635,9 @@
+@@ -1613,6 +1652,9 @@ void ToolbarView::LayoutSoraSidebarRows() {
                              child == reload_ || child == home_;
      (navigation ? trailing : leading).push_back(child);
    }
@@ -619,7 +621,7 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/views/toolbar/toolbar_view.h
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.h
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.h
-@@ -375,6 +375,9 @@
+@@ -358,6 +358,9 @@ class ToolbarView : public views::AccessiblePaneView,
    void UpdateSoraSidebarMode();
    void LayoutSoraSidebarRows();
  
@@ -629,20 +631,20 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/
    void SetForwardButtonVisibility(bool visible);
  
    gfx::Size GetBackForwardButtonSize(bool minimum_size = false) const;
-@@ -505,6 +508,9 @@
+@@ -487,6 +490,9 @@ class ToolbarView : public views::AccessiblePaneView,
    bool sora_sidebar_mode_ = false;
    std::optional<views::FlexSpecification> sora_saved_location_bar_flex_;
  
 +  raw_ptr<ToolbarButton> sora_compact_mode_button_ = nullptr;
 +  BooleanPrefMember sora_compact_mode_;
 +
-   // Subscription for when contextual tasks button position should update.
-   base::CallbackListSubscription
-       contextual_tasks_button_position_subscription_;
+   bool should_display_vertical_tabs_ = false;
+   bool should_show_glic_button_ = false;
+   bool should_show_glic_actor_ = false;
 diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
 --- a/chrome/common/pref_names.h
 +++ b/chrome/common/pref_names.h
-@@ -1290,6 +1290,8 @@
+@@ -1149,6 +1149,8 @@ inline constexpr char kVerticalTabsUncollapsedWidth[] =
  // tab strip top container was pressed.
  inline constexpr char kVerticalTabsEverythingMenuLastPressed[] =
      "vertical_tabs.everything_menu_last_pressed";

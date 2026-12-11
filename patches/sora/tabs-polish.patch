@@ -9,7 +9,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "chrome/browser/profiles/profile.h"
  #include "chrome/browser/ui/actions/chrome_action_id.h"
  #include "chrome/browser/ui/animation/browser_animation_controller.h"
-@@ -73,16 +74,21 @@
+@@ -74,16 +75,21 @@
  #include "ui/base/metadata/metadata_impl_macros.h"
  #include "ui/color/color_provider.h"
  #include "ui/compositor/layer.h"
@@ -31,7 +31,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "ui/views/controls/button/label_button.h"
  #include "ui/views/controls/focus_ring.h"
  #include "ui/views/controls/resize_area.h"
-@@ -160,6 +166,7 @@
+@@ -161,6 +167,7 @@ class SoraNewTabRow : public shared::NewTabButton {
              static_cast<float>(
                  GetLayoutConstant(LayoutConstant::kVerticalTabCornerRadius))) {
      SetPaintTransparent(true);
@@ -39,7 +39,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
      SetHorizontalAlignment(gfx::ALIGN_LEFT);
      SetInsets(gfx::Insets::VH(0, kSoraNewTabRowPadding));
      SetImageLabelSpacing(kSoraNewTabRowIconLabelSpacing);
-@@ -188,6 +195,23 @@
+@@ -189,6 +196,23 @@ class SoraNewTabRow : public shared::NewTabButton {
                                                kSoraNewTabRowLabelOpacity))));
    }
  
@@ -63,12 +63,10 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
   protected:
    void StateChanged(ButtonState old_state) override {
      shared::NewTabButton::StateChanged(old_state);
-@@ -206,6 +230,120 @@
- };
- 
+@@ -209,6 +233,120 @@ class SoraNewTabRow : public shared::NewTabButton {
  BEGIN_METADATA(SoraNewTabRow)
-+END_METADATA
-+
+ END_METADATA
+ 
 +constexpr int kSoraResizeHandleVerticalInset = 8;
 +constexpr float kSoraResizeHandleRadius = 4.0f;
 +constexpr float kSoraResizeHandleVisibleOpacity = 0.8f;
@@ -181,10 +179,12 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
 +};
 +
 +BEGIN_METADATA(SoraResizeArea)
- END_METADATA
- 
++END_METADATA
++
  }  // namespace
-@@ -320,7 +458,9 @@
+ 
+ DEFINE_CLASS_CUSTOM_ELEMENT_EVENT_TYPE(VerticalTabStripRegionView,
+@@ -321,7 +459,9 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
    // Views that go into the content area above
    // --------------
  
@@ -195,7 +195,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
    resize_area_->SetProperty(views::kViewIgnoredByLayoutKey, true);
    resize_area_->SetFocusBehavior(views::View::FocusBehavior::ACCESSIBLE_ONLY);
    views::FocusRing::Install(resize_area_);
-@@ -1128,6 +1268,18 @@
+@@ -1134,6 +1274,18 @@ bool VerticalTabStripRegionView::IsCollapseButtonHovered() const {
        .value_or(false);
  }
  
@@ -217,8 +217,8 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
-@@ -218,6 +218,7 @@
-   void OnExpandOnHoverEnabledChanged(bool enabled);
+@@ -221,6 +221,7 @@ class VerticalTabStripRegionView final
+   void HandlePaintAsActiveChanged();
  
    void OnSoraWorkspacesChanged();
 +  void ResetSoraWidth();
@@ -228,11 +228,12 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/ch
 diff --git a/chrome/browser/ui/views/tabs/common/tab_collection_animating_layout_manager.cc b/chrome/browser/ui/views/tabs/common/tab_collection_animating_layout_manager.cc
 --- a/chrome/browser/ui/views/tabs/common/tab_collection_animating_layout_manager.cc
 +++ b/chrome/browser/ui/views/tabs/common/tab_collection_animating_layout_manager.cc
-@@ -10,11 +10,16 @@
+@@ -11,12 +11,17 @@
  #include "base/check_deref.h"
  #include "base/containers/flat_map.h"
  #include "base/containers/flat_set.h"
 +#include "base/time/time.h"
+ #include "chrome/browser/ui/views/tabs/common/tab_strip_utils.h"
  #include "third_party/abseil-cpp/absl/container/inlined_vector.h"
  #include "ui/base/class_property.h"
  #include "ui/compositor/layer.h"
@@ -245,17 +246,17 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_collection_animating_layout
  #include "ui/views/controls/scroll_view.h"
  #include "ui/views/view.h"
  #include "ui/views/view_class_properties.h"
-@@ -25,6 +30,7 @@
+@@ -27,6 +32,7 @@ DEFINE_UI_CLASS_PROPERTY_TYPE(
      TabCollectionAnimatingLayoutManager::SourceLayoutInfo*)
  
  DEFINE_UI_CLASS_PROPERTY_KEY(bool, kHasAnimatingLayoutManagerKey, false)
 +DEFINE_UI_CLASS_PROPERTY_KEY(bool, kSoraKeepLayerKey, false)
  
- namespace {
- 
-@@ -43,6 +49,36 @@
-     TabCollectionAnimatingLayoutManager::SourceLayoutInfo,
-     kSourceLayoutInfo)
+ DEFINE_UI_CLASS_PROPERTY_KEY(bool,
+                              kIgnoredByAnimatingBoundsCalculationsKey,
+@@ -109,6 +115,37 @@ void RemoveViewFromChildLayouts(
+   child_layouts.erase(to_erase.begin(), to_erase.end());
+ }
  
 +constexpr base::TimeDelta kLayoutAnimationDuration = base::Milliseconds(200);
 +constexpr base::TimeDelta kSoraTabOpenDuration = base::Milliseconds(120);
@@ -281,16 +282,17 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_collection_animating_layout
 +}
 +
 +void ResetSoraAddRemoveTransform(views::View* view) {
-+  if (view->layer() && !view->GetProperty(kSoraKeepLayerKey) &&
-+      !view->layer()->transform().IsIdentity()) {
-+    view->layer()->SetTransform(gfx::Transform());
++  ui::Layer* const layer = GetLayoutAnimationLayer(view);
++  if (layer && !view->GetProperty(kSoraKeepLayerKey) &&
++      !layer->transform().IsIdentity()) {
++    layer->SetTransform(gfx::Transform());
 +  }
 +}
 +
  }  // namespace
  
  bool TabCollectionAnimatingLayoutManager::Delegate::IsDragging() const {
-@@ -75,7 +111,7 @@
+@@ -140,7 +177,7 @@ TabCollectionAnimatingLayoutManager::AnimationCoordinator::AnimationCoordinator(
      views::View& view)
      : views::AnimationDelegateViews(&view) {
    animation_.SetSlideDuration(
@@ -299,7 +301,7 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_collection_animating_layout
    animation_.SetTweenType(gfx::Tween::EASE_IN_OUT);
  }
  
-@@ -131,7 +167,7 @@
+@@ -196,7 +233,7 @@ void TabCollectionAnimatingLayoutManager::AnimationCoordinator::
      }
      animation_.Reset(0.0);
      animation_.SetSlideDuration(
@@ -308,60 +310,54 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_collection_animating_layout
      animation_.Show();
    } else {
      // We are still early in the animation. Simply update the starting offset
-@@ -678,6 +714,7 @@
-         if (child_view->layer() && (child_view->layer()->opacity() != 1.0f)) {
-           child_view->layer()->SetOpacity(1.0f);
+@@ -856,6 +893,7 @@ views::ProposedLayout TabCollectionAnimatingLayoutManager::InterpolateLayout(
+             layer && layer->opacity() != 1.0f) {
+           layer->SetOpacity(1.0f);
          }
 +        ResetSoraAddRemoveTransform(child_view);
        } else if (auto start_it = start_view_layout_map_.find(child_view);
                   start_it != start_view_layout_map_.end()) {
          // Moved child.
-@@ -692,6 +729,7 @@
-         if (child_view->layer() && (child_view->layer()->opacity() != 1.0f)) {
-           child_view->layer()->SetOpacity(1.0f);
+@@ -871,6 +909,7 @@ views::ProposedLayout TabCollectionAnimatingLayoutManager::InterpolateLayout(
+             layer && layer->opacity() != 1.0f) {
+           layer->SetOpacity(1.0f);
          }
 +        ResetSoraAddRemoveTransform(child_view);
        } else if (!delegate_->ShouldSnapToTarget(*child_view)) {
          // Added child.
          // Animate-in new Views from empty bounds.
-@@ -719,7 +757,9 @@
+@@ -897,8 +936,10 @@ views::ProposedLayout TabCollectionAnimatingLayoutManager::InterpolateLayout(
+           }
            interpolated_child.bounds = host_offsets.InterpolateChildBounds(
                value, initial_bounds, target_it->second.bounds);
-           if (child_view->layer()) {
--            child_view->layer()->SetOpacity(static_cast<float>(value));
+-          if (ui::Layer* const layer = GetLayoutAnimationLayer(child_view)) {
+-            layer->SetOpacity(static_cast<float>(value));
++          if (GetLayoutAnimationLayer(child_view)) {
 +            SetSoraAddRemoveState(
 +                child_view, interpolated_child.bounds,
 +                GetSoraAddRemoveProgress(value, kSoraTabOpenDuration));
            }
          }
        } else {
-@@ -765,7 +805,9 @@
+@@ -940,8 +981,10 @@ views::ProposedLayout TabCollectionAnimatingLayoutManager::InterpolateLayout(
+       }
        interpolated_child.bounds = host_offsets.InterpolateChildBounds(
            value, start_it->second.bounds, target_bounds);
-       if (child_view->layer()) {
--        child_view->layer()->SetOpacity(static_cast<float>(1.0 - value));
+-      if (ui::Layer* const layer = GetLayoutAnimationLayer(child_view)) {
+-        layer->SetOpacity(static_cast<float>(1.0 - value));
++      if (GetLayoutAnimationLayer(child_view)) {
 +        SetSoraAddRemoveState(
 +            child_view, interpolated_child.bounds,
 +            1.0 - GetSoraAddRemoveProgress(value, kSoraTabCloseDuration));
        }
  
        if (!interpolated_child.bounds.IsEmpty()) {
-@@ -990,7 +1032,8 @@
- 
- void TabCollectionAnimatingLayoutManager::ClearViewAnimationMetadataForView(
-     views::View* view) {
--  if (!delegate_->IsViewDragging(*view)) {
-+  if (!delegate_->IsViewDragging(*view) &&
-+      !view->GetProperty(kSoraKeepLayerKey)) {
-     view->DestroyLayer();
-   }
-   view->ClearProperty(kPreviousCollectionBounds);
 diff --git a/chrome/browser/ui/views/tabs/common/tab_collection_animating_layout_manager.h b/chrome/browser/ui/views/tabs/common/tab_collection_animating_layout_manager.h
 --- a/chrome/browser/ui/views/tabs/common/tab_collection_animating_layout_manager.h
 +++ b/chrome/browser/ui/views/tabs/common/tab_collection_animating_layout_manager.h
-@@ -328,4 +328,6 @@
- 
- extern const ui::ClassProperty<bool>* const kHasAnimatingLayoutManagerKey;
+@@ -354,4 +354,6 @@ extern const ui::ClassProperty<bool>* const kHasAnimatingLayoutManagerKey;
+ extern const ui::ClassProperty<bool>* const
+     kIgnoredByAnimatingBoundsCalculationsKey;
  
 +extern const ui::ClassProperty<bool>* const kSoraKeepLayerKey;
 +
@@ -390,7 +386,7 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui
  #include "chrome/browser/ui/views/tabs/common/tab_collection_node.h"
  #include "chrome/browser/ui/views/tabs/common/tab_collection_z_order_manager.h"
  #include "chrome/browser/ui/views/tabs/common/tab_drag_handler.h"
-@@ -69,6 +72,7 @@
+@@ -68,6 +71,7 @@
  #include "components/tabs/public/tab_collection_types.h"
  #include "components/tabs/public/tab_interface.h"
  #include "content/public/browser/navigation_controller.h"
@@ -398,7 +394,7 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui
  #include "third_party/skia/include/core/SkPath.h"
  #include "third_party/skia/include/core/SkPathBuilder.h"
  #include "third_party/skia/include/core/SkRRect.h"
-@@ -85,8 +89,10 @@
+@@ -84,8 +88,10 @@
  #include "ui/compositor/compositor.h"
  #include "ui/color/color_provider.h"
  #include "ui/compositor/layer.h"
@@ -409,7 +405,7 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui
  #include "ui/gfx/color_utils.h"
  #include "ui/gfx/font_list.h"
  #include "ui/gfx/geometry/insets.h"
-@@ -95,9 +101,12 @@
+@@ -94,9 +100,12 @@
  #include "ui/gfx/geometry/rounded_corners_f.h"
  #include "ui/gfx/geometry/size.h"
  #include "ui/gfx/geometry/skia_conversions.h"
@@ -422,34 +418,34 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui
  #include "ui/views/background.h"
  #include "ui/views/border.h"
  #include "ui/views/controls/button/button.h"
-@@ -118,6 +127,11 @@
- constexpr float kEssentialsFaviconBlurSigma = 20.0f;
+@@ -118,6 +127,11 @@ constexpr float kEssentialsFaviconBlurSigma = 20.0f;
  constexpr float kEssentialsSelectedCardInset = 2.0f;
  constexpr float kEssentialsSelectedCardRadius = 5.0f;
-+
+ 
 +constexpr float kSoraTabPressedScale = 0.98f;
 +constexpr base::TimeDelta kSoraTabPressDuration = base::Milliseconds(100);
 +constexpr gfx::Tween::Type kSoraTabPressTween = gfx::Tween::FAST_OUT_SLOW_IN;
 +constexpr float kSoraDiscardedTitleOpacity = 0.5f;
- 
++
  class TabHighlightPathGenerator : public views::HighlightPathGenerator {
   public:
-@@ -424,6 +438,11 @@
-   tab_data_changed_subscription_ =
+   explicit TabHighlightPathGenerator(TabView* tab_view) : tab_view_(tab_view) {}
+@@ -425,6 +439,11 @@ TabView::TabView(TabCollectionNode* collection_node)
        tab_data_observer_->RegisterTabDataChangedCallback(base::BindRepeating(
            &TabView::OnTabDataChanged, base::Unretained(this)));
-+
+ 
 +  if (orientation_ == TabStripOrientation::kVertical) {
 +    icon_->SetSoraZenStyle(true);
 +    close_button_->SetSoraAnimatedCross(true);
 +  }
- 
++
    CHECK(collection_node_->GetController());
    if (orientation_ == TabStripOrientation::kVertical) {
-@@ -683,12 +702,16 @@
+     auto* state_controller =
+@@ -725,12 +744,16 @@ bool TabView::OnMousePressed(const ui::MouseEvent& event) {
      // eventually kick off the drag-loop.
      controller->GetDragHandler().InitializeDrag(
-         *collection_node_, original_selection_model, event);
+         *collection_node_, original_selection_model, cloned_event);
 +    if (event.IsOnlyLeftMouseButton()) {
 +      SetSoraPressed(true);
 +    }
@@ -463,7 +459,7 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui
  
    auto* controller = collection_node_->GetController();
    base::WeakPtr<TabView> self = weak_ptr_factory_.GetWeakPtr();
-@@ -763,7 +786,17 @@
+@@ -805,7 +828,17 @@ bool TabView::OnMouseDragged(const ui::MouseEvent& event) {
  
    auto* controller = collection_node_->GetController();
    CHECK(controller);
@@ -482,7 +478,7 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui
  }
  
  void TabView::OnGestureEvent(ui::GestureEvent* event) {
-@@ -1224,6 +1257,10 @@
+@@ -1291,6 +1324,10 @@ void TabView::UpdateTabData(const tabs::TabData& data) {
                        tab_data_.needs_attention);
    UpdateTitle(tab_data_.title, tab_data_.should_render_loading_title);
    alert_indicator_->TransitionToAlertState(tab_data_.alert_state);
@@ -493,7 +489,7 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui
    SetHoverCardDataFrom(tab_data_);
  
    if (IsEssentialsTile()) {
-@@ -1238,7 +1275,7 @@
+@@ -1305,7 +1342,7 @@ void TabView::SetDataForTesting(const tabs::TabData& data) {
  void TabView::UpdateTitle(std::u16string title,
                            bool should_render_loading_title) {
    if (should_render_loading_title) {
@@ -502,7 +498,7 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui
                  ? l10n_util::GetStringUTF16(IDS_TAB_LOADING_TITLE)
                  : CoreTabHelper::GetDefaultTitle();
    } else {
-@@ -1331,7 +1368,14 @@
+@@ -1398,7 +1435,14 @@ void TabView::UpdateColors() {
          ThemeProperties::SHOULD_FILL_BACKGROUND_TAB_COLOR);
    }
    TabStyle::TabColors colors = tab_styling()->CalculateTargetColors();
@@ -518,12 +514,10 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui
    close_button_->SetColors(colors);
    alert_indicator_->OnParentTabButtonColorChanged();
  
-@@ -1339,6 +1383,47 @@
- 
-   // TODO(crbug.com/465159185): Update focus ring colors.
+@@ -1408,6 +1452,48 @@ void TabView::UpdateColors() {
    SchedulePaint();
-+}
-+
+ }
+ 
 +void TabView::SetSoraPressed(bool pressed) {
 +  if (orientation_ != TabStripOrientation::kVertical ||
 +      pressed == sora_pressed_) {
@@ -531,14 +525,14 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui
 +  }
 +  sora_pressed_ = pressed;
 +  if (pressed) {
-+    if (!layer()) {
-+      SetPaintToLayer();
-+      layer()->SetFillsBoundsOpaquely(false);
++    // Held until the release animation ends.
++    if (!GetProperty(kSoraKeepLayerKey)) {
++      SetProperty(kSoraKeepLayerKey, true);
++      AcquireViewLayer(this);
 +      UpdateLayerRoundedCorners();
 +    }
-+    SetProperty(kSoraKeepLayerKey, true);
 +  } else if (!layer()) {
-+    ClearProperty(kSoraKeepLayerKey);
++    OnSoraPressAnimationEnded();
 +    return;
 +  }
 +  views::AnimationBuilder builder;
@@ -560,16 +554,19 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui
 +}
 +
 +void TabView::OnSoraPressAnimationEnded() {
-+  if (!sora_pressed_) {
++  if (!sora_pressed_ && GetProperty(kSoraKeepLayerKey)) {
 +    ClearProperty(kSoraKeepLayerKey);
++    ReleaseViewLayer(this);
 +  }
- }
- 
++}
++
  void TabView::UpdateContrastRatioValues() {
+   auto [hover_opacity_min, hover_opacity_max, radial_highlight_opacity, _] =
+       tab_styling()->tab_style()->GetContrastRatioValues(IsFrameActive(),
 diff --git a/chrome/browser/ui/views/tabs/common/tab_view.h b/chrome/browser/ui/views/tabs/common/tab_view.h
 --- a/chrome/browser/ui/views/tabs/common/tab_view.h
 +++ b/chrome/browser/ui/views/tabs/common/tab_view.h
-@@ -139,6 +139,7 @@
+@@ -143,6 +143,7 @@ class TabView : public views::View,
    void OnMouseEntered(const ui::MouseEvent& event) override;
    void OnMouseExited(const ui::MouseEvent& event) override;
    bool OnMouseDragged(const ui::MouseEvent& event) override;
@@ -577,7 +574,7 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.h b/chrome/browser/ui/
    void OnGestureEvent(ui::GestureEvent* event) override;
    void PaintChildren(const views::PaintInfo& info) override;
    void OnPaint(gfx::Canvas* canvas) override;
-@@ -189,6 +190,9 @@
+@@ -193,6 +194,9 @@ class TabView : public views::View,
    void UpdateColors();
    void UpdateContrastRatioValues();
  
@@ -587,7 +584,7 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.h b/chrome/browser/ui/
    void CloseButtonPressed(const ui::Event& event);
    void RecordMousePressedInTab();
  
-@@ -244,6 +248,7 @@
+@@ -250,6 +254,7 @@ class TabView : public views::View,
    bool pinned_ = false;
    bool shift_pressed_on_mouse_down_ = false;
    bool should_fill_background_tab_color_ = false;
@@ -631,7 +628,7 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_close_button.cc b/chrome/brows
  #include "ui/views/accessibility/view_accessibility.h"
  #include "ui/views/animation/ink_drop.h"
  #include "ui/views/controls/focus_ring.h"
-@@ -42,7 +54,82 @@
+@@ -42,8 +54,83 @@ gfx::Size GetButtonSize() {
    return gfx::Size(button_size, button_size);
  }
  
@@ -679,7 +676,7 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_close_button.cc b/chrome/brows
 +};
 +
  }  // namespace
-+
+ 
 +class TabCloseButton::SoraCrossAnimation : public gfx::AnimationDelegate {
 + public:
 +  explicit SoraCrossAnimation(TabCloseButton* button) : button_(button) {
@@ -711,10 +708,11 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_close_button.cc b/chrome/brows
 +  const raw_ptr<TabCloseButton> button_;
 +  gfx::SlideAnimation animation_{this};
 +};
- 
++
  TabCloseButton::TabCloseButton(PressedCallback pressed_callback,
                                 MouseEventCallback mouse_event_callback)
-@@ -115,6 +202,15 @@
+     : views::LabelButton(std::move(pressed_callback)),
+@@ -115,6 +202,15 @@ void TabCloseButton::SetColors(TabStyle::TabColors colors) {
    OnPropertyChanged(&colors_, views::PropertyEffects::kPaint);
  }
  
@@ -730,22 +728,22 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_close_button.cc b/chrome/brows
  views::View* TabCloseButton::GetTooltipHandlerForPoint(
      const gfx::Point& point) {
    // Tab close button has no children, so tooltip handler should be the same
-@@ -169,6 +265,14 @@
- gfx::Size TabCloseButton::CalculatePreferredSize(
-     const views::SizeBounds& available_size) const {
+@@ -171,6 +267,14 @@ gfx::Size TabCloseButton::CalculatePreferredSize(
    return GetButtonSize();
-+}
-+
+ }
+ 
 +void TabCloseButton::VisibilityChanged(views::View* starting_from,
 +                                       bool is_visible) {
 +  views::LabelButton::VisibilityChanged(starting_from, is_visible);
 +  if (sora_cross_animation_ && is_visible && starting_from == this) {
 +    sora_cross_animation_->Restart();
 +  }
- }
- 
++}
++
  views::View* TabCloseButton::TargetForRect(views::View* root,
-@@ -206,6 +310,19 @@
+                                            const gfx::Rect& rect) {
+   CHECK_EQ(root, this);
+@@ -206,6 +310,19 @@ bool TabCloseButton::GetHitTestMask(SkPath* mask) const {
    return true;
  }
  void TabCloseButton::UpdateIcon() {
@@ -768,16 +766,16 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_close_button.cc b/chrome/brows
 diff --git a/chrome/browser/ui/views/tabs/tab/tab_close_button.h b/chrome/browser/ui/views/tabs/tab/tab_close_button.h
 --- a/chrome/browser/ui/views/tabs/tab/tab_close_button.h
 +++ b/chrome/browser/ui/views/tabs/tab/tab_close_button.h
-@@ -4,6 +4,8 @@
- 
+@@ -5,6 +5,8 @@
  #ifndef CHROME_BROWSER_UI_VIEWS_TABS_TAB_TAB_CLOSE_BUTTON_H_
  #define CHROME_BROWSER_UI_VIEWS_TABS_TAB_TAB_CLOSE_BUTTON_H_
-+
-+#include <memory>
  
++#include <memory>
++
  #include "base/functional/callback_forward.h"
  #include "chrome/browser/ui/tabs/tab_style.h"
-@@ -40,6 +42,8 @@
+ #include "ui/base/metadata/metadata_header_macros.h"
+@@ -40,6 +42,8 @@ class TabCloseButton : public views::LabelButton,
    // theme changes.
    void SetColors(TabStyle::TabColors colors);
  
@@ -786,7 +784,7 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_close_button.h b/chrome/browse
    // views::LabelButton:
    View* GetTooltipHandlerForPoint(const gfx::Point& point) override;
    bool OnMousePressed(const ui::MouseEvent& event) override;
-@@ -57,8 +61,10 @@
+@@ -57,8 +61,10 @@ class TabCloseButton : public views::LabelButton,
    // views::LabelButton:
    gfx::Size CalculatePreferredSize(
        const views::SizeBounds& available_size) const override;
@@ -797,7 +795,7 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_close_button.h b/chrome/browse
    // views::MaskedTargeterDelegate:
    views::View* TargetForRect(views::View* root, const gfx::Rect& rect) override;
    bool GetHitTestMask(SkPath* mask) const override;
-@@ -66,6 +72,8 @@
+@@ -66,6 +72,8 @@ class TabCloseButton : public views::LabelButton,
    MouseEventCallback mouse_event_callback_;
  
    TabStyle::TabColors colors_;
@@ -809,7 +807,7 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_close_button.h b/chrome/browse
 diff --git a/chrome/browser/ui/views/tabs/tab/tab_icon.cc b/chrome/browser/ui/views/tabs/tab/tab_icon.cc
 --- a/chrome/browser/ui/views/tabs/tab/tab_icon.cc
 +++ b/chrome/browser/ui/views/tabs/tab/tab_icon.cc
-@@ -51,6 +51,7 @@
+@@ -51,6 +51,7 @@ namespace {
  
  constexpr int kAttentionIndicatorRadius = 3;
  constexpr int kLoadingAnimationStrokeWidthDp = 2;
@@ -817,7 +815,7 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_icon.cc b/chrome/browser/ui/vi
  
  bool NetworkStateIsAnimated(tabs::TabNetworkState network_state) {
    return network_state != tabs::TabNetworkState::kNone &&
-@@ -127,6 +128,12 @@
+@@ -128,6 +129,12 @@ void TabIcon::SetData(const tabs::TabData& data, bool can_paint_to_layer) {
    SetNetworkState(data.network_state);
    SetCrashed(data.is_crashed);
    SetDiscarded(data.should_show_discard_status);
@@ -830,7 +828,7 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_icon.cc b/chrome/browser/ui/vi
    has_tab_data_ = true;
  
    UpdateThrobber();
-@@ -165,11 +172,26 @@
+@@ -166,6 +173,10 @@ void TabIcon::SetAttention(AttentionType type, bool enabled) {
  }
  
  bool TabIcon::GetShowingLoadingAnimation() const {
@@ -841,10 +839,10 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_icon.cc b/chrome/browser/ui/vi
    if (inhibit_loading_animation_) {
      return false;
    }
- 
+@@ -173,6 +184,17 @@ bool TabIcon::GetShowingLoadingAnimation() const {
    return NetworkStateIsAnimated(network_state_);
-+}
-+
+ }
+ 
 +void TabIcon::SetSoraZenStyle(bool zen_style) {
 +  if (sora_zen_style_ == zen_style) {
 +    return;
@@ -854,10 +852,12 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_icon.cc b/chrome/browser/ui/vi
 +  favicon_size_animation_.Reset(was_discard_indicator_shown_ ? 0 : 1);
 +  UpdateThrobber();
 +  SchedulePaint();
- }
- 
++}
++
  bool TabIcon::GetShowingAttentionIndicator() const {
-@@ -207,7 +229,7 @@
+   return attention_types_ > 0;
+ }
+@@ -208,7 +230,7 @@ void TabIcon::OnDiscardRingTreatmentEnabledChanged() {
            performance_manager::user_tuning::prefs::
                kDiscardRingTreatmentEnabled);
    bool show_discard_indicator =
@@ -866,30 +866,30 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_icon.cc b/chrome/browser/ui/vi
    if (was_discard_indicator_shown_ != show_discard_indicator) {
      was_discard_indicator_shown_ = show_discard_indicator;
  
-@@ -229,6 +251,11 @@
- 
-   if (contents_bounds.IsEmpty()) {
+@@ -232,6 +254,11 @@ void TabIcon::OnPaint(gfx::Canvas* canvas) {
      return;
-+  }
-+
+   }
+ 
 +  const bool sora_dim = sora_zen_style_ && sora_unloaded_;
 +  if (sora_dim) {
 +    canvas->SaveLayerAlpha(kSoraUnloadedAlpha);
-   }
- 
++  }
++
    gfx::Rect icon_bounds(
-@@ -250,6 +277,10 @@
- 
+       GetMirroredXWithWidthInView(contents_bounds.x(), gfx::kFaviconSize),
+       contents_bounds.y() +
+@@ -252,6 +279,10 @@ void TabIcon::OnPaint(gfx::Canvas* canvas) {
    if (GetShowingLoadingAnimation()) {
      PaintLoadingAnimation(canvas, icon_bounds);
-+  }
+   }
 +
 +  if (sora_dim) {
 +    canvas->Restore();
-   }
++  }
  }
  
-@@ -466,7 +497,7 @@
+ void TabIcon::OnBoundsChanged(const gfx::Rect& previous_bounds) {
+@@ -467,7 +498,7 @@ void TabIcon::SetIcon(const ui::ImageModel& icon, bool should_themify_favicon) {
  void TabIcon::SetDiscarded(bool discarded) {
    is_discarded_ = discarded;
    bool show_discard_indicator =
@@ -898,7 +898,7 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_icon.cc b/chrome/browser/ui/vi
    if (was_discard_indicator_shown_ != show_discard_indicator) {
      was_discard_indicator_shown_ = show_discard_indicator;
      favicon_size_animation_.SetSlideDuration(
-@@ -502,7 +533,7 @@
+@@ -503,7 +534,7 @@ void TabIcon::SetNetworkState(tabs::TabNetworkState network_state) {
    const bool was_animated = NetworkStateIsAnimated(network_state_);
    network_state_ = network_state;
    const bool is_animated = NetworkStateIsAnimated(network_state_);
@@ -910,7 +910,7 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_icon.cc b/chrome/browser/ui/vi
 diff --git a/chrome/browser/ui/views/tabs/tab/tab_icon.h b/chrome/browser/ui/views/tabs/tab/tab_icon.h
 --- a/chrome/browser/ui/views/tabs/tab/tab_icon.h
 +++ b/chrome/browser/ui/views/tabs/tab/tab_icon.h
-@@ -68,6 +68,7 @@
+@@ -69,6 +69,7 @@ class TabIcon : public views::View, public views::AnimationDelegateViews {
    void SetAttention(AttentionType type, bool enabled);
  
    bool GetShowingLoadingAnimation() const;
@@ -918,16 +918,16 @@ diff --git a/chrome/browser/ui/views/tabs/tab/tab_icon.h b/chrome/browser/ui/vie
    bool GetShowingAttentionIndicator() const;
    bool GetShowingDiscardIndicator() const;
  
-@@ -91,6 +92,8 @@
-   // increased discard indicator radius.
+@@ -96,6 +97,8 @@ class TabIcon : public views::View, public views::AnimationDelegateViews {
    void ResizeDiscardIndicatorRadiusForWidth(int width);
    void OnDiscardRingTreatmentEnabledChanged();
-+
-+  void SetSoraZenStyle(bool zen_style);
  
++  void SetSoraZenStyle(bool zen_style);
++
   protected:
    class CrashAnimation;
-@@ -215,6 +218,9 @@
+   friend CrashAnimation;
+@@ -219,6 +222,9 @@ class TabIcon : public views::View, public views::AnimationDelegateViews {
  
    bool is_monochrome_favicon_ = false;
  

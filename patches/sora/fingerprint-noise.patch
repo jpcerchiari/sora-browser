@@ -1,7 +1,7 @@
 diff --git a/content/child/runtime_features.cc b/content/child/runtime_features.cc
 --- a/content/child/runtime_features.cc
 +++ b/content/child/runtime_features.cc
-@@ -387,6 +387,10 @@
+@@ -386,6 +386,10 @@ void SetRuntimeFeaturesFromCommandLine(const base::CommandLine& command_line) {
         switches::kFingerprintingCanvasImageDataNoise, true},
    };
  

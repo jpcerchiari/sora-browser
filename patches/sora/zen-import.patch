@@ -14,7 +14,7 @@ diff --git a/chrome/browser/importer/importer_list.cc b/chrome/browser/importer/
  #endif
  
  namespace {
-@@ -157,6 +162,66 @@
+@@ -157,6 +162,66 @@ void DetectFirefoxProfiles(
    }
  }
  
@@ -81,7 +81,7 @@ diff --git a/chrome/browser/importer/importer_list.cc b/chrome/browser/importer/
  std::vector<user_data_importer::SourceProfile> DetectSourceProfilesWorker(
      const std::string& locale,
      bool include_interactive_profiles) {
-@@ -168,6 +233,7 @@
+@@ -168,6 +233,7 @@ std::vector<user_data_importer::SourceProfile> DetectSourceProfilesWorker(
    // The first run import will automatically take settings from the first
    // profile detected, which should be the user's current default.
  #if BUILDFLAG(IS_WIN)
@@ -104,7 +104,7 @@ diff --git a/chrome/browser/importer/importer_list.h b/chrome/browser/importer/i
 diff --git a/chrome/browser/ui/webui/settings/BUILD.gn b/chrome/browser/ui/webui/settings/BUILD.gn
 --- a/chrome/browser/ui/webui/settings/BUILD.gn
 +++ b/chrome/browser/ui/webui/settings/BUILD.gn
-@@ -23,6 +23,8 @@
+@@ -36,6 +36,8 @@ source_set("settings") {
      "glic_handler.h",
      "hats_handler.h",
      "import_data_handler.h",
@@ -113,7 +113,7 @@ diff --git a/chrome/browser/ui/webui/settings/BUILD.gn b/chrome/browser/ui/webui
      "languages_handler.h",
      "metrics_reporting_handler.h",
      "omnibox_everywhere_settings_handler.h",
-@@ -154,6 +156,8 @@
+@@ -169,6 +171,8 @@ source_set("impl") {
      "glic_handler.cc",
      "hats_handler.cc",
      "import_data_handler.cc",
@@ -122,7 +122,7 @@ diff --git a/chrome/browser/ui/webui/settings/BUILD.gn b/chrome/browser/ui/webui
      "languages_handler.cc",
      "metrics_reporting_handler.cc",
      "omnibox_everywhere_settings_handler.cc",
-@@ -259,6 +263,7 @@
+@@ -273,6 +277,7 @@ source_set("impl") {
      "//chrome/browser/sync",
      "//chrome/browser/themes",
      "//chrome/browser/ui:browser_commands",
@@ -141,7 +141,7 @@ diff --git a/chrome/browser/ui/webui/settings/import_data_handler.cc b/chrome/br
  #include "chrome/common/pref_names.h"
  #include "content/public/browser/browser_thread.h"
  #include "content/public/browser/web_ui.h"
-@@ -113,6 +114,14 @@
+@@ -113,6 +114,14 @@ void ImportDataHandler::StartImport(
    importer_host_->StartImportSettings(source_profile, profile, imported_items,
                                        new ProfileWriter(profile));
  
@@ -156,33 +156,6 @@ diff --git a/chrome/browser/ui/webui/settings/import_data_handler.cc b/chrome/br
    importer::LogImporterUseToMetrics("ImportDataHandler",
                                      source_profile.importer_type);
  }
-diff --git a/chrome/browser/ui/webui/settings/sora_mozlz4.h b/chrome/browser/ui/webui/settings/sora_mozlz4.h
-new file mode 100644
---- /dev/null
-+++ b/chrome/browser/ui/webui/settings/sora_mozlz4.h
-@@ -0,0 +1,22 @@
-+// Copyright 2026 The Sora Authors
-+// Use of this source code is governed by a BSD-style license that can be
-+// found in the LICENSE file.
-+
-+#ifndef CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_MOZLZ4_H_
-+#define CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_MOZLZ4_H_
-+
-+#include <stddef.h>
-+#include <stdint.h>
-+
-+#include <optional>
-+#include <span>
-+#include <string>
-+
-+namespace sora {
-+
-+std::optional<std::string> DecompressMozLz4(std::span<const uint8_t> file,
-+                                            size_t max_size);
-+
-+}  // namespace sora
-+
-+#endif  // CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_MOZLZ4_H_
 diff --git a/chrome/browser/ui/webui/settings/sora_mozlz4.cc b/chrome/browser/ui/webui/settings/sora_mozlz4.cc
 new file mode 100644
 --- /dev/null
@@ -274,32 +247,33 @@ new file mode 100644
 +}
 +
 +}  // namespace sora
-diff --git a/chrome/browser/ui/webui/settings/sora_zen_spaces_importer.h b/chrome/browser/ui/webui/settings/sora_zen_spaces_importer.h
+diff --git a/chrome/browser/ui/webui/settings/sora_mozlz4.h b/chrome/browser/ui/webui/settings/sora_mozlz4.h
 new file mode 100644
 --- /dev/null
-+++ b/chrome/browser/ui/webui/settings/sora_zen_spaces_importer.h
-@@ -0,0 +1,21 @@
++++ b/chrome/browser/ui/webui/settings/sora_mozlz4.h
+@@ -0,0 +1,22 @@
 +// Copyright 2026 The Sora Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
 +
-+#ifndef CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_ZEN_SPACES_IMPORTER_H_
-+#define CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_ZEN_SPACES_IMPORTER_H_
++#ifndef CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_MOZLZ4_H_
++#define CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_MOZLZ4_H_
 +
-+namespace base {
-+class FilePath;
-+}
++#include <stddef.h>
++#include <stdint.h>
 +
-+class BrowserWindowInterface;
++#include <optional>
++#include <span>
++#include <string>
 +
 +namespace sora {
 +
-+void ImportZenSpaces(BrowserWindowInterface* browser,
-+                     const base::FilePath& zen_profile_dir);
++std::optional<std::string> DecompressMozLz4(std::span<const uint8_t> file,
++                                            size_t max_size);
 +
 +}  // namespace sora
 +
-+#endif  // CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_ZEN_SPACES_IMPORTER_H_
++#endif  // CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_MOZLZ4_H_
 diff --git a/chrome/browser/ui/webui/settings/sora_zen_spaces_importer.cc b/chrome/browser/ui/webui/settings/sora_zen_spaces_importer.cc
 new file mode 100644
 --- /dev/null
@@ -548,3 +522,29 @@ new file mode 100644
 +}
 +
 +}  // namespace sora
+diff --git a/chrome/browser/ui/webui/settings/sora_zen_spaces_importer.h b/chrome/browser/ui/webui/settings/sora_zen_spaces_importer.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/webui/settings/sora_zen_spaces_importer.h
+@@ -0,0 +1,21 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_ZEN_SPACES_IMPORTER_H_
++#define CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_ZEN_SPACES_IMPORTER_H_
++
++namespace base {
++class FilePath;
++}
++
++class BrowserWindowInterface;
++
++namespace sora {
++
++void ImportZenSpaces(BrowserWindowInterface* browser,
++                     const base::FilePath& zen_profile_dir);
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_UI_WEBUI_SETTINGS_SORA_ZEN_SPACES_IMPORTER_H_

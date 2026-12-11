@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 --- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 +++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
-@@ -192,6 +192,7 @@
+@@ -202,6 +202,7 @@ struct BrowserViewTabbedLayoutImpl::SeparatorInfo {
    bool adjust_for_missing_separator = false;
    // Whether to pad the top of the side panel.
    bool side_panel_top_padding = false;
@@ -9,7 +9,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
  };
  
  // Describes how to transform the side panel animation content during
-@@ -284,6 +285,12 @@
+@@ -294,6 +295,12 @@ BrowserViewTabbedLayoutImpl::CalculateSeparatorInfo() const {
    switch (layout_data_->window_state) {
      case WindowState::kNormal:
      case WindowState::kMaximized: {
@@ -22,7 +22,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
        // In content-height mode, split view outline serves as shadow box.
        info.shadow_box =
            has_side_panel && (has_infobar || !is_split_view || !is_force_to_top);
-@@ -996,6 +1003,7 @@
+@@ -1006,6 +1013,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      const double top_corner = layout_data_->vertical_tabs_top_corner();
      const bool top_corner_visible =
          layout_data_->tab_strip_type == TabStripType::kVertical &&
@@ -30,7 +30,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
          top_corner > 0.0;
  
      // The top corner is drawn when the tabstrip goes all the way to the top.
-@@ -1019,6 +1027,7 @@
+@@ -1029,6 +1037,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      const double bottom_corner = layout_data_->vertical_tabs_bottom_corner();
      const bool bottom_corner_visible =
          layout_data_->tab_strip_type == TabStripType::kVertical &&
@@ -38,7 +38,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
          bottom_corner > 0.0;
      if (bottom_corner_visible) {
        auto preferred =
-@@ -1147,7 +1156,14 @@
+@@ -1157,7 +1166,14 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
    }
  
    gfx::Insets shadow_overlay_insets;
@@ -54,7 +54,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
      // As the side panel animates in, the main panel shrinks and moves over to
      // accommodate the panel.
      const int scaled_main_area_padding = base::ClampRound(
-@@ -1705,8 +1721,9 @@
+@@ -1715,8 +1731,9 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
                                            vertical_tabs_bottom_corner_amount) *
              frame_color.opacity,
      };
@@ -69,7 +69,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
 diff --git a/chrome/browser/ui/views/frame/multi_contents_view.h b/chrome/browser/ui/views/frame/multi_contents_view.h
 --- a/chrome/browser/ui/views/frame/multi_contents_view.h
 +++ b/chrome/browser/ui/views/frame/multi_contents_view.h
-@@ -65,7 +65,7 @@
+@@ -65,7 +65,7 @@ class MultiContentsView
    };
  
    static constexpr int kSplitViewContentInset = 8;
@@ -92,7 +92,7 @@ diff --git a/chrome/browser/ui/views/frame/shadow_overlay_view.cc b/chrome/brows
  #include "chrome/browser/ui/views/frame/shadow_frame_view.h"
  #include "chrome/browser/ui/views/frame/themed_background.h"
  #include "chrome/browser/ui/views/side_panel/side_panel.h"
-@@ -212,13 +214,13 @@
+@@ -212,13 +214,13 @@ void ShadowOverlayView::VisibilityChanged(View* starting_from, bool visible) {
  
  void ShadowOverlayView::AddedToWidget() {
    shadow_box_->SetShadowCornerRadius(
@@ -108,7 +108,7 @@ diff --git a/chrome/browser/ui/views/frame/shadow_overlay_view.cc b/chrome/brows
  
    views::ProposedLayout layout;
    layout.host_size = gfx::Size(size_bounds.width().value_or(corner_radius),
-@@ -267,6 +269,11 @@
+@@ -267,6 +269,11 @@ views::ProposedLayout ShadowOverlayView::CalculateProposedLayout(
  }
  
  double ShadowOverlayView::GetShadowValue() const {

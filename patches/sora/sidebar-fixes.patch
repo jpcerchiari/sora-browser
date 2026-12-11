@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/ui/tabs/tab_strip_prefs.cc b/chrome/browser/ui/tabs/tab_strip_prefs.cc
 --- a/chrome/browser/ui/tabs/tab_strip_prefs.cc
 +++ b/chrome/browser/ui/tabs/tab_strip_prefs.cc
-@@ -27,7 +27,9 @@
+@@ -27,7 +27,9 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
    registry->RegisterBooleanPref(prefs::kEverythingMenuPinnedToTabstrip, true);
    registry->RegisterBooleanPref(prefs::kTabScrollButtonsPinnedToTabstrip, true);
    registry->RegisterBooleanPref(prefs::kVerticalTabsEnabled, true);
@@ -15,7 +15,7 @@ diff --git a/chrome/browser/ui/tabs/tab_strip_prefs.cc b/chrome/browser/ui/tabs/
 diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 --- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 +++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
-@@ -1010,6 +1010,9 @@
+@@ -1020,6 +1020,9 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      }
    }
  
@@ -25,7 +25,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
    if (layout_data_->sora_top_toolbar) {
      auto& top_container_layout =
          layout.AddChild(views().top_container, gfx::Rect());
-@@ -1023,6 +1026,7 @@
+@@ -1033,6 +1036,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
        top_container_layout.bounds.set_height(gfx::Tween::IntValueBetween(
            *params.sora_top_toolbar_reveal, separation,
            top_container_layout.bounds.height()));
@@ -33,7 +33,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
        params.SetTop(top_container_layout.bounds.bottom() - separation);
      } else {
        params.SetTop(top_container_layout.bounds.bottom());
-@@ -1377,6 +1381,9 @@
+@@ -1390,6 +1394,9 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
          }
          unclipped_contents_region.Outset(gfx::Outsets::TLBR(
              top_inset, 0, shadow_overlay_insets.bottom(), 0));
@@ -43,7 +43,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
        }
  
        // Avoid cases where these areas are somehow misaligned (shouldn't happen,
-@@ -1396,6 +1403,13 @@
+@@ -1409,6 +1416,13 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
        if (main_background_layout) {
          main_background_layout->visibility = true;
        }
@@ -60,7 +60,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-@@ -808,7 +808,8 @@
+@@ -823,7 +823,8 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
      button_available_size.set_width(button_available_size.width() -
                                      2 * horizontal_padding);
    }
@@ -73,7 +73,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
 diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
 --- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
 +++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
-@@ -69,11 +69,6 @@
+@@ -69,11 +69,6 @@ VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
    sora_footer_ = AddChildView(std::make_unique<views::FlexLayoutView>());
    sora_footer_->SetOrientation(views::LayoutOrientation::kHorizontal);
    sora_footer_->SetCrossAxisAlignment(views::LayoutAlignment::kCenter);
@@ -85,7 +85,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_con
    sora_downloads_button_ = AddSoraFooterButton(kActionShowDownloadsPage);
    sora_footer_->AddChildView(std::make_unique<views::View>())
        ->SetProperty(
-@@ -184,6 +179,15 @@
+@@ -184,6 +179,15 @@ void VerticalTabStripBottomContainer::UpdateButtonStyles(bool collapsed) {
    if (sora_footer_mode_) {
      SetCrossAxisAlignment(views::LayoutAlignment::kEnd);
    }
@@ -101,7 +101,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_con
    UpdateSoraFooterVisibility();
  }
  
-@@ -253,6 +257,7 @@
+@@ -253,6 +257,7 @@ void VerticalTabStripBottomContainer::SetSoraWorkspaces(
        workspaces));
    sora_new_workspace_button_ =
        sora_footer_->AddChildViewAt(std::move(new_workspace_button), index);
@@ -109,7 +109,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_con
  }
  
  void VerticalTabStripBottomContainer::UpdateSoraWorkspaces() {
-@@ -262,7 +267,13 @@
+@@ -262,7 +267,13 @@ void VerticalTabStripBottomContainer::UpdateSoraWorkspaces() {
  }
  
  void VerticalTabStripBottomContainer::UpdateSoraFooterVisibility() {

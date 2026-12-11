@@ -1,7 +1,7 @@
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -10946,4 +10946,28 @@
+@@ -9639,4 +9639,28 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="3254409185687681395">Adicionar página aos favoritos</translation>
  <translation id="4471385409549756595">Nova janela privada</translation>
  <translation id="8151185429379586178">Ferramentas do desenvolvedor</translation>
@@ -30,6 +30,7 @@ diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/res
 +<translation id="8339935242443990190">Com o uBlock Origin embutido</translation>
 +<translation id="6236408631118340886">um jeito mais calmo de navegar.</translation>
  </translationbundle>
+\ No newline at end of file
 diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 --- a/chrome/app/sora_strings.grdp
 +++ b/chrome/app/sora_strings.grdp
@@ -139,7 +140,7 @@ diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chro
  #include "chrome/browser/ui/tabs/tab_strip_prefs.h"
  #include "chrome/browser/ui/toolbar/toolbar_pref_names.h"
  #include "chrome/common/extensions/api/settings_private.h"
-@@ -298,6 +299,7 @@
+@@ -299,6 +300,7 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
        settings_api::PrefType::kBoolean;
    (*s_allowlist)[tabs::kSoraNewTabNextToActive] =
        settings_api::PrefType::kBoolean;
@@ -166,7 +167,7 @@ diff --git a/chrome/browser/extensions/component_loader.cc b/chrome/browser/exte
  #include "extensions/common/file_util.h"
  #include "extensions/common/manifest_constants.h"
  #include "pdf/buildflags.h"
-@@ -298,6 +298,7 @@
+@@ -304,6 +304,7 @@ ComponentLoader::ComponentLoader(Profile* profile)
  ComponentLoader::~ComponentLoader() = default;
  
  void ComponentLoader::Shutdown() {
@@ -174,7 +175,7 @@ diff --git a/chrome/browser/extensions/component_loader.cc b/chrome/browser/exte
    profile_ = nullptr;
    extension_system_ = nullptr;
  }
-@@ -782,29 +783,15 @@
+@@ -810,29 +811,15 @@ void ComponentLoader::AddDefaultComponentExtensionsWithBackgroundPages(
  #endif  // BUILDFLAG(IS_CHROMEOS)
    }
  
@@ -213,12 +214,10 @@ diff --git a/chrome/browser/extensions/component_loader.cc b/chrome/browser/exte
    }
  
    AddAimEligibilityExtension();
-@@ -815,6 +802,48 @@
- #if BUILDFLAG(GOOGLE_CHROME_BRANDING) && !BUILDFLAG(IS_CHROMEOS)
-   AddNetworkSpeechSynthesisExtension();
+@@ -846,6 +833,48 @@ void ComponentLoader::AddDefaultComponentExtensionsWithBackgroundPages(
  #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING) && !BUILDFLAG(IS_CHROMEOS)
-+}
-+
+ }
+ 
 +void ComponentLoader::SoraUpdateUBlock() {
 +  if (!profile_) {
 +    return;
@@ -259,9 +258,11 @@ diff --git a/chrome/browser/extensions/component_loader.cc b/chrome/browser/exte
 +            }
 +          },
 +          weak_factory_.GetWeakPtr(), dir));
- }
- 
++}
++
  void ComponentLoader::
+     AddDefaultComponentExtensionsWithBackgroundPagesForKioskMode() {
+   const base::CommandLine* command_line =
 diff --git a/chrome/browser/extensions/component_loader.h b/chrome/browser/extensions/component_loader.h
 --- a/chrome/browser/extensions/component_loader.h
 +++ b/chrome/browser/extensions/component_loader.h
@@ -273,7 +274,7 @@ diff --git a/chrome/browser/extensions/component_loader.h b/chrome/browser/exten
  #include "extensions/buildflags/buildflags.h"
  #include "extensions/common/extension_id.h"
  
-@@ -291,6 +292,10 @@
+@@ -294,6 +295,10 @@ class ComponentLoader : public KeyedService {
    ExtensionIdSet pending_extension_ids_;
  #endif  // BUILDFLAG(IS_CHROMEOS)
  
@@ -284,166 +285,6 @@ diff --git a/chrome/browser/extensions/component_loader.h b/chrome/browser/exten
    base::WeakPtrFactory<ComponentLoader> weak_factory_{this};
  };
  
-diff --git a/chrome/browser/resources/BUILD.gn b/chrome/browser/resources/BUILD.gn
---- a/chrome/browser/resources/BUILD.gn
-+++ b/chrome/browser/resources/BUILD.gn
-@@ -87,6 +87,7 @@
-       "password_manager:resources",
-       "profile_internals:resources",
-       "search_engine_choice:resources",
-+      "sora_onboarding:resources",
-       "settings:resources",
-       "settings_shared:resources",
-       "side_panel/bookmarks:resources",
-diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
---- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
-+++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
-@@ -228,6 +228,12 @@
-         label="$i18n{soraNewTabNextToActive}">
-     </settings-toggle-button>
- 
-+    <settings-toggle-button class="hr" id="soraUBlockEnabled"
-+        pref-key="sora.ublock.enabled"
-+        label="$i18n{soraUBlockEnabled}"
-+        sub-label="$i18n{soraUBlockEnabledDescription}">
-+    </settings-toggle-button>
-+
-     <settings-sora-shortcuts class="hr"></settings-sora-shortcuts>
- 
-     ${this.showCtrlTabMru_ ? html`
-diff --git a/chrome/browser/ui/browser_ui_prefs.cc b/chrome/browser/ui/browser_ui_prefs.cc
---- a/chrome/browser/ui/browser_ui_prefs.cc
-+++ b/chrome/browser/ui/browser_ui_prefs.cc
-@@ -10,9 +10,11 @@
- #include "base/numerics/safe_conversions.h"
- #include "build/branding_buildflags.h"
- #include "build/build_config.h"
-+#include "chrome/browser/extensions/sora_ublock.h"
- #include "chrome/browser/profiles/profile.h"
- #include "chrome/browser/ui/sora_keyboard_shortcuts.h"
- #include "chrome/browser/ui/ui_features.h"
-+#include "chrome/browser/ui/webui/sora_onboarding/sora_onboarding_prefs.h"
- #include "chrome/browser/upgrade_detector/upgrade_detector.h"
- #include "chrome/common/buildflags.h"
- #include "chrome/common/pref_names.h"
-@@ -124,6 +126,8 @@
- #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
- 
-   sora::RegisterKeyboardShortcutsPref(registry);
-+  registry->RegisterBooleanPref(sora::kUBlockEnabled, true);
-+  registry->RegisterBooleanPref(sora::kOnboardingCompleted, false);
- 
-   registry->RegisterBooleanPref(prefs::kHomePageIsNewTabPage, true,
-                                 pref_registration_flags);
-diff --git a/chrome/browser/ui/startup/startup_browser_creator_impl.cc b/chrome/browser/ui/startup/startup_browser_creator_impl.cc
---- a/chrome/browser/ui/startup/startup_browser_creator_impl.cc
-+++ b/chrome/browser/ui/startup/startup_browser_creator_impl.cc
-@@ -56,6 +56,7 @@
- #include "chrome/browser/ui/toasts/toast_controller.h"
- #include "chrome/browser/ui/ui_features.h"
- #include "chrome/browser/ui/waap/initial_webui_window_metrics_manager.h"
-+#include "chrome/browser/ui/webui/sora_onboarding/sora_onboarding_prefs.h"
- #include "chrome/browser/ui/webui/whats_new/whats_new_util.h"
- #include "chrome/common/chrome_switches.h"
- #include "chrome/common/chrome_version.h"
-@@ -637,6 +638,17 @@
-   LaunchResult launch_result =
-       tabs.empty() ? LaunchResult::kNormally : LaunchResult::kWithGivenUrls;
- 
-+  PrefService* const sora_prefs = profile_->GetPrefs();
-+  if (!is_incognito_or_guest &&
-+      !sora_prefs->GetBoolean(sora::kOnboardingCompleted)) {
-+    if (!profile_->IsNewProfile()) {
-+      sora_prefs->SetBoolean(sora::kOnboardingCompleted, true);
-+    } else if (!command_line_->HasSwitch(switches::kNoFirstRun)) {
-+      tabs.insert(tabs.begin(), StartupTab(GURL(sora::kOnboardingURL)));
-+      return {std::move(tabs), LaunchResult::kWithGivenUrls};
-+    }
-+  }
-+
-   if (whats_new_enabled && (launch_result == LaunchResult::kWithGivenUrls ||
-                             is_incognito_or_guest || is_post_crash_launch)) {
-     whats_new::LogStartupType(whats_new::StartupType::kIneligible);
-diff --git a/chrome/browser/ui/webui/BUILD.gn b/chrome/browser/ui/webui/BUILD.gn
---- a/chrome/browser/ui/webui/BUILD.gn
-+++ b/chrome/browser/ui/webui/BUILD.gn
-@@ -136,6 +136,7 @@
-       "//chrome/browser/ui/webui/password_manager:password_manager_ui",
-       "//chrome/browser/ui/webui/profile_internals",
-       "//chrome/browser/ui/webui/search_engine_choice",
-+      "//chrome/browser/ui/webui/sora_onboarding",
-       "//chrome/browser/ui/webui/side_panel/bookmarks",
-       "//chrome/browser/ui/webui/side_panel/comments",
-       "//chrome/browser/ui/webui/side_panel/history",
-diff --git a/chrome/browser/ui/webui/chrome_web_ui_configs.cc b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
---- a/chrome/browser/ui/webui/chrome_web_ui_configs.cc
-+++ b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
-@@ -130,6 +130,7 @@
- #include "chrome/browser/ui/webui/password_manager/password_manager_ui.h"
- #include "chrome/browser/ui/webui/profile_internals/profile_internals_ui.h"
- #include "chrome/browser/ui/webui/search_engine_choice/search_engine_choice_ui.h"
-+#include "chrome/browser/ui/webui/sora_onboarding/sora_onboarding_ui.h"
- #include "chrome/browser/ui/webui/settings/settings_ui.h"
- #include "chrome/browser/ui/webui/side_panel/bookmarks/bookmarks_side_panel_ui.h"
- #include "chrome/browser/ui/webui/side_panel/comments/comments_side_panel_ui.h"
-@@ -407,6 +408,7 @@
-   map.AddWebUIConfig(std::make_unique<ProfileInternalsUIConfig>());
-   map.AddWebUIConfig(std::make_unique<ReadingListUIConfig>());
-   map.AddWebUIConfig(std::make_unique<SearchEngineChoiceUIConfig>());
-+  map.AddWebUIConfig(std::make_unique<SoraOnboardingUIConfig>());
-   map.AddWebUIConfig(std::make_unique<settings::SettingsUIConfig>());
-   map.AddWebUIConfig(std::make_unique<ShoppingInsightsSidePanelUIConfig>());
-   map.AddWebUIConfig(std::make_unique<SupportToolUIConfig>());
-diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
---- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
-+++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
-@@ -620,6 +620,9 @@
-        IDS_SETTINGS_SHOW_TAB_GROUPS_IN_BOOKMARKS_BAR},
-       {"autoPinNewTabGroups", IDS_SETTINGS_AUTO_PIN_NEW_TAB_GROUPS},
-       {"soraNewTabNextToActive", IDS_SORA_SETTINGS_NEW_TAB_NEXT_TO_ACTIVE},
-+      {"soraUBlockEnabled", IDS_SORA_SETTINGS_UBLOCK_ENABLED},
-+      {"soraUBlockEnabledDescription",
-+       IDS_SORA_SETTINGS_UBLOCK_ENABLED_DESCRIPTION},
-       {"soraShortcutsTitle", IDS_SORA_SETTINGS_SHORTCUTS_TITLE},
-       {"soraShortcutsDescription", IDS_SORA_SETTINGS_SHORTCUTS_DESCRIPTION},
-       {"soraShortcutsReset", IDS_SORA_SETTINGS_SHORTCUTS_RESET},
-diff --git a/chrome/chrome_paks.gni b/chrome/chrome_paks.gni
---- a/chrome/chrome_paks.gni
-+++ b/chrome/chrome_paks.gni
-@@ -251,6 +251,7 @@
-         "$root_gen_dir/chrome/password_manager_resources.pak",
-         "$root_gen_dir/chrome/profile_internals_resources.pak",
-         "$root_gen_dir/chrome/search_engine_choice_resources.pak",
-+        "$root_gen_dir/chrome/sora_onboarding_resources.pak",
-         "$root_gen_dir/chrome/settings_resources.pak",
-         "$root_gen_dir/chrome/side_panel_bookmarks_resources.pak",
-         "$root_gen_dir/chrome/side_panel_comments_resources.pak",
-diff --git a/third_party/lit/v3_0/BUILD.gn b/third_party/lit/v3_0/BUILD.gn
---- a/third_party/lit/v3_0/BUILD.gn
-+++ b/third_party/lit/v3_0/BUILD.gn
-@@ -92,6 +92,7 @@
-     "//chrome/browser/resources/print_preview:build_ts",
-     "//chrome/browser/resources/profile_internals:build_ts",
-     "//chrome/browser/resources/search_engine_choice:build_ts",
-+    "//chrome/browser/resources/sora_onboarding:build_ts",
-     "//chrome/browser/resources/settings:build_ts",
-     "//chrome/browser/resources/settings_shared:build_ts",
-     "//chrome/browser/resources/side_panel/bookmarks:build_ts",
-diff --git a/tools/gritsettings/resource_ids.spec b/tools/gritsettings/resource_ids.spec
---- a/tools/gritsettings/resource_ids.spec
-+++ b/tools/gritsettings/resource_ids.spec
-@@ -1791,6 +1791,11 @@
-     "includes": [10140],
-   },
- 
-+  "<(SHARED_INTERMEDIATE_DIR)/chrome/browser/resources/sora_onboarding/resources.grd": {
-+    "META": {"sizes": {"includes": [40]}},
-+    "includes": [10240],
-+  },
-+
-   "<(SHARED_INTERMEDIATE_DIR)/THIS_IS_A_PLACEHOLDER.grd": {
-     "META": {"sizes": {"includes": [800]}},
-     "includes": [12000],
 diff --git a/chrome/browser/extensions/sora_ublock.h b/chrome/browser/extensions/sora_ublock.h
 new file mode 100644
 --- /dev/null
@@ -465,6 +306,33 @@ new file mode 100644
 +}  // namespace sora
 +
 +#endif  // CHROME_BROWSER_EXTENSIONS_SORA_UBLOCK_H_
+diff --git a/chrome/browser/resources/BUILD.gn b/chrome/browser/resources/BUILD.gn
+--- a/chrome/browser/resources/BUILD.gn
++++ b/chrome/browser/resources/BUILD.gn
+@@ -91,6 +91,7 @@ group("resources") {
+       "password_manager:resources",
+       "profile_internals:resources",
+       "search_engine_choice:resources",
++      "sora_onboarding:resources",
+       "settings:resources",
+       "settings_shared:resources",
+       "side_panel/bookmarks:resources",
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+@@ -227,6 +227,12 @@ export function getHtml(this: SettingsAppearancePageElement) {
+         label="$i18n{soraNewTabNextToActive}">
+     </settings-toggle-button>
+ 
++    <settings-toggle-button class="hr" id="soraUBlockEnabled"
++        pref-key="sora.ublock.enabled"
++        label="$i18n{soraUBlockEnabled}"
++        sub-label="$i18n{soraUBlockEnabledDescription}">
++    </settings-toggle-button>
++
+     <settings-sora-shortcuts class="hr"></settings-sora-shortcuts>
+ 
+     ${this.showCtrlTabMru_ ? html`
 diff --git a/chrome/browser/resources/sora_onboarding/BUILD.gn b/chrome/browser/resources/sora_onboarding/BUILD.gn
 new file mode 100644
 --- /dev/null
@@ -1540,6 +1408,102 @@ new file mode 100644
 +  <script type="module" src="app.js"></script>
 +</body>
 +</html>
+diff --git a/chrome/browser/ui/browser_ui_prefs.cc b/chrome/browser/ui/browser_ui_prefs.cc
+--- a/chrome/browser/ui/browser_ui_prefs.cc
++++ b/chrome/browser/ui/browser_ui_prefs.cc
+@@ -10,9 +10,11 @@
+ #include "base/numerics/safe_conversions.h"
+ #include "build/branding_buildflags.h"
+ #include "build/build_config.h"
++#include "chrome/browser/extensions/sora_ublock.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/ui/sora_keyboard_shortcuts.h"
+ #include "chrome/browser/ui/ui_features.h"
++#include "chrome/browser/ui/webui/sora_onboarding/sora_onboarding_prefs.h"
+ #include "chrome/browser/upgrade_detector/upgrade_detector.h"
+ #include "chrome/common/buildflags.h"
+ #include "chrome/common/pref_names.h"
+@@ -124,6 +126,8 @@ void RegisterBrowserUserPrefs(user_prefs::PrefRegistrySyncable* registry) {
+ #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+ 
+   sora::RegisterKeyboardShortcutsPref(registry);
++  registry->RegisterBooleanPref(sora::kUBlockEnabled, true);
++  registry->RegisterBooleanPref(sora::kOnboardingCompleted, false);
+ 
+   registry->RegisterBooleanPref(prefs::kHomePageIsNewTabPage, true,
+                                 pref_registration_flags);
+diff --git a/chrome/browser/ui/startup/startup_browser_creator_impl.cc b/chrome/browser/ui/startup/startup_browser_creator_impl.cc
+--- a/chrome/browser/ui/startup/startup_browser_creator_impl.cc
++++ b/chrome/browser/ui/startup/startup_browser_creator_impl.cc
+@@ -58,6 +58,7 @@
+ #include "chrome/browser/ui/toasts/toast_controller.h"
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/browser/ui/waap/window_creation.h"
++#include "chrome/browser/ui/webui/sora_onboarding/sora_onboarding_prefs.h"
+ #include "chrome/browser/ui/webui/whats_new/whats_new_util.h"
+ #include "chrome/common/chrome_switches.h"
+ #include "chrome/common/chrome_version.h"
+@@ -638,6 +639,17 @@ StartupBrowserCreatorImpl::DetermineStartupTabs(
+   LaunchResult launch_result =
+       tabs.empty() ? LaunchResult::kNormally : LaunchResult::kWithGivenUrls;
+ 
++  PrefService* const sora_prefs = profile_->GetPrefs();
++  if (!is_incognito_or_guest &&
++      !sora_prefs->GetBoolean(sora::kOnboardingCompleted)) {
++    if (!profile_->IsNewProfile()) {
++      sora_prefs->SetBoolean(sora::kOnboardingCompleted, true);
++    } else if (!command_line_->HasSwitch(switches::kNoFirstRun)) {
++      tabs.insert(tabs.begin(), StartupTab(GURL(sora::kOnboardingURL)));
++      return {std::move(tabs), LaunchResult::kWithGivenUrls};
++    }
++  }
++
+   if (whats_new_enabled && (launch_result == LaunchResult::kWithGivenUrls ||
+                             is_incognito_or_guest || is_post_crash_launch)) {
+     whats_new::LogStartupType(whats_new::StartupType::kIneligible);
+diff --git a/chrome/browser/ui/webui/BUILD.gn b/chrome/browser/ui/webui/BUILD.gn
+--- a/chrome/browser/ui/webui/BUILD.gn
++++ b/chrome/browser/ui/webui/BUILD.gn
+@@ -138,6 +138,7 @@ source_set("configs") {
+       "//chrome/browser/ui/webui/password_manager:password_manager_ui",
+       "//chrome/browser/ui/webui/profile_internals",
+       "//chrome/browser/ui/webui/search_engine_choice",
++      "//chrome/browser/ui/webui/sora_onboarding",
+       "//chrome/browser/ui/webui/side_panel/bookmarks",
+       "//chrome/browser/ui/webui/side_panel/comments",
+       "//chrome/browser/ui/webui/side_panel/history",
+diff --git a/chrome/browser/ui/webui/chrome_web_ui_configs.cc b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
+--- a/chrome/browser/ui/webui/chrome_web_ui_configs.cc
++++ b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
+@@ -131,6 +131,7 @@
+ #include "chrome/browser/ui/webui/password_manager/password_manager_ui.h"
+ #include "chrome/browser/ui/webui/profile_internals/profile_internals_ui.h"
+ #include "chrome/browser/ui/webui/search_engine_choice/search_engine_choice_ui.h"
++#include "chrome/browser/ui/webui/sora_onboarding/sora_onboarding_ui.h"
+ #include "chrome/browser/ui/webui/settings/settings_ui.h"
+ #include "chrome/browser/ui/webui/side_panel/bookmarks/bookmarks_side_panel_ui.h"
+ #include "chrome/browser/ui/webui/side_panel/comments/comments_side_panel_ui.h"
+@@ -409,6 +410,7 @@ void RegisterChromeWebUIConfigs() {
+   map.AddWebUIConfig(std::make_unique<ProfileInternalsUIConfig>());
+   map.AddWebUIConfig(std::make_unique<ReadingListUIConfig>());
+   map.AddWebUIConfig(std::make_unique<SearchEngineChoiceUIConfig>());
++  map.AddWebUIConfig(std::make_unique<SoraOnboardingUIConfig>());
+   map.AddWebUIConfig(std::make_unique<settings::SettingsUIConfig>());
+   map.AddWebUIConfig(std::make_unique<ShoppingInsightsSidePanelUIConfig>());
+   map.AddWebUIConfig(std::make_unique<SupportToolUIConfig>());
+diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -596,6 +596,9 @@ void AddAppearanceStrings(content::WebUIDataSource* html_source,
+        IDS_SETTINGS_SHOW_TAB_GROUPS_IN_BOOKMARKS_BAR},
+       {"autoPinNewTabGroups", IDS_SETTINGS_AUTO_PIN_NEW_TAB_GROUPS},
+       {"soraNewTabNextToActive", IDS_SORA_SETTINGS_NEW_TAB_NEXT_TO_ACTIVE},
++      {"soraUBlockEnabled", IDS_SORA_SETTINGS_UBLOCK_ENABLED},
++      {"soraUBlockEnabledDescription",
++       IDS_SORA_SETTINGS_UBLOCK_ENABLED_DESCRIPTION},
+       {"soraShortcutsTitle", IDS_SORA_SETTINGS_SHORTCUTS_TITLE},
+       {"soraShortcutsDescription", IDS_SORA_SETTINGS_SHORTCUTS_DESCRIPTION},
+       {"soraShortcutsReset", IDS_SORA_SETTINGS_SHORTCUTS_RESET},
 diff --git a/chrome/browser/ui/webui/sora_onboarding/BUILD.gn b/chrome/browser/ui/webui/sora_onboarding/BUILD.gn
 new file mode 100644
 --- /dev/null
@@ -1891,3 +1855,40 @@ new file mode 100644
 +};
 +
 +#endif  // CHROME_BROWSER_UI_WEBUI_SORA_ONBOARDING_SORA_ONBOARDING_UI_H_
+diff --git a/chrome/chrome_paks.gni b/chrome/chrome_paks.gni
+--- a/chrome/chrome_paks.gni
++++ b/chrome/chrome_paks.gni
+@@ -268,6 +268,7 @@ template("chrome_extra_paks") {
+         "$root_gen_dir/chrome/password_manager_resources.pak",
+         "$root_gen_dir/chrome/profile_internals_resources.pak",
+         "$root_gen_dir/chrome/search_engine_choice_resources.pak",
++        "$root_gen_dir/chrome/sora_onboarding_resources.pak",
+         "$root_gen_dir/chrome/settings_resources.pak",
+         "$root_gen_dir/chrome/side_panel_bookmarks_resources.pak",
+         "$root_gen_dir/chrome/side_panel_comments_resources.pak",
+diff --git a/third_party/lit/v3_0/BUILD.gn b/third_party/lit/v3_0/BUILD.gn
+--- a/third_party/lit/v3_0/BUILD.gn
++++ b/third_party/lit/v3_0/BUILD.gn
+@@ -98,6 +98,7 @@ ts_library("build_ts") {
+     "//chrome/browser/resources/print_preview:build_ts",
+     "//chrome/browser/resources/profile_internals:build_ts",
+     "//chrome/browser/resources/search_engine_choice:build_ts",
++    "//chrome/browser/resources/sora_onboarding:build_ts",
+     "//chrome/browser/resources/settings:build_ts",
+     "//chrome/browser/resources/settings_shared:build_ts",
+     "//chrome/browser/resources/side_panel/bookmarks:build_ts",
+diff --git a/tools/gritsettings/resource_ids.spec b/tools/gritsettings/resource_ids.spec
+--- a/tools/gritsettings/resource_ids.spec
++++ b/tools/gritsettings/resource_ids.spec
+@@ -1810,6 +1810,11 @@
+     "includes": [10140],
+   },
+ 
++  "<(SHARED_INTERMEDIATE_DIR)/chrome/browser/resources/sora_onboarding/resources.grd": {
++    "META": {"sizes": {"includes": [40]}},
++    "includes": [10240],
++  },
++
+   "<(SHARED_INTERMEDIATE_DIR)/THIS_IS_A_PLACEHOLDER.grd": {
+     "META": {"sizes": {"includes": [800]}},
+     "includes": [12000],

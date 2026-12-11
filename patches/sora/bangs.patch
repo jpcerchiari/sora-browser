@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
 --- a/chrome/browser/sora/BUILD.gn
 +++ b/chrome/browser/sora/BUILD.gn
-@@ -31,9 +31,13 @@
+@@ -31,9 +31,13 @@ source_set("shield") {
  }
  
  test("sora_unittests") {
@@ -16,10 +16,75 @@ diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
      "//base/test:run_all_unittests",
      "//testing/gtest",
      "//url",
+diff --git a/chrome/browser/sora/sora_bangs_unittest.cc b/chrome/browser/sora/sora_bangs_unittest.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/sora_bangs_unittest.cc
+@@ -0,0 +1,60 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "components/omnibox/browser/sora_bangs.h"
++
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace sora {
++namespace {
++
++std::string Resolve(const char16_t* text, const char* locale = "pt-BR") {
++  const std::optional<BangTarget> target = ResolveBang(text, locale);
++  return target ? target->url.spec() : "none";
++}
++
++TEST(SoraBangsTest, BangAnywhere) {
++  const std::string youtube =
++      "https://www.youtube.com/results?search_query=gato%20preto";
++  EXPECT_EQ(youtube, Resolve(u"!yt gato preto"));
++  EXPECT_EQ(youtube, Resolve(u"gato preto !yt"));
++  EXPECT_EQ(youtube, Resolve(u"gato !YT preto"));
++  EXPECT_EQ(youtube, Resolve(u"  gato   !yt  preto "));
++  EXPECT_EQ(u"YouTube", ResolveBang(u"!yt a", "en")->name);
++}
++
++TEST(SoraBangsTest, EscapesTheQuery) {
++  EXPECT_EQ("https://www.google.com/search?q=a%26b%3Dc%23d%20%C3%A9",
++            Resolve(u"!g a&b=c#d é"));
++}
++
++TEST(SoraBangsTest, Language) {
++  EXPECT_EQ("https://pt.wikipedia.org/w/index.php?search=Brasil",
++            Resolve(u"!w Brasil"));
++  EXPECT_EQ("https://en.wikipedia.org/w/index.php?search=Brasil",
++            Resolve(u"!w Brasil", "en-US"));
++  EXPECT_EQ("https://en.wikipedia.org/w/index.php?search=Brasil",
++            Resolve(u"!w Brasil", ""));
++}
++
++TEST(SoraBangsTest, BangAloneOpensTheSite) {
++  EXPECT_EQ("https://www.youtube.com/", Resolve(u"!yt"));
++  EXPECT_EQ("https://pt.wikipedia.org/", Resolve(u"!w"));
++}
++
++TEST(SoraBangsTest, NoBang) {
++  EXPECT_EQ("none", Resolve(u"gato preto"));
++  EXPECT_EQ("none", Resolve(u"!nope gato"));
++  EXPECT_EQ("none", Resolve(u"!"));
++  EXPECT_EQ("none", Resolve(u"gato!yt"));
++  EXPECT_EQ("none", Resolve(u""));
++}
++
++TEST(SoraBangsTest, FirstKnownBangWins) {
++  EXPECT_EQ("https://www.google.com/search?q=!nope%20!yt%20a",
++            Resolve(u"!nope !g !yt a"));
++}
++
++}  // namespace
++}  // namespace sora
 diff --git a/components/omnibox/browser/BUILD.gn b/components/omnibox/browser/BUILD.gn
 --- a/components/omnibox/browser/BUILD.gn
 +++ b/components/omnibox/browser/BUILD.gn
-@@ -405,6 +405,7 @@
+@@ -411,6 +411,7 @@ static_library("browser") {
    ]
  
    deps = [
@@ -27,26 +92,26 @@ diff --git a/components/omnibox/browser/BUILD.gn b/components/omnibox/browser/BU
      "//build:android_buildflags",
      "//build:branding_buildflags",
      "//components/bookmarks/browser",
-@@ -529,6 +530,15 @@
+@@ -541,6 +542,15 @@ source_set("pref_names") {
+   deps = [ "//base" ]
+ }
  
- source_set("pref_names") {
-   sources = [ "omnibox_pref_names.h" ]
-+  deps = [ "//base" ]
-+}
-+
 +source_set("sora_bangs") {
 +  sources = [
 +    "sora_bangs.cc",
 +    "sora_bangs.h",
 +  ]
 +  public_deps = [ "//url" ]
-   deps = [ "//base" ]
- }
- 
++  deps = [ "//base" ]
++}
++
+ source_set("aim_eligibility_service_features") {
+   sources = [
+     "aim_eligibility_service_features.cc",
 diff --git a/components/omnibox/browser/autocomplete_controller.cc b/components/omnibox/browser/autocomplete_controller.cc
 --- a/components/omnibox/browser/autocomplete_controller.cc
 +++ b/components/omnibox/browser/autocomplete_controller.cc
-@@ -84,6 +84,7 @@
+@@ -82,6 +82,7 @@
  #include "components/omnibox/browser/search_provider.h"
  #include "components/omnibox/browser/search_scoring_signals_annotator.h"
  #include "components/omnibox/browser/shortcuts_provider.h"
@@ -54,7 +119,7 @@ diff --git a/components/omnibox/browser/autocomplete_controller.cc b/components/
  #include "components/omnibox/browser/tab_group_provider.h"
  #include "components/omnibox/browser/unscoped_extension_provider.h"
  #include "components/omnibox/browser/url_scoring_signals_annotator.h"
-@@ -1551,6 +1552,28 @@
+@@ -1540,6 +1541,28 @@ void AutocompleteController::InitializeSyncProviders(int provider_types) {
  #endif
  }
  
@@ -83,7 +148,7 @@ diff --git a/components/omnibox/browser/autocomplete_controller.cc b/components/
  void AutocompleteController::UpdateResult(UpdateType update_type,
                                            bool allow_post_done_updates) {
    TRACE_EVENT0("omnibox", "AutocompleteController::UpdateResult");
-@@ -1658,6 +1681,7 @@
+@@ -1652,6 +1675,7 @@ void AutocompleteController::UpdateResult(UpdateType update_type,
    }
  
    PostProcessMatches();
@@ -280,68 +345,3 @@ new file mode 100644
 +}  // namespace sora
 +
 +#endif  // COMPONENTS_OMNIBOX_BROWSER_SORA_BANGS_H_
-diff --git a/chrome/browser/sora/sora_bangs_unittest.cc b/chrome/browser/sora/sora_bangs_unittest.cc
-new file mode 100644
---- /dev/null
-+++ b/chrome/browser/sora/sora_bangs_unittest.cc
-@@ -0,0 +1,60 @@
-+// Copyright 2026 The Sora Authors
-+// Use of this source code is governed by a BSD-style license that can be
-+// found in the LICENSE file.
-+
-+#include "components/omnibox/browser/sora_bangs.h"
-+
-+#include "testing/gtest/include/gtest/gtest.h"
-+
-+namespace sora {
-+namespace {
-+
-+std::string Resolve(const char16_t* text, const char* locale = "pt-BR") {
-+  const std::optional<BangTarget> target = ResolveBang(text, locale);
-+  return target ? target->url.spec() : "none";
-+}
-+
-+TEST(SoraBangsTest, BangAnywhere) {
-+  const std::string youtube =
-+      "https://www.youtube.com/results?search_query=gato%20preto";
-+  EXPECT_EQ(youtube, Resolve(u"!yt gato preto"));
-+  EXPECT_EQ(youtube, Resolve(u"gato preto !yt"));
-+  EXPECT_EQ(youtube, Resolve(u"gato !YT preto"));
-+  EXPECT_EQ(youtube, Resolve(u"  gato   !yt  preto "));
-+  EXPECT_EQ(u"YouTube", ResolveBang(u"!yt a", "en")->name);
-+}
-+
-+TEST(SoraBangsTest, EscapesTheQuery) {
-+  EXPECT_EQ("https://www.google.com/search?q=a%26b%3Dc%23d%20%C3%A9",
-+            Resolve(u"!g a&b=c#d é"));
-+}
-+
-+TEST(SoraBangsTest, Language) {
-+  EXPECT_EQ("https://pt.wikipedia.org/w/index.php?search=Brasil",
-+            Resolve(u"!w Brasil"));
-+  EXPECT_EQ("https://en.wikipedia.org/w/index.php?search=Brasil",
-+            Resolve(u"!w Brasil", "en-US"));
-+  EXPECT_EQ("https://en.wikipedia.org/w/index.php?search=Brasil",
-+            Resolve(u"!w Brasil", ""));
-+}
-+
-+TEST(SoraBangsTest, BangAloneOpensTheSite) {
-+  EXPECT_EQ("https://www.youtube.com/", Resolve(u"!yt"));
-+  EXPECT_EQ("https://pt.wikipedia.org/", Resolve(u"!w"));
-+}
-+
-+TEST(SoraBangsTest, NoBang) {
-+  EXPECT_EQ("none", Resolve(u"gato preto"));
-+  EXPECT_EQ("none", Resolve(u"!nope gato"));
-+  EXPECT_EQ("none", Resolve(u"!"));
-+  EXPECT_EQ("none", Resolve(u"gato!yt"));
-+  EXPECT_EQ("none", Resolve(u""));
-+}
-+
-+TEST(SoraBangsTest, FirstKnownBangWins) {
-+  EXPECT_EQ("https://www.google.com/search?q=!nope%20!yt%20a",
-+            Resolve(u"!nope !g !yt a"));
-+}
-+
-+}  // namespace
-+}  // namespace sora

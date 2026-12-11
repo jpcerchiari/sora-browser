@@ -1,12 +1,13 @@
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -11055,4 +11055,5 @@
+@@ -9748,4 +9748,5 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="4820820517230383374">CSS próprio</translation>
  <translation id="5129657386196913603">Elementos apagados</translation>
  <translation id="533263726386489310">Desfazer tudo</translation>
 +<translation id="2922560965807694149">esconder</translation>
  </translationbundle>
+\ No newline at end of file
 diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 --- a/chrome/app/sora_strings.grdp
 +++ b/chrome/app/sora_strings.grdp
@@ -21,7 +22,7 @@ diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resources/sora_kairi/app.ts
 --- a/chrome/browser/resources/sora_kairi/app.ts
 +++ b/chrome/browser/resources/sora_kairi/app.ts
-@@ -642,8 +642,14 @@
+@@ -642,8 +642,14 @@ export class KairiAppElement extends KairiAppElementBase {
  
  
    protected approvalAction_(): string {
@@ -41,7 +42,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
 diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/browser/resources/sora_kairi/browser_proxy.ts
 --- a/chrome/browser/resources/sora_kairi/browser_proxy.ts
 +++ b/chrome/browser/resources/sora_kairi/browser_proxy.ts
-@@ -70,7 +70,7 @@
+@@ -70,7 +70,7 @@ export interface Attachments {
  
  export interface Approval {
    id: number;
@@ -53,10 +54,12 @@ diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/brows
 diff --git a/chrome/browser/sora/kairi/kairi_mcp.cc b/chrome/browser/sora/kairi/kairi_mcp.cc
 --- a/chrome/browser/sora/kairi/kairi_mcp.cc
 +++ b/chrome/browser/sora/kairi/kairi_mcp.cc
-@@ -311,6 +311,30 @@
+@@ -309,6 +309,30 @@ base::ListValue GetMcpTools() {
+         "you. Never store passwords or card numbers.",
+         std::move(properties), base::ListValue()));
    }
-   {
-     base::DictValue properties;
++  {
++    base::DictValue properties;
 +    properties.Set("tab", TabProperty());
 +    base::DictValue selectors = Property(
 +        "array",
@@ -79,15 +82,13 @@ diff --git a/chrome/browser/sora/kairi/kairi_mcp.cc b/chrome/browser/sora/kairi/
 +        "address bar.",
 +        std::move(properties), base::ListValue()));
 +  }
-+  {
-+    base::DictValue properties;
+   {
+     base::DictValue properties;
      properties.Set("seconds",
-                    Property("number", "How long to wait, up to 10."));
-     tools.Append(Tool("wait", "Waits for the page to settle.",
 diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/kairi/kairi_service.cc
 --- a/chrome/browser/sora/kairi/kairi_service.cc
 +++ b/chrome/browser/sora/kairi/kairi_service.cc
-@@ -509,6 +509,7 @@
+@@ -509,6 +509,7 @@ void KairiService::OnToolCall(const std::string& token,
        }
        if (conversation->read_only &&
            (tool == "click" || tool == "type" || tool == "select" ||
@@ -110,7 +111,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
  #include "components/tabs/public/tab_interface.h"
  #include "components/viz/common/frame_sinks/copy_output_result.h"
  #include "content/public/browser/navigation_controller.h"
-@@ -244,6 +246,105 @@
+@@ -244,6 +246,105 @@ constexpr char kScrollScript[] = R"JS(((up) => {
        'px.';
  })($1))JS";
  
@@ -216,7 +217,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
  constexpr int kScreenshotMaxWidth = 1280;
  constexpr base::TimeDelta kScreenshotTimeout = base::Seconds(5);
  constexpr base::TimeDelta kMaxWait = base::Seconds(10);
-@@ -425,14 +526,19 @@
+@@ -425,14 +526,19 @@ void TabTools::Call(const std::string& tool,
      Screenshot(std::move(context));
    } else if (tool == "scroll") {
      Scroll(std::move(context));
@@ -238,7 +239,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
    } else {
      std::move(context.done).Run(Failure("Unknown tool: " + tool));
    }
-@@ -709,4 +815,103 @@
+@@ -709,4 +815,103 @@ void TabTools::Perform(Context context, base::DictValue element) {
            context.tab, submit, std::move(context.done)));
  }
  
@@ -345,7 +346,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
 diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.h b/chrome/browser/sora/kairi/kairi_tab_tools.h
 --- a/chrome/browser/sora/kairi/kairi_tab_tools.h
 +++ b/chrome/browser/sora/kairi/kairi_tab_tools.h
-@@ -62,6 +62,10 @@
+@@ -62,6 +62,10 @@ class TabTools {
    void Act(Context context);
    void OnElement(Context context, base::Value result);
    void Perform(Context context, base::DictValue element);
@@ -359,7 +360,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.h b/chrome/browser/sora/k
 diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
 --- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
 +++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
-@@ -70,6 +70,7 @@
+@@ -70,6 +70,7 @@ SoraKairiUI::SoraKairiUI(content::WebUI* web_ui)
        {"approvalTitle", IDS_SORA_KAIRI_APPROVAL_TITLE},
        {"approvalClick", IDS_SORA_KAIRI_APPROVAL_CLICK},
        {"approvalSubmit", IDS_SORA_KAIRI_APPROVAL_SUBMIT},

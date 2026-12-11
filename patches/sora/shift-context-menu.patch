@@ -1,7 +1,7 @@
 diff --git a/third_party/blink/renderer/core/input/mouse_event_manager.cc b/third_party/blink/renderer/core/input/mouse_event_manager.cc
 --- a/third_party/blink/renderer/core/input/mouse_event_manager.cc
 +++ b/third_party/blink/renderer/core/input/mouse_event_manager.cc
-@@ -87,7 +87,11 @@
+@@ -90,7 +90,11 @@ void SetMouseEventAttributes(MouseEventInit* initializer,
        mouse_event_type == event_type_names::kMouseleave;
  
    initializer->setBubbles(!is_mouse_enter_or_leave);

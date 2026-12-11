@@ -1,7 +1,7 @@
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -10970,4 +10970,11 @@
+@@ -9663,4 +9663,11 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="6563782719181757479">Bloquear anúncios e rastreadores</translation>
  <translation id="8339935242443990190">Com o uBlock Origin embutido</translation>
  <translation id="6236408631118340886">um jeito mais calmo de navegar.</translation>
@@ -13,6 +13,7 @@ diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/res
 +<translation id="708878808154461855">Começa do zero, como outro perfil: sem contas conectadas, cookies nem histórico.</translation>
 +<translation id="3010447890360379463">Criar espaço</translation>
  </translationbundle>
+\ No newline at end of file
 diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 --- a/chrome/app/sora_strings.grdp
 +++ b/chrome/app/sora_strings.grdp
@@ -64,7 +65,7 @@ diff --git a/chrome/browser/history/history_tab_helper.cc b/chrome/browser/histo
  #include "chrome/browser/history/history_tab_helper.h"
  
  #include <optional>
-@@ -653,6 +654,9 @@
+@@ -653,6 +654,9 @@ history::HistoryService* HistoryTabHelper::GetHistoryService() {
    if (profile->IsOffTheRecord()) {
      return nullptr;
    }
@@ -85,7 +86,7 @@ diff --git a/chrome/browser/sessions/session_service_base.cc b/chrome/browser/se
  
  #include <stddef.h>
  
-@@ -288,6 +289,12 @@
+@@ -288,6 +289,12 @@ void SessionServiceBase::TabInserted(WebContents* contents) {
      SetTabExtensionAppID(session_tab_helper->window_id(),
                           session_tab_helper->session_id(), app_id);
    }
@@ -98,20 +99,95 @@ diff --git a/chrome/browser/sessions/session_service_base.cc b/chrome/browser/se
  
    // Record the association between the SessionStorageNamespaceHandle and the
    // tab.
-@@ -681,6 +688,13 @@
-           sessions::CreateAddTabExtraDataCommand(
-               session_id, sora::kPinnedUrlKey, pinned_url.spec()));
+@@ -684,6 +691,13 @@ void SessionServiceBase::BuildCommandsForTab(
      }
-+  }
-+
+   }
+ 
 +  if (const std::string isolation = sora::GetSpaceIsolation(tab);
 +      !isolation.empty()) {
 +    command_storage_manager()->AppendRebuildCommand(
 +        sessions::CreateAddTabExtraDataCommand(
 +            session_id, sora::kSpaceIsolationKey, isolation));
-   }
- 
++  }
++
    // Record the association between the sessionStorage namespace and the tab.
+   content::SessionStorageNamespaceHandle* session_storage_namespace =
+       tab->GetController().GetDefaultSessionStorageNamespace();
+diff --git a/chrome/browser/sessions/sora_space_isolation.h b/chrome/browser/sessions/sora_space_isolation.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sessions/sora_space_isolation.h
+@@ -0,0 +1,70 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_SESSIONS_SORA_SPACE_ISOLATION_H_
++#define CHROME_BROWSER_SESSIONS_SORA_SPACE_ISOLATION_H_
++
++#include <optional>
++#include <string>
++#include <utility>
++
++#include "base/memory/scoped_refptr.h"
++#include "base/no_destructor.h"
++#include "base/uuid.h"
++#include "content/public/browser/render_frame_host.h"
++#include "content/public/browser/site_instance.h"
++#include "content/public/browser/storage_partition.h"
++#include "content/public/browser/storage_partition_config.h"
++#include "content/public/browser/web_contents.h"
++#include "url/gurl.h"
++
++namespace sora {
++
++inline constexpr char kSpaceIsolationKey[] = "sora_space_isolation";
++inline constexpr char kSpacePartitionDomain[] = "soraspace";
++
++inline std::string GetSpaceIsolation(content::WebContents* contents) {
++  if (!contents) {
++    return std::string();
++  }
++  const content::StoragePartitionConfig& config =
++      contents->GetPrimaryMainFrame()->GetStoragePartition()->GetConfig();
++  return config.partition_domain() == kSpacePartitionDomain
++             ? config.partition_name()
++             : std::string();
++}
++
++inline std::string NewSpaceIsolation() {
++  return base::Uuid::GenerateRandomV4().AsLowercaseString();
++}
++
++inline scoped_refptr<content::SiteInstance> CreateSpaceSiteInstance(
++    content::BrowserContext* context,
++    const std::string& isolation,
++    const GURL& url) {
++  return content::SiteInstance::CreateForFixedStoragePartition(
++      context, url,
++      content::StoragePartitionConfig::Create(context, kSpacePartitionDomain,
++                                              isolation, /*in_memory=*/false));
++}
++
++inline std::optional<std::string>& PendingSpaceIsolation() {
++  static base::NoDestructor<std::optional<std::string>> isolation;
++  return *isolation;
++}
++
++class ScopedPendingSpaceIsolation {
++ public:
++  explicit ScopedPendingSpaceIsolation(std::string isolation) {
++    PendingSpaceIsolation() = std::move(isolation);
++  }
++  ScopedPendingSpaceIsolation(const ScopedPendingSpaceIsolation&) = delete;
++  ScopedPendingSpaceIsolation& operator=(const ScopedPendingSpaceIsolation&) =
++      delete;
++  ~ScopedPendingSpaceIsolation() { PendingSpaceIsolation().reset(); }
++};
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_SESSIONS_SORA_SPACE_ISOLATION_H_
 diff --git a/chrome/browser/ui/browser_live_tab_context.cc b/chrome/browser/ui/browser_live_tab_context.cc
 --- a/chrome/browser/ui/browser_live_tab_context.cc
 +++ b/chrome/browser/ui/browser_live_tab_context.cc
@@ -123,12 +199,12 @@ diff --git a/chrome/browser/ui/browser_live_tab_context.cc b/chrome/browser/ui/b
  #include "chrome/browser/ui/browser_live_tab_context.h"
  
  #include <algorithm>
-@@ -200,6 +201,11 @@
- 
-   glic::PopulateGlicExtraData(tab_strip_model_->GetTabAtIndex(index),
-                               &extra_data);
-+  if (const std::string isolation = sora::GetSpaceIsolation(
-+          tab_strip_model_->GetWebContentsAt(index));
+@@ -206,6 +207,11 @@ std::map<std::string, std::string> BrowserLiveTabContext::GetExtraDataForTab(
+               &browser_.get())) {
+     extra_data.merge(contextual_tasks_controller->GetTabRestoreData(tab));
+   }
++  if (const std::string isolation =
++          sora::GetSpaceIsolation(tab->GetContents());
 +      !isolation.empty()) {
 +    extra_data[sora::kSpaceIsolationKey] = isolation;
 +  }
@@ -138,7 +214,7 @@ diff --git a/chrome/browser/ui/browser_live_tab_context.cc b/chrome/browser/ui/b
 diff --git a/chrome/browser/ui/browser_tabrestore.cc b/chrome/browser/ui/browser_tabrestore.cc
 --- a/chrome/browser/ui/browser_tabrestore.cc
 +++ b/chrome/browser/ui/browser_tabrestore.cc
-@@ -17,6 +17,7 @@
+@@ -18,6 +18,7 @@
  #include "chrome/browser/sessions/session_service_base.h"
  #include "chrome/browser/sessions/session_service_lookup.h"
  #include "chrome/browser/sessions/sora_pinned_url.h"
@@ -146,7 +222,7 @@ diff --git a/chrome/browser/ui/browser_tabrestore.cc b/chrome/browser/ui/browser
  #include "chrome/browser/ui/browser_window.h"
  #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
  #include "chrome/browser/ui/send_tab_to_self/send_tab_to_self_activation_tracker.h"
-@@ -72,14 +73,23 @@
+@@ -73,14 +74,23 @@ std::unique_ptr<WebContents> CreateRestoredTab(
        content::CreateMapWithDefaultSessionStorageNamespace(
            browser->GetProfile(), session_storage_namespace);
    WebContents::CreateParams create_params(browser->GetProfile());
@@ -175,10 +251,10 @@ diff --git a/chrome/browser/ui/browser_tabrestore.cc b/chrome/browser/ui/browser
 diff --git a/chrome/browser/ui/navigator/browser_navigator.cc b/chrome/browser/ui/navigator/browser_navigator.cc
 --- a/chrome/browser/ui/navigator/browser_navigator.cc
 +++ b/chrome/browser/ui/navigator/browser_navigator.cc
-@@ -41,7 +41,10 @@
+@@ -42,7 +42,10 @@
+ #include "chrome/browser/ui/navigator/browser_navigator_params_utils.h"
  #include "chrome/browser/ui/singleton_tabs.h"
  #include "chrome/browser/ui/status_bubble.h"
- #include "chrome/browser/ui/tab_helpers.h"
 +#include "chrome/browser/sessions/sora_space_isolation.h"
  #include "chrome/browser/ui/tabs/split_tab_metrics.h"
 +#include "chrome/browser/ui/tabs/tab_group_model.h"
@@ -186,7 +262,7 @@ diff --git a/chrome/browser/ui/navigator/browser_navigator.cc b/chrome/browser/u
  #include "chrome/browser/ui/tabs/tab_enums.h"
  #include "chrome/browser/ui/tabs/tab_strip_model.h"
  #include "chrome/browser/ui/tabs/tab_strip_user_gesture_details.h"
-@@ -490,6 +493,27 @@
+@@ -567,6 +570,27 @@ Profile* GetSourceProfile(NavigateParams* params) {
    return params->initiating_profile;
  }
  
@@ -214,7 +290,7 @@ diff --git a/chrome/browser/ui/navigator/browser_navigator.cc b/chrome/browser/u
  std::unique_ptr<content::WebContents> CreateTargetContents(
      const NavigateParams& params,
      const GURL& url) {
-@@ -507,6 +531,13 @@
+@@ -584,6 +608,13 @@ std::unique_ptr<content::WebContents> CreateTargetContents(
        params.opener ? params.opener->GetSiteInstance()
                      : tab_util::GetSiteInstanceForNewTab(
                            params.browser->GetProfile(), url);
@@ -231,7 +307,7 @@ diff --git a/chrome/browser/ui/navigator/browser_navigator.cc b/chrome/browser/u
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-@@ -407,7 +407,6 @@
+@@ -408,7 +408,6 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
        std::make_unique<SoraWorkspaceIndicator>(sora_workspaces_->GetWeakPtr()));
    sora_workspace_indicator_->SetProperty(
        views::kMarginsKey, gfx::Insets::VH(0, region_horizontal_padding));
@@ -239,7 +315,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  
    auto sora_new_tab_row =
        std::make_unique<SoraNewTabRow>(browser_view->browser());
-@@ -455,6 +454,23 @@
+@@ -456,6 +455,23 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
                LayoutConstant::kVerticalTabStripCollapsedVerticalPadding),
            region_horizontal_padding, 0, region_horizontal_padding));
  
@@ -263,7 +339,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
    gemini_button_ =
        content_area_view_->AddChildView(std::make_unique<views::View>());
  
-@@ -467,6 +483,10 @@
+@@ -468,6 +484,10 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
        sora_workspaces_->RegisterOnSwitched(base::BindRepeating(
            &VerticalTabStripRegionView::AnimateSoraWorkspaceSwitch,
            base::Unretained(this)));
@@ -274,7 +350,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  
    // Views that go into the content area above
    // --------------
-@@ -1231,9 +1251,10 @@
+@@ -1240,9 +1260,10 @@ void VerticalTabStripRegionView::OnCollapseStateChanged(
      tab_strip_view()->SetCollapsedState(collapsed);
    }
  
@@ -288,7 +364,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
    InvalidateLayout();
  
    if ((state == tabs::VerticalTabStripCollapseState::kCollapsing) ||
-@@ -1262,11 +1283,31 @@
+@@ -1268,11 +1289,31 @@ void VerticalTabStripRegionView::OnCollapseStateChanged(
    }
  }
  
@@ -334,8 +410,8 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/ch
  class SoraWorkspaceIndicator;
  class SoraWorkspacesController;
  class VerticalTabStripTopContainer;
-@@ -220,6 +221,8 @@
-   void OnExpandOnHoverEnabledChanged(bool enabled);
+@@ -223,6 +224,8 @@ class VerticalTabStripRegionView final
+   void HandlePaintAsActiveChanged();
  
    void OnSoraWorkspacesChanged();
 +  void SetSoraWorkspaceCreatorOpen(bool open);
@@ -343,7 +419,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/ch
    void SyncSoraWorkspaceTheme();
    void AnimateSoraWorkspaceSwitch(bool forward);
    void UpdateSoraWorkspaceSlide();
-@@ -266,6 +269,8 @@
+@@ -269,6 +272,8 @@ class VerticalTabStripRegionView final
    base::CallbackListSubscription sora_workspaces_subscription_;
    base::CallbackListSubscription sora_workspace_switch_subscription_;
    raw_ptr<SoraWorkspaceIndicator> sora_workspace_indicator_ = nullptr;
@@ -387,7 +463,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
  #include "ui/views/controls/textfield/textfield.h"
  #include "ui/views/layout/box_layout.h"
  #include "ui/views/view_utils.h"
-@@ -50,6 +59,8 @@
+@@ -50,6 +59,8 @@ constexpr int kSoraIndicatorLeadingPadding = 16;
  constexpr int kSoraIndicatorTrailingPadding = 12;
  constexpr int kSoraIndicatorIconSize = 16;
  constexpr int kSoraIndicatorIconGap = 7;
@@ -396,21 +472,21 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
  constexpr int kSoraIndicatorNameSizeDelta = 1;
  constexpr int kSoraIndicatorBackplateVerticalInset = 4;
  constexpr float kSoraIndicatorBackplateRadius = 6.0f;
-@@ -81,6 +92,13 @@
-   flags.setStyle(cc::PaintFlags::kFill_Style);
-   flags.setColor(color);
+@@ -83,6 +94,13 @@ void PaintDot(gfx::Canvas* canvas, const gfx::PointF& center, SkColor color) {
    canvas->DrawCircle(center, kSoraWorkspaceDotDiameter / 2, flags);
-+}
-+
+ }
+ 
 +std::u16string GetWorkspaceTooltip(const std::u16string& name, bool isolated) {
 +  return isolated
 +             ? name + u" \u00b7 " +
 +                   l10n_util::GetStringUTF16(IDS_SORA_WORKSPACE_CREATE_ISOLATED)
 +             : name;
- }
- 
++}
++
  gfx::FontList GetEmojiFontList() {
-@@ -161,11 +179,13 @@
+   const gfx::FontList base;
+   return base.DeriveWithSizeDelta(kSoraWorkspaceEmojiFontSize -
+@@ -161,11 +179,13 @@ class SoraWorkspaceButton : public views::Button {
    void SetData(const std::u16string& name,
                 const std::u16string& icon,
                 tab_groups::TabGroupColorId color,
@@ -429,7 +505,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
      }
      icon_ = icon;
      color_ = color;
-@@ -290,10 +310,13 @@
+@@ -290,10 +310,13 @@ void SoraWorkspaceIndicator::Update() {
    const std::u16string name = controller_->GetDisplayName(*workspace_);
    icon_ = controller_->GetIcon(*workspace_);
    color_ = visual_data->color();
@@ -446,7 +522,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
    }
    SchedulePaint();
  }
-@@ -311,7 +334,8 @@
+@@ -311,7 +334,8 @@ void SoraWorkspaceIndicator::Layout(PassKey) {
        std::max(0, kSoraIndicatorLeadingPadding - strip_padding) +
        kSoraIndicatorIconSize + kSoraIndicatorIconGap;
    const int trailing =
@@ -456,11 +532,10 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
    gfx::Rect label_bounds = GetLocalBounds();
    label_bounds.Inset(gfx::Insets::TLBR(0, leading, 0, trailing));
    name_label_->SetBoundsRect(label_bounds);
-@@ -422,6 +446,19 @@
-     backplate.Inset(
+@@ -423,6 +447,19 @@ void SoraWorkspaceIndicator::PaintButtonContents(gfx::Canvas* canvas) {
          gfx::InsetsF::VH(kSoraIndicatorBackplateVerticalInset, 0));
      canvas->DrawRoundRect(backplate, kSoraIndicatorBackplateRadius, flags);
-+  }
+   }
 +  if (isolated_) {
 +    const int strip_padding =
 +        GetLayoutConstant(LayoutConstant::kVerticalTabStripHorizontalPadding);
@@ -473,10 +548,11 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
 +        gfx::CreateVectorIcon(vector_icons::kLockIcon, kSoraIndicatorLockSize,
 +                              name_label_->GetEnabledColor()),
 +        lock_bounds.x(), lock_bounds.y());
-   }
++  }
    const gfx::Rect icon_bounds = GetIconBounds();
    if (!icon_.empty()) {
-@@ -479,7 +516,7 @@
+     PaintEmoji(canvas, icon_, icon_bounds, name_label_->GetEnabledColor(),
+@@ -479,7 +516,7 @@ void SoraWorkspaceSwitcher::Update() {
        }
        entries.push_back({id, controller_->GetDisplayName(id),
                           controller_->GetIcon(id), visual_data->color(),
@@ -485,7 +561,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
      }
    }
    if (entries == entries_) {
-@@ -501,7 +538,7 @@
+@@ -501,7 +538,7 @@ void SoraWorkspaceSwitcher::Update() {
          views::AsViewClass<SoraWorkspaceButton>(children()[i]);
      if (button) {
        button->SetData(entries_[i].name, entries_[i].icon, entries_[i].color,
@@ -494,7 +570,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
      }
    }
  }
-@@ -519,3 +556,401 @@
+@@ -519,3 +556,401 @@ bool SoraWorkspaceSwitcher::IsPointOnButton(const gfx::Point& point) const {
  
  BEGIN_METADATA(SoraWorkspaceSwitcher)
  END_METADATA
@@ -899,7 +975,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chr
 diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h b/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h
 --- a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h
 +++ b/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h
-@@ -24,6 +24,7 @@
+@@ -24,6 +24,7 @@ class SoraWorkspacesController;
  
  namespace views {
  class Label;
@@ -907,7 +983,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h b/chro
  class Textfield;
  }  // namespace views
  
-@@ -67,6 +68,7 @@
+@@ -67,6 +68,7 @@ class SoraWorkspaceIndicator : public views::Button,
    std::optional<tab_groups::TabGroupId> workspace_;
    tab_groups::TabGroupColorId color_ = tab_groups::TabGroupColorId::kGrey;
    std::u16string icon_;
@@ -915,7 +991,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h b/chro
    raw_ptr<views::Label> name_label_ = nullptr;
    raw_ptr<views::Textfield> rename_field_ = nullptr;
    bool renaming_ = false;
-@@ -93,6 +95,7 @@
+@@ -93,6 +95,7 @@ class SoraWorkspaceSwitcher : public views::View {
      std::u16string name;
      std::u16string icon;
      tab_groups::TabGroupColorId color;
@@ -923,7 +999,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h b/chro
      bool active;
      bool operator==(const Entry&) const = default;
    };
-@@ -101,4 +104,43 @@
+@@ -101,4 +104,43 @@ class SoraWorkspaceSwitcher : public views::View {
    std::vector<Entry> entries_;
  };
  
@@ -978,7 +1054,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
  #include "chrome/browser/ui/browser_tabstrip.h"
  #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
  #include "chrome/browser/ui/tabs/sora_workspace_routes.h"
-@@ -185,30 +186,66 @@
+@@ -185,30 +186,66 @@ void SoraWorkspacesController::SwitchTo(
    }
  }
  
@@ -991,17 +1067,15 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
 -  const std::optional<tab_groups::TabGroupId> workspace = AddWorkspace(
 -      /*index=*/-1, DefaultWorkspaceName(), /*color=*/std::nullopt);
 -  if (!workspace) {
--    return;
--  }
++  if (on_create_requested_callbacks_.empty()) {
++    CreateWorkspace(std::u16string(), std::u16string(), /*isolated=*/false);
+     return;
+   }
 -  views::View* const anchor_view =
 -      editor_anchor_.view() && editor_anchor_.view()->IsDrawn()
 -          ? editor_anchor_.view()
 -          : fallback_anchor_view;
 -  ShowEditor(*workspace, anchor_view);
-+  if (on_create_requested_callbacks_.empty()) {
-+    CreateWorkspace(std::u16string(), std::u16string(), /*isolated=*/false);
-+    return;
-+  }
 +  on_create_requested_callbacks_.Notify();
 +}
 +
@@ -1060,18 +1134,18 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
    index = contents ? model_->GetIndexOfWebContents(contents)
                     : TabStripModel::kNoTab;
    if (index == TabStripModel::kNoTab || model_->IsTabPinned(index)) {
-@@ -224,10 +261,6 @@
-   last_workspace_ = workspace;
-   model_->EnterFocusMode(workspace);
+@@ -226,10 +263,6 @@ std::optional<tab_groups::TabGroupId> SoraWorkspacesController::AddWorkspace(
    return workspace;
--}
--
--void SoraWorkspacesController::SetEditorAnchor(views::View* anchor_view) {
--  editor_anchor_.SetView(anchor_view);
  }
  
+-void SoraWorkspacesController::SetEditorAnchor(views::View* anchor_view) {
+-  editor_anchor_.SetView(anchor_view);
+-}
+-
  void SoraWorkspacesController::ShowEditor(
-@@ -306,6 +339,7 @@
+     const tab_groups::TabGroupId& workspace,
+     views::View* anchor_view) {
+@@ -306,6 +339,7 @@ void SoraWorkspacesController::OnTabWillBeRemoved(tabs::TabInterface* tab,
    closing_workspace_ =
        ClosingWorkspace{.tab = tab->GetHandle(),
                         .visual_data = *tab_group->visual_data(),
@@ -1079,7 +1153,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
                         .index = index};
  }
  
-@@ -414,6 +448,10 @@
+@@ -414,6 +448,10 @@ void SoraWorkspacesController::RouteNewTabs() {
                ->title() != *title) {
          continue;
        }
@@ -1090,7 +1164,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
        if (tab->GetGroup() != workspace) {
          const int index = model_->GetIndexOfTab(tab);
          if (index != TabStripModel::kNoTab) {
-@@ -505,7 +543,8 @@
+@@ -505,7 +543,8 @@ bool SoraWorkspacesController::ReopenClosedWorkspace() {
    closing_workspace_.reset();
    const int index = std::clamp(closed.index, model_->IndexOfFirstNonPinnedTab(),
                                 model_->count());
@@ -1111,7 +1185,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h 
  
  class BrowserWindowInterface;
  class TabStripModel;
-@@ -64,8 +63,13 @@
+@@ -64,8 +63,13 @@ class SoraWorkspacesController : public TabStripModelObserver {
    std::u16string GetIcon(const tab_groups::TabGroupId& workspace) const;
  
    void SwitchTo(const tab_groups::TabGroupId& workspace);
@@ -1127,7 +1201,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h 
    void ShowEditor(const tab_groups::TabGroupId& workspace,
                    views::View* anchor_view);
    void Rename(const tab_groups::TabGroupId& workspace,
-@@ -106,7 +110,9 @@
+@@ -106,7 +110,9 @@ class SoraWorkspacesController : public TabStripModelObserver {
    std::optional<tab_groups::TabGroupId> AddWorkspace(
        int index,
        const std::u16string& title,
@@ -1138,7 +1212,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h 
    void ExpandIfCollapsed(const tab_groups::TabGroupId& workspace);
    void SetTitle(const tab_groups::TabGroupId& workspace,
                  const std::u16string& title);
-@@ -127,6 +133,7 @@
+@@ -127,6 +133,7 @@ class SoraWorkspacesController : public TabStripModelObserver {
    struct ClosingWorkspace {
      tabs::TabHandle tab;
      tab_groups::TabGroupVisualData visual_data;
@@ -1146,7 +1220,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h 
      int index = 0;
      bool closed = false;
    };
-@@ -136,8 +143,8 @@
+@@ -136,8 +143,8 @@ class SoraWorkspacesController : public TabStripModelObserver {
    std::vector<tabs::TabHandle> tabs_to_route_;
    base::RepeatingClosureList on_changed_callbacks_;
    base::RepeatingCallbackList<void(bool)> on_switched_callbacks_;
@@ -1159,7 +1233,7 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h 
 diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
 --- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
 +++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
-@@ -244,16 +244,13 @@
+@@ -244,16 +244,13 @@ void VerticalTabStripBottomContainer::SetSoraWorkspaces(
        l10n_util::GetStringUTF16(IDS_SORA_WORKSPACE_NEW));
    new_workspace_button->GetViewAccessibility().SetName(
        l10n_util::GetStringUTF16(IDS_SORA_WORKSPACE_NEW));
@@ -1179,78 +1253,3 @@ diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_con
    sora_new_workspace_button_ =
        sora_footer_->AddChildViewAt(std::move(new_workspace_button), index);
  }
-diff --git a/chrome/browser/sessions/sora_space_isolation.h b/chrome/browser/sessions/sora_space_isolation.h
-new file mode 100644
---- /dev/null
-+++ b/chrome/browser/sessions/sora_space_isolation.h
-@@ -0,0 +1,70 @@
-+// Copyright 2026 The Sora Authors
-+// Use of this source code is governed by a BSD-style license that can be
-+// found in the LICENSE file.
-+
-+#ifndef CHROME_BROWSER_SESSIONS_SORA_SPACE_ISOLATION_H_
-+#define CHROME_BROWSER_SESSIONS_SORA_SPACE_ISOLATION_H_
-+
-+#include <optional>
-+#include <string>
-+#include <utility>
-+
-+#include "base/memory/scoped_refptr.h"
-+#include "base/no_destructor.h"
-+#include "base/uuid.h"
-+#include "content/public/browser/render_frame_host.h"
-+#include "content/public/browser/site_instance.h"
-+#include "content/public/browser/storage_partition.h"
-+#include "content/public/browser/storage_partition_config.h"
-+#include "content/public/browser/web_contents.h"
-+#include "url/gurl.h"
-+
-+namespace sora {
-+
-+inline constexpr char kSpaceIsolationKey[] = "sora_space_isolation";
-+inline constexpr char kSpacePartitionDomain[] = "soraspace";
-+
-+inline std::string GetSpaceIsolation(content::WebContents* contents) {
-+  if (!contents) {
-+    return std::string();
-+  }
-+  const content::StoragePartitionConfig& config =
-+      contents->GetPrimaryMainFrame()->GetStoragePartition()->GetConfig();
-+  return config.partition_domain() == kSpacePartitionDomain
-+             ? config.partition_name()
-+             : std::string();
-+}
-+
-+inline std::string NewSpaceIsolation() {
-+  return base::Uuid::GenerateRandomV4().AsLowercaseString();
-+}
-+
-+inline scoped_refptr<content::SiteInstance> CreateSpaceSiteInstance(
-+    content::BrowserContext* context,
-+    const std::string& isolation,
-+    const GURL& url) {
-+  return content::SiteInstance::CreateForFixedStoragePartition(
-+      context, url,
-+      content::StoragePartitionConfig::Create(context, kSpacePartitionDomain,
-+                                              isolation, /*in_memory=*/false));
-+}
-+
-+inline std::optional<std::string>& PendingSpaceIsolation() {
-+  static base::NoDestructor<std::optional<std::string>> isolation;
-+  return *isolation;
-+}
-+
-+class ScopedPendingSpaceIsolation {
-+ public:
-+  explicit ScopedPendingSpaceIsolation(std::string isolation) {
-+    PendingSpaceIsolation() = std::move(isolation);
-+  }
-+  ScopedPendingSpaceIsolation(const ScopedPendingSpaceIsolation&) = delete;
-+  ScopedPendingSpaceIsolation& operator=(const ScopedPendingSpaceIsolation&) =
-+      delete;
-+  ~ScopedPendingSpaceIsolation() { PendingSpaceIsolation().reset(); }
-+};
-+
-+}  // namespace sora
-+
-+#endif  // CHROME_BROWSER_SESSIONS_SORA_SPACE_ISOLATION_H_

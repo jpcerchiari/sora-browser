@@ -1,3 +1,31 @@
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+@@ -445,8 +445,10 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+               base::Unretained(this))));
+   bottom_button_container_->SetProperty(
+       views::kFlexBehaviorKey,
+-      views::FlexSpecification(views::MinimumFlexSizeRule::kPreferred,
+-                               views::MaximumFlexSizeRule::kUnbounded));
++      views::FlexSpecification(base::BindRepeating(
++          [](const views::View* view, const views::SizeBounds& bounds) {
++            return view->GetPreferredSize(views::SizeBounds(bounds.width(), {}));
++          })).WithWeight(0));
+   bottom_button_container_->SetProperty(
+       views::kMarginsKey,
+       gfx::Insets::TLBR(
+@@ -1173,8 +1175,9 @@ void VerticalTabStripRegionView::AddTabStripView(
+     std::unique_ptr<views::View> view) {
+   view->SetProperty(
+       views::kFlexBehaviorKey,
+-      views::FlexSpecification(views::MinimumFlexSizeRule::kScaleToMinimum,
+-                               views::MaximumFlexSizeRule::kPreferred));
++      views::FlexSpecification(views::LayoutOrientation::kVertical,
++                               views::MinimumFlexSizeRule::kScaleToMinimum,
++                               views::MaximumFlexSizeRule::kUnbounded));
+   view->SetProperty(
+       views::kMarginsKey,
+       gfx::Insets::VH(
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
@@ -9,7 +37,7 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui
  #include <memory>
  #include <utility>
  #include <vector>
-@@ -1578,22 +1577,7 @@
+@@ -1595,22 +1594,7 @@ void ToolbarView::UpdateSoraSidebarMode() {
    }
    sora_sidebar_mode_ = sidebar_mode;
  
@@ -33,7 +61,7 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui
    InvalidateLayout();
    PreferredSizeChanged();
  }
-@@ -1615,13 +1599,15 @@
+@@ -1632,13 +1616,15 @@ void ToolbarView::LayoutSoraSidebarRows() {
    gfx::Rect area = GetContentsBounds();
    area.Inset(gfx::Insets::VH(0, kSoraSidebarPadding));
  
@@ -53,7 +81,7 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/views/toolbar/toolbar_view.h
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.h
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.h
-@@ -506,7 +506,6 @@
+@@ -488,7 +488,6 @@ class ToolbarView : public views::AccessiblePaneView,
  
    base::CallbackListSubscription sora_collapse_subscription_;
    bool sora_sidebar_mode_ = false;
@@ -61,31 +89,3 @@ diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/
  
    raw_ptr<ToolbarButton> sora_compact_mode_button_ = nullptr;
    BooleanPrefMember sora_compact_mode_;
-diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
---- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-+++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-@@ -444,8 +444,10 @@
-               base::Unretained(this))));
-   bottom_button_container_->SetProperty(
-       views::kFlexBehaviorKey,
--      views::FlexSpecification(views::MinimumFlexSizeRule::kPreferred,
--                               views::MaximumFlexSizeRule::kUnbounded));
-+      views::FlexSpecification(base::BindRepeating(
-+          [](const views::View* view, const views::SizeBounds& bounds) {
-+            return view->GetPreferredSize(views::SizeBounds(bounds.width(), {}));
-+          })).WithWeight(0));
-   bottom_button_container_->SetProperty(
-       views::kMarginsKey,
-       gfx::Insets::TLBR(
-@@ -1162,8 +1164,9 @@
-     std::unique_ptr<views::View> view) {
-   view->SetProperty(
-       views::kFlexBehaviorKey,
--      views::FlexSpecification(views::MinimumFlexSizeRule::kScaleToMinimum,
--                               views::MaximumFlexSizeRule::kPreferred));
-+      views::FlexSpecification(views::LayoutOrientation::kVertical,
-+                               views::MinimumFlexSizeRule::kScaleToMinimum,
-+                               views::MaximumFlexSizeRule::kUnbounded));
-   view->SetProperty(
-       views::kMarginsKey,
-       gfx::Insets::VH(

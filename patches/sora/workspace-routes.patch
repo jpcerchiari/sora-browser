@@ -1,13 +1,14 @@
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -10928,4 +10928,6 @@
+@@ -9621,4 +9621,6 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="5367160832250654235">Substituir URL fixada pela atual</translation>
  <translation id="4921925357620545256">Colar à força</translation>
  <translation id="7569086281598831900">Abrir novas guias ao lado da guia atual</translation>
 +<translation id="1011077088225102127">Sempre abrir <ph name="SITE"/> neste espaço</translation>
 +<translation id="4906716008163797761">Parar de abrir <ph name="SITE"/> sempre neste espaço</translation>
  </translationbundle>
+\ No newline at end of file
 diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 --- a/chrome/app/sora_strings.grdp
 +++ b/chrome/app/sora_strings.grdp
@@ -25,7 +26,7 @@ diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 diff --git a/chrome/browser/ui/tabs/BUILD.gn b/chrome/browser/ui/tabs/BUILD.gn
 --- a/chrome/browser/ui/tabs/BUILD.gn
 +++ b/chrome/browser/ui/tabs/BUILD.gn
-@@ -352,6 +352,7 @@
+@@ -354,6 +354,7 @@ if (!is_android) {
        "tab_strip_model_delegate.h",
        "tab_strip_model_selection_state.h",
        "tab_strip_model_stats_recorder.h",
@@ -33,7 +34,7 @@ diff --git a/chrome/browser/ui/tabs/BUILD.gn b/chrome/browser/ui/tabs/BUILD.gn
        "tab_strip_prefs.h",
        "tab_strip_scrubbing_metrics.h",
        "tab_strip_user_gesture_details.h",
-@@ -379,6 +380,7 @@
+@@ -379,6 +380,7 @@ if (!is_android) {
        "tab_strip_model_delegate.cc",
        "tab_strip_model_selection_state.cc",
        "tab_strip_model_stats_recorder.cc",
@@ -41,272 +42,6 @@ diff --git a/chrome/browser/ui/tabs/BUILD.gn b/chrome/browser/ui/tabs/BUILD.gn
        "tab_strip_prefs.cc",
        "tab_strip_scrubbing_metrics.cc",
      ]
-diff --git a/chrome/browser/ui/tabs/tab_menu_model.cc b/chrome/browser/ui/tabs/tab_menu_model.cc
---- a/chrome/browser/ui/tabs/tab_menu_model.cc
-+++ b/chrome/browser/ui/tabs/tab_menu_model.cc
-@@ -13,6 +13,7 @@
- #include "base/functional/bind.h"
- #include "base/i18n/rtl.h"
- #include "base/metrics/user_metrics.h"
-+#include "base/strings/utf_string_conversions.h"
- #include "build/build_config.h"
- #include "chrome/app/chrome_command_ids.h"
- #include "chrome/app/vector_icons/vector_icons.h"
-@@ -34,6 +35,7 @@
- #include "chrome/browser/ui/tabs/existing_window_sub_menu_model.h"
- #include "chrome/browser/ui/tabs/features.h"
- #include "chrome/browser/ui/tabs/glic_tab_sub_menu_model.h"
-+#include "chrome/browser/ui/tabs/sora_workspace_routes.h"
- #include "chrome/browser/ui/tabs/split_tab_menu_model.h"
- #include "chrome/browser/ui/tabs/split_tab_mute_menu_model.h"
- #include "chrome/browser/ui/tabs/split_tab_swap_menu_model.h"
-@@ -53,6 +55,7 @@
- #include "components/commerce/core/commerce_constants.h"
- #include "components/commerce/core/commerce_feature_list.h"
- #include "components/feed/feed_feature_list.h"
-+#include "components/prefs/pref_service.h"
- #include "components/send_tab_to_self/features.h"
- #include "components/split_tabs/split_tab_visual_data.h"
- #include "components/tabs/public/split_tab_data.h"
-@@ -530,6 +533,28 @@
-       TabStripModel::CommandTogglePinned,
-       will_pin ? IDS_TAB_CXMENU_PIN_TAB : IDS_TAB_CXMENU_UNPIN_TAB);
- 
-+  if (num_tabs == 1 &&
-+      tab_strip_->IsContextMenuCommandEnabled(
-+          index, TabStripModel::CommandSoraRouteSiteToWorkspace)) {
-+    tabs::TabInterface* const tab = tab_strip_->GetTabAtIndex(index);
-+    const std::string site =
-+        sora::GetRouteSite(tab->GetContents()->GetLastCommittedURL());
-+    const std::u16string title = tab_strip_->group_model()
-+                                     ->GetTabGroup(*tab->GetGroup())
-+                                     ->visual_data()
-+                                     ->title();
-+    const std::string* const route = tab_strip_->profile()
-+                                         ->GetPrefs()
-+                                         ->GetDict(sora::kWorkspaceRoutes)
-+                                         .FindString(site);
-+    const bool routed_here = route && base::UTF8ToUTF16(*route) == title;
-+    AddItem(TabStripModel::CommandSoraRouteSiteToWorkspace,
-+            l10n_util::GetStringFUTF16(routed_here
-+                                           ? IDS_SORA_TAB_CXMENU_UNROUTE_SITE
-+                                           : IDS_SORA_TAB_CXMENU_ROUTE_SITE,
-+                                       base::UTF8ToUTF16(site)));
-+  }
-+
-   if (num_tabs == 1 && !will_pin) {
-     for (const auto [command, string_id] :
-          {std::pair(TabStripModel::CommandSoraResetPinnedTab,
-diff --git a/chrome/browser/ui/tabs/tab_strip_model.cc b/chrome/browser/ui/tabs/tab_strip_model.cc
---- a/chrome/browser/ui/tabs/tab_strip_model.cc
-+++ b/chrome/browser/ui/tabs/tab_strip_model.cc
-@@ -36,6 +36,7 @@
- #include "base/notimplemented.h"
- #include "base/notreached.h"
- #include "base/observer_list.h"
-+#include "base/strings/utf_string_conversions.h"
- #include "base/trace_event/common/trace_event_common.h"
- #include "base/trace_event/trace_event.h"
- #include "base/types/pass_key.h"
-@@ -49,8 +50,8 @@
- #include "chrome/browser/reading_list/reading_list_model_factory.h"
- #include "chrome/browser/resource_coordinator/tab_helper.h"
- #include "chrome/browser/resource_coordinator/tab_lifecycle_unit_external.h"
-+#include "chrome/browser/send_tab_to_self/send_tab_to_self_util.h"
- #include "chrome/browser/sessions/sora_pinned_url.h"
--#include "chrome/browser/send_tab_to_self/send_tab_to_self_util.h"
- #include "chrome/browser/ui/bookmarks/bookmark_utils.h"
- #include "chrome/browser/ui/browser_command_controller.h"
- #include "chrome/browser/ui/browser_commands.h"
-@@ -60,6 +61,7 @@
- #include "chrome/browser/ui/send_tab_to_self/send_tab_to_self_bubble.h"
- #include "chrome/browser/ui/tab_ui_helper.h"
- #include "chrome/browser/ui/tabs/features.h"
-+#include "chrome/browser/ui/tabs/sora_workspace_routes.h"
- #include "chrome/browser/ui/tabs/split_tab_metrics.h"
- #include "chrome/browser/ui/tabs/tab_change_type.h"
- #include "chrome/browser/ui/tabs/tab_close_types_data.h"
-@@ -92,6 +94,7 @@
- #include "components/content_settings/core/common/content_settings_types.h"
- #include "components/feature_engagement/public/feature_constants.h"
- #include "components/prefs/pref_service.h"
-+#include "components/prefs/scoped_user_pref_update.h"
- #include "components/reading_list/core/reading_list_model.h"
- #include "components/sessions/core/session_id.h"
- #include "components/split_tabs/split_tab_id.h"
-@@ -2705,6 +2708,12 @@
-       return !GetTabsClosedByCommand(context_index, command_id).empty();
-     case CommandSoraUnloadTabs:
-       return !SoraGetTabsToUnload(context_index).empty();
-+    case CommandSoraRouteSiteToWorkspace: {
-+      tabs::TabInterface* const tab = GetTabAtIndex(context_index);
-+      return !tab->IsPinned() && tab->GetGroup() && tab->GetContents() &&
-+             !sora::GetRouteSite(tab->GetContents()->GetLastCommittedURL())
-+                  .empty();
-+    }
-     case CommandSoraResetPinnedTab:
-     case CommandSoraReplacePinnedUrl: {
-       tabs::TabInterface* const tab = GetTabAtIndex(context_index);
-@@ -3263,6 +3272,25 @@
-                               base::Unretained(this), context_index,
-                               command_id),
-           /*delete_groups=*/false);
-+      break;
-+    }
-+    case CommandSoraRouteSiteToWorkspace: {
-+      tabs::TabInterface* const tab = GetTabAtIndex(context_index);
-+      const std::optional<tab_groups::TabGroupId> group = tab->GetGroup();
-+      const std::string site =
-+          sora::GetRouteSite(tab->GetContents()->GetLastCommittedURL());
-+      if (!group || site.empty()) {
-+        break;
-+      }
-+      const std::string title = base::UTF16ToUTF8(
-+          group_model_->GetTabGroup(*group)->visual_data()->title());
-+      ScopedDictPrefUpdate routes(profile_->GetPrefs(), sora::kWorkspaceRoutes);
-+      if (const std::string* const current = routes->FindString(site);
-+          current && *current == title) {
-+        routes->Remove(site);
-+      } else {
-+        routes->Set(site, title);
-+      }
-       break;
-     }
-     case CommandSoraResetPinnedTab: {
-diff --git a/chrome/browser/ui/tabs/tab_strip_prefs.cc b/chrome/browser/ui/tabs/tab_strip_prefs.cc
---- a/chrome/browser/ui/tabs/tab_strip_prefs.cc
-+++ b/chrome/browser/ui/tabs/tab_strip_prefs.cc
-@@ -8,6 +8,7 @@
- #include "chrome/browser/profiles/profile.h"
- #include "chrome/browser/ui/actions/chrome_action_id.h"
- #include "chrome/browser/ui/tabs/features.h"
-+#include "chrome/browser/ui/tabs/sora_workspace_routes.h"
- #include "chrome/browser/ui/tabs/vertical_tab_strip_state.h"
- #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
- #include "chrome/browser/ui/toolbar/toolbar_pref_names.h"
-@@ -35,6 +36,7 @@
-                              base::Time());
-   registry->RegisterBooleanPref(prefs::kSoraCompactModeEnabled, false);
-   registry->RegisterBooleanPref(kSoraNewTabNextToActive, false);
-+  sora::RegisterWorkspaceRoutesPref(registry);
- }
- 
- void MigrateHoverCardMemoryPref(PrefService* local_prefs) {
-diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
---- a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
-+++ b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
-@@ -13,14 +13,17 @@
- #include "base/location.h"
- #include "base/task/single_thread_task_runner.h"
- #include "base/time/time.h"
-+#include "chrome/browser/profiles/profile.h"
- #include "chrome/browser/ui/browser_tabstrip.h"
- #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
-+#include "chrome/browser/ui/tabs/sora_workspace_routes.h"
- #include "chrome/browser/ui/tabs/tab_group_model.h"
- #include "chrome/browser/ui/tabs/tab_strip_model.h"
- #include "chrome/browser/ui/tabs/tab_strip_model_delegate.h"
- #include "chrome/browser/ui/ui_features.h"
- #include "chrome/browser/ui/views/tabs/groups/tab_group_editor_bubble_view.h"
- #include "chrome/grit/generated_resources.h"
-+#include "components/prefs/pref_service.h"
- #include "components/tab_groups/tab_group_visual_data.h"
- #include "components/tabs/public/tab_group.h"
- #include "content/public/browser/web_contents.h"
-@@ -270,6 +273,12 @@
-       }
-     }
-   }
-+  if (change.type() == TabStripModelChange::kInserted) {
-+    for (const TabStripModelChange::ContentsWithIndex& inserted :
-+         change.GetInsert()->contents) {
-+      tabs_to_route_.push_back(inserted.tab->GetHandle());
-+    }
-+  }
-   if (selection.active_tab_changed() && selection.new_tab) {
-     if (std::optional<tab_groups::TabGroupId> group =
-             selection.new_tab->GetGroup()) {
-@@ -375,7 +384,50 @@
-   if (!ReopenClosedWorkspace() || !EnsureActiveWorkspace()) {
-     ScheduleUpdate(kSoraRetryDelay);
-   }
-+  RouteNewTabs();
-   on_changed_callbacks_.Notify();
-+}
-+
-+void SoraWorkspacesController::RouteNewTabs() {
-+  std::vector<tabs::TabHandle> tabs = std::move(tabs_to_route_);
-+  tabs_to_route_.clear();
-+  if (!IsEnabled() || model_->closing_all() ||
-+      !model_->delegate()->IsNormalWindow() ||
-+      !model_->delegate()->IsTabStripEditable()) {
-+    return;
-+  }
-+  const PrefService& prefs = *browser_->GetProfile()->GetPrefs();
-+  for (const tabs::TabHandle handle : tabs) {
-+    tabs::TabInterface* const tab = handle.Get();
-+    if (!tab || tab->IsPinned() || !tab->GetContents()) {
-+      continue;
-+    }
-+    const std::optional<std::u16string> title =
-+        sora::GetWorkspaceRoute(prefs, tab->GetContents()->GetVisibleURL());
-+    if (!title) {
-+      continue;
-+    }
-+    for (const tab_groups::TabGroupId& workspace : GetWorkspaces()) {
-+      if (model_->group_model()
-+              ->GetTabGroup(workspace)
-+              ->visual_data()
-+              ->title() != *title) {
-+        continue;
-+      }
-+      if (tab->GetGroup() != workspace) {
-+        const int index = model_->GetIndexOfTab(tab);
-+        if (index != TabStripModel::kNoTab) {
-+          model_->AddToExistingGroup({index}, workspace);
-+        }
-+      }
-+      if (tab->IsActivated() && GetActiveWorkspace() != workspace) {
-+        ExpandIfCollapsed(workspace);
-+        last_workspace_ = workspace;
-+        model_->EnterFocusMode(workspace);
-+      }
-+      break;
-+    }
-+  }
- }
- 
- bool SoraWorkspacesController::EnsureActiveWorkspace() {
-diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
---- a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
-+++ b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
-@@ -101,6 +101,7 @@
-   void ScheduleUpdate(base::TimeDelta delay = base::TimeDelta());
-   void Update();
-   bool EnsureActiveWorkspace();
-+  void RouteNewTabs();
-   bool ReopenClosedWorkspace();
-   std::optional<tab_groups::TabGroupId> AddWorkspace(
-       int index,
-@@ -132,6 +133,7 @@
-   std::optional<ClosingWorkspace> closing_workspace_;
- 
-   bool update_pending_ = false;
-+  std::vector<tabs::TabHandle> tabs_to_route_;
-   base::RepeatingClosureList on_changed_callbacks_;
-   base::RepeatingCallbackList<void(bool)> on_switched_callbacks_;
-   TabGroupEditorBubbleTracker editor_bubble_tracker_;
-diff --git a/components/tabs/public/tab_context_menu_command.h b/components/tabs/public/tab_context_menu_command.h
---- a/components/tabs/public/tab_context_menu_command.h
-+++ b/components/tabs/public/tab_context_menu_command.h
-@@ -43,6 +43,7 @@
-   CommandSoraUnloadTabs,
-   CommandSoraResetPinnedTab,
-   CommandSoraReplacePinnedUrl,
-+  CommandSoraRouteSiteToWorkspace,
- };
- // LINT.ThenChange(//tools/metrics/histograms/metadata/tab/histograms.xml:TabContextMenuCommand)
- 
 diff --git a/chrome/browser/ui/tabs/sora_workspace_routes.cc b/chrome/browser/ui/tabs/sora_workspace_routes.cc
 new file mode 100644
 --- /dev/null
@@ -397,3 +132,280 @@ new file mode 100644
 +}  // namespace sora
 +
 +#endif  // CHROME_BROWSER_UI_TABS_SORA_WORKSPACE_ROUTES_H_
+diff --git a/chrome/browser/ui/tabs/tab_menu_model.cc b/chrome/browser/ui/tabs/tab_menu_model.cc
+--- a/chrome/browser/ui/tabs/tab_menu_model.cc
++++ b/chrome/browser/ui/tabs/tab_menu_model.cc
+@@ -13,6 +13,7 @@
+ #include "base/functional/bind.h"
+ #include "base/i18n/rtl.h"
+ #include "base/metrics/user_metrics.h"
++#include "base/strings/utf_string_conversions.h"
+ #include "build/build_config.h"
+ #include "chrome/app/chrome_command_ids.h"
+ #include "chrome/app/vector_icons/vector_icons.h"
+@@ -35,6 +36,7 @@
+ #include "chrome/browser/ui/tabs/existing_window_sub_menu_model.h"
+ #include "chrome/browser/ui/tabs/features.h"
+ #include "chrome/browser/ui/tabs/glic_tab_sub_menu_model.h"
++#include "chrome/browser/ui/tabs/sora_workspace_routes.h"
+ #include "chrome/browser/ui/tabs/split_tab_menu_model.h"
+ #include "chrome/browser/ui/tabs/split_tab_mute_menu_model.h"
+ #include "chrome/browser/ui/tabs/split_tab_swap_menu_model.h"
+@@ -53,6 +55,7 @@
+ #include "components/commerce/core/commerce_constants.h"
+ #include "components/commerce/core/commerce_feature_list.h"
+ #include "components/feed/feed_feature_list.h"
++#include "components/prefs/pref_service.h"
+ #include "components/split_tabs/split_tab_visual_data.h"
+ #include "components/tabs/public/split_tab_data.h"
+ #include "components/tabs/public/tab_context_menu_command.h"
+@@ -531,6 +534,28 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+       TabStripModel::CommandTogglePinned,
+       will_pin ? IDS_TAB_CXMENU_PIN_TAB : IDS_TAB_CXMENU_UNPIN_TAB);
+ 
++  if (num_tabs == 1 &&
++      tab_strip_->IsContextMenuCommandEnabled(
++          context_tab, TabStripModel::CommandSoraRouteSiteToWorkspace)) {
++    tabs::TabInterface* const tab = context_tab.Get();
++    const std::string site =
++        sora::GetRouteSite(tab->GetContents()->GetLastCommittedURL());
++    const std::u16string title = tab_strip_->group_model()
++                                     ->GetTabGroup(*tab->GetGroup())
++                                     ->visual_data()
++                                     ->title();
++    const std::string* const route = tab_strip_->profile()
++                                         ->GetPrefs()
++                                         ->GetDict(sora::kWorkspaceRoutes)
++                                         .FindString(site);
++    const bool routed_here = route && base::UTF8ToUTF16(*route) == title;
++    AddItem(TabStripModel::CommandSoraRouteSiteToWorkspace,
++            l10n_util::GetStringFUTF16(routed_here
++                                           ? IDS_SORA_TAB_CXMENU_UNROUTE_SITE
++                                           : IDS_SORA_TAB_CXMENU_ROUTE_SITE,
++                                       base::UTF8ToUTF16(site)));
++  }
++
+   if (num_tabs == 1 && !will_pin) {
+     for (const auto [command, string_id] :
+          {std::pair(TabStripModel::CommandSoraResetPinnedTab,
+diff --git a/chrome/browser/ui/tabs/tab_strip_model.cc b/chrome/browser/ui/tabs/tab_strip_model.cc
+--- a/chrome/browser/ui/tabs/tab_strip_model.cc
++++ b/chrome/browser/ui/tabs/tab_strip_model.cc
+@@ -36,6 +36,7 @@
+ #include "base/notimplemented.h"
+ #include "base/notreached.h"
+ #include "base/observer_list.h"
++#include "base/strings/utf_string_conversions.h"
+ #include "base/trace_event/common/trace_event_common.h"
+ #include "base/trace_event/trace_event.h"
+ #include "base/types/pass_key.h"
+@@ -51,9 +52,9 @@
+ #include "chrome/browser/reading_list/reading_list_model_factory.h"
+ #include "chrome/browser/resource_coordinator/tab_helper.h"
+ #include "chrome/browser/resource_coordinator/tab_lifecycle_unit_external.h"
+-#include "chrome/browser/sessions/sora_pinned_url.h"
+ #include "chrome/browser/search/search.h"
+ #include "chrome/browser/send_tab_to_self/send_tab_to_self_util.h"
++#include "chrome/browser/sessions/sora_pinned_url.h"
+ #include "chrome/browser/ui/bookmarks/bookmark_utils.h"
+ #include "chrome/browser/ui/browser_command_controller.h"
+ #include "chrome/browser/ui/browser_commands.h"
+@@ -62,6 +63,7 @@
+ #include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
+ #include "chrome/browser/ui/send_tab_to_self/send_tab_to_self_bubble.h"
+ #include "chrome/browser/ui/tab_ui_helper.h"
++#include "chrome/browser/ui/tabs/sora_workspace_routes.h"
+ #include "chrome/browser/ui/tabs/alert/tab_alert_controller.h"
+ #include "chrome/browser/ui/tabs/split_tab_metrics.h"
+ #include "chrome/browser/ui/tabs/tab_change_type.h"
+@@ -96,6 +98,7 @@
+ #include "components/feature_engagement/public/feature_constants.h"
+ #include "components/omnibox/common/composebox_features.h"
+ #include "components/prefs/pref_service.h"
++#include "components/prefs/scoped_user_pref_update.h"
+ #include "components/reading_list/core/reading_list_model.h"
+ #include "components/sessions/core/session_id.h"
+ #include "components/split_tabs/split_tab_id.h"
+@@ -211,6 +214,7 @@ bool ShouldActivateWindowForContextMenuCommand(
+     case TabStripModel::CommandSoraUnloadTabs:
+     case TabStripModel::CommandSoraResetPinnedTab:
+     case TabStripModel::CommandSoraReplacePinnedUrl:
++    case TabStripModel::CommandSoraRouteSiteToWorkspace:
+       return false;
+     case TabStripModel::CommandNewTabToRight:
+     case TabStripModel::CommandReload:
+@@ -2910,6 +2914,12 @@ bool TabStripModel::IsContextMenuCommandEnabled(
+       return HasTabsClosedByCommand(context_tab, command_id);
+     case CommandSoraUnloadTabs:
+       return !SoraGetTabsToUnload(context_tab).empty();
++    case CommandSoraRouteSiteToWorkspace: {
++      tabs::TabInterface* const tab = context_tab.Get();
++      return !tab->IsPinned() && tab->GetGroup() && tab->GetContents() &&
++             !sora::GetRouteSite(tab->GetContents()->GetLastCommittedURL())
++                  .empty();
++    }
+     case CommandSoraResetPinnedTab:
+     case CommandSoraReplacePinnedUrl: {
+       tabs::TabInterface* const tab = context_tab.Get();
+@@ -3570,6 +3580,25 @@ void TabStripModel::ExecuteContextMenuCommand(tabs::TabHandle context_tab,
+           /*delete_groups=*/false);
+       break;
+     }
++    case CommandSoraRouteSiteToWorkspace: {
++      tabs::TabInterface* const tab = context_tab.Get();
++      const std::optional<tab_groups::TabGroupId> group = tab->GetGroup();
++      const std::string site =
++          sora::GetRouteSite(tab->GetContents()->GetLastCommittedURL());
++      if (!group || site.empty()) {
++        break;
++      }
++      const std::string title = base::UTF16ToUTF8(
++          group_model_->GetTabGroup(*group)->visual_data()->title());
++      ScopedDictPrefUpdate routes(profile_->GetPrefs(), sora::kWorkspaceRoutes);
++      if (const std::string* const current = routes->FindString(site);
++          current && *current == title) {
++        routes->Remove(site);
++      } else {
++        routes->Set(site, title);
++      }
++      break;
++    }
+     case CommandSoraResetPinnedTab: {
+       content::WebContents* const contents =
+           context_tab.Get()->GetContents();
+diff --git a/chrome/browser/ui/tabs/tab_strip_prefs.cc b/chrome/browser/ui/tabs/tab_strip_prefs.cc
+--- a/chrome/browser/ui/tabs/tab_strip_prefs.cc
++++ b/chrome/browser/ui/tabs/tab_strip_prefs.cc
+@@ -8,6 +8,7 @@
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/ui/actions/chrome_action_id.h"
+ #include "chrome/browser/ui/tabs/features.h"
++#include "chrome/browser/ui/tabs/sora_workspace_routes.h"
+ #include "chrome/browser/ui/tabs/vertical_tab_strip_state.h"
+ #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
+ #include "chrome/browser/ui/toolbar/toolbar_pref_names.h"
+@@ -35,6 +36,7 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
+                              base::Time());
+   registry->RegisterBooleanPref(prefs::kSoraCompactModeEnabled, false);
+   registry->RegisterBooleanPref(kSoraNewTabNextToActive, false);
++  sora::RegisterWorkspaceRoutesPref(registry);
+ }
+ 
+ void MigrateHoverCardMemoryPref(PrefService* local_prefs) {
+diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
+--- a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
++++ b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
+@@ -13,14 +13,17 @@
+ #include "base/location.h"
+ #include "base/task/single_thread_task_runner.h"
+ #include "base/time/time.h"
++#include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/ui/browser_tabstrip.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/tabs/sora_workspace_routes.h"
+ #include "chrome/browser/ui/tabs/tab_group_model.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model_delegate.h"
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/browser/ui/views/tabs/groups/tab_group_editor_bubble_view.h"
+ #include "chrome/grit/generated_resources.h"
++#include "components/prefs/pref_service.h"
+ #include "components/tab_groups/tab_group_visual_data.h"
+ #include "components/tabs/public/tab_group.h"
+ #include "content/public/browser/web_contents.h"
+@@ -270,6 +273,12 @@ void SoraWorkspacesController::OnTabStripModelChanged(
+       }
+     }
+   }
++  if (change.type() == TabStripModelChange::kInserted) {
++    for (const TabStripModelChange::ContentsWithIndex& inserted :
++         change.GetInsert()->contents) {
++      tabs_to_route_.push_back(inserted.tab->GetHandle());
++    }
++  }
+   if (selection.active_tab_changed() && selection.new_tab) {
+     if (std::optional<tab_groups::TabGroupId> group =
+             selection.new_tab->GetGroup()) {
+@@ -375,9 +384,52 @@ void SoraWorkspacesController::Update() {
+   if (!ReopenClosedWorkspace() || !EnsureActiveWorkspace()) {
+     ScheduleUpdate(kSoraRetryDelay);
+   }
++  RouteNewTabs();
+   on_changed_callbacks_.Notify();
+ }
+ 
++void SoraWorkspacesController::RouteNewTabs() {
++  std::vector<tabs::TabHandle> tabs = std::move(tabs_to_route_);
++  tabs_to_route_.clear();
++  if (!IsEnabled() || model_->closing_all() ||
++      !model_->delegate()->IsNormalWindow() ||
++      !model_->delegate()->IsTabStripEditable()) {
++    return;
++  }
++  const PrefService& prefs = *browser_->GetProfile()->GetPrefs();
++  for (const tabs::TabHandle handle : tabs) {
++    tabs::TabInterface* const tab = handle.Get();
++    if (!tab || tab->IsPinned() || !tab->GetContents()) {
++      continue;
++    }
++    const std::optional<std::u16string> title =
++        sora::GetWorkspaceRoute(prefs, tab->GetContents()->GetVisibleURL());
++    if (!title) {
++      continue;
++    }
++    for (const tab_groups::TabGroupId& workspace : GetWorkspaces()) {
++      if (model_->group_model()
++              ->GetTabGroup(workspace)
++              ->visual_data()
++              ->title() != *title) {
++        continue;
++      }
++      if (tab->GetGroup() != workspace) {
++        const int index = model_->GetIndexOfTab(tab);
++        if (index != TabStripModel::kNoTab) {
++          model_->AddToExistingGroup({index}, workspace);
++        }
++      }
++      if (tab->IsActivated() && GetActiveWorkspace() != workspace) {
++        ExpandIfCollapsed(workspace);
++        last_workspace_ = workspace;
++        model_->EnterFocusMode(workspace);
++      }
++      break;
++    }
++  }
++}
++
+ bool SoraWorkspacesController::EnsureActiveWorkspace() {
+   if (!IsEnabled() || model_->empty() || model_->closing_all() ||
+       !model_->delegate()->IsNormalWindow()) {
+diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
+--- a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
++++ b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
+@@ -101,6 +101,7 @@ class SoraWorkspacesController : public TabStripModelObserver {
+   void ScheduleUpdate(base::TimeDelta delay = base::TimeDelta());
+   void Update();
+   bool EnsureActiveWorkspace();
++  void RouteNewTabs();
+   bool ReopenClosedWorkspace();
+   std::optional<tab_groups::TabGroupId> AddWorkspace(
+       int index,
+@@ -132,6 +133,7 @@ class SoraWorkspacesController : public TabStripModelObserver {
+   std::optional<ClosingWorkspace> closing_workspace_;
+ 
+   bool update_pending_ = false;
++  std::vector<tabs::TabHandle> tabs_to_route_;
+   base::RepeatingClosureList on_changed_callbacks_;
+   base::RepeatingCallbackList<void(bool)> on_switched_callbacks_;
+   TabGroupEditorBubbleTracker editor_bubble_tracker_;
+diff --git a/components/tabs/public/tab_context_menu_command.h b/components/tabs/public/tab_context_menu_command.h
+--- a/components/tabs/public/tab_context_menu_command.h
++++ b/components/tabs/public/tab_context_menu_command.h
+@@ -46,6 +46,7 @@ enum TabContextMenuCommand {
+   CommandSoraUnloadTabs,
+   CommandSoraResetPinnedTab,
+   CommandSoraReplacePinnedUrl,
++  CommandSoraRouteSiteToWorkspace,
+ };
+ // LINT.ThenChange(//tools/metrics/histograms/metadata/tab/histograms.xml:TabContextMenuCommand)
+ 

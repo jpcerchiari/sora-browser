@@ -1,3 +1,14 @@
+diff --git a/chrome/browser/sessions/BUILD.gn b/chrome/browser/sessions/BUILD.gn
+--- a/chrome/browser/sessions/BUILD.gn
++++ b/chrome/browser/sessions/BUILD.gn
+@@ -168,6 +168,7 @@ source_set("impl") {
+       "//chrome/browser/ui/window_feature_controller",
+       "//chrome/browser/ui/window_metadata",
+       "//chrome/browser/web_applications",
++      "//components/favicon/content",
+       "//components/keep_alive_registry",
+       "//components/media_device_salt",
+       "//components/page_content_annotations/content",
 diff --git a/chrome/browser/sessions/session_restore_delegate.cc b/chrome/browser/sessions/session_restore_delegate.cc
 --- a/chrome/browser/sessions/session_restore_delegate.cc
 +++ b/chrome/browser/sessions/session_restore_delegate.cc
@@ -12,7 +23,7 @@ diff --git a/chrome/browser/sessions/session_restore_delegate.cc b/chrome/browse
  #include "components/tab_groups/tab_group_id.h"
  #include "components/tab_groups/tab_group_visual_data.h"
  #include "content/public/browser/web_contents.h"
-@@ -93,12 +93,12 @@
+@@ -93,12 +93,12 @@ void SessionRestoreDelegate::RestoreTabs(
            SessionRestoreStatsCollector::UmaStatsReportingDelegate>())
        ->TrackTabs(tabs);
  
@@ -30,14 +41,3 @@ diff --git a/chrome/browser/sessions/session_restore_delegate.cc b/chrome/browse
 -  performance_manager::policies::ScheduleLoadForRestoredTabs(
 -      std::move(web_contents_vector));
  }
-diff --git a/chrome/browser/sessions/BUILD.gn b/chrome/browser/sessions/BUILD.gn
---- a/chrome/browser/sessions/BUILD.gn
-+++ b/chrome/browser/sessions/BUILD.gn
-@@ -167,6 +167,7 @@
-       "//chrome/browser/ui/window_feature_controller",
-       "//chrome/browser/ui/window_metadata",
-       "//chrome/browser/web_applications",
-+      "//components/favicon/content",
-       "//components/keep_alive_registry",
-       "//components/media_device_salt",
-       "//components/pref_registry",

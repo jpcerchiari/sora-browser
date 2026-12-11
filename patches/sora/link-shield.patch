@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
 --- a/chrome/browser/BUILD.gn
 +++ b/chrome/browser/BUILD.gn
-@@ -1201,6 +1201,7 @@
+@@ -1203,6 +1203,7 @@ source_set("core") {
      "//chrome/browser/sharing/sms",
      "//chrome/browser/signin:google_accounts_private_api",
      "//chrome/browser/site_isolation",
@@ -12,7 +12,7 @@ diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
 diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
 --- a/chrome/browser/chrome_content_browser_client.cc
 +++ b/chrome/browser/chrome_content_browser_client.cc
-@@ -183,6 +183,7 @@
+@@ -188,6 +188,7 @@
  #include "chrome/browser/sharing/sms/sms_remote_fetcher.h"
  #include "chrome/browser/signin/chrome_signin_proxying_url_loader_factory.h"
  #include "chrome/browser/signin/chrome_signin_url_loader_throttle.h"
@@ -20,7 +20,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
  #include "chrome/browser/signin/header_modification_delegate_impl.h"
  #include "chrome/browser/site_protection/site_familiarity_process_selection_deferring_condition.h"
  #include "chrome/browser/site_protection/site_familiarity_process_selection_user_data.h"
-@@ -6289,6 +6290,11 @@
+@@ -6396,6 +6397,11 @@ ChromeContentBrowserClient::CreateURLLoaderThrottles(
      result.push_back(std::move(glic_throttle));
    }
  
@@ -35,7 +35,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
 diff --git a/chrome/browser/renderer_context_menu/BUILD.gn b/chrome/browser/renderer_context_menu/BUILD.gn
 --- a/chrome/browser/renderer_context_menu/BUILD.gn
 +++ b/chrome/browser/renderer_context_menu/BUILD.gn
-@@ -113,6 +113,7 @@
+@@ -113,6 +113,7 @@ source_set("impl") {
      ]
  
      deps += [
@@ -46,16 +46,16 @@ diff --git a/chrome/browser/renderer_context_menu/BUILD.gn b/chrome/browser/rend
 diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
 --- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
 +++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
-@@ -3,6 +3,8 @@
- // found in the LICENSE file.
+@@ -4,6 +4,8 @@
  
  #include "chrome/browser/renderer_context_menu/render_view_context_menu.h"
-+
-+#include "chrome/browser/sora/sora_url_cleaner.h"
  
++#include "chrome/browser/sora/sora_url_cleaner.h"
++
  #include <stddef.h>
  
-@@ -4004,7 +4006,7 @@
+ #include <algorithm>
+@@ -4147,7 +4149,7 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
        break;
  
      case IDC_CONTENT_CONTEXT_COPYLINKLOCATION:

@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
-@@ -563,6 +563,8 @@
+@@ -552,6 +552,8 @@ source_set("vertical_tab_strip_region_view") {
      ":frame_separator",
      ":safe_invoke",
      ":shadow",
@@ -10,7 +10,7 @@ diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/fr
      "//chrome/app:generated_resources",
      "//chrome/browser/ui:browser_actions",
      "//chrome/browser/ui:browser_element_identifiers",
-@@ -1875,9 +1877,13 @@
+@@ -1807,9 +1809,13 @@ if (is_win) {
        "//skia",
        "//ui/base",
        "//ui/base:features",
@@ -55,20 +55,20 @@ diff --git a/chrome/browser/ui/views/frame/browser_frame_view_win.cc b/chrome/br
  #include "ui/views/metadata/view_factory.h"
  #include "ui/views/widget/widget.h"
  #include "ui/views/widget/widget_observer.h"
-@@ -77,6 +82,12 @@
- constexpr int kMaximizedLeftMargin = 2;
+@@ -78,6 +83,12 @@ constexpr int kMaximizedLeftMargin = 2;
  
  constexpr int kIconTitleSpacing = 5;
-+
+ 
 +constexpr int kSoraWindowControlsRestHeight = 8;
 +constexpr int kSoraWindowControlsRevealedHeight = 34;
 +constexpr base::TimeDelta kSoraWindowControlsDelay = base::Milliseconds(200);
 +constexpr base::TimeDelta kSoraWindowControlsDuration = base::Milliseconds(150);
 +constexpr gfx::Tween::Type kSoraWindowControlsTween = gfx::Tween::EASE_IN_OUT;
- 
++
  }  // namespace
  
-@@ -127,6 +138,9 @@
+ 
+@@ -127,6 +138,9 @@ BrowserFrameViewWin::BrowserFrameViewWin(BrowserWidget* widget,
  
    caption_button_container_ =
        AddChildView(std::make_unique<BrowserCaptionButtonContainer>(this));
@@ -78,7 +78,7 @@ diff --git a/chrome/browser/ui/views/frame/browser_frame_view_win.cc b/chrome/br
  }
  
  BrowserFrameViewWin::~BrowserFrameViewWin() = default;
-@@ -159,6 +173,10 @@
+@@ -159,6 +173,10 @@ BrowserLayoutParams BrowserFrameViewWin::GetBrowserLayoutParams() const {
        }
      }
    }
@@ -89,7 +89,7 @@ diff --git a/chrome/browser/ui/views/frame/browser_frame_view_win.cc b/chrome/br
    return params;
  }
  
-@@ -343,7 +361,8 @@
+@@ -343,7 +361,8 @@ int BrowserFrameViewWin::NonClientHitTest(const gfx::Point& point) {
    // Then see if the point is within any of the window controls.
    const gfx::Point local_point =
        ConvertPointToTarget(parent(), caption_button_container_, point);
@@ -99,7 +99,7 @@ diff --git a/chrome/browser/ui/views/frame/browser_frame_view_win.cc b/chrome/br
      const int hit_test_result =
          caption_button_container_->NonClientHitTest(local_point);
      if (hit_test_result != HTNOWHERE) {
-@@ -739,14 +758,111 @@
+@@ -739,14 +758,111 @@ void BrowserFrameViewWin::LayoutCaptionButtons() {
        hide_window_buttons ? gfx::Size()
                            : caption_button_container_->GetPreferredSize();
  
@@ -235,7 +235,7 @@ diff --git a/chrome/browser/ui/views/frame/browser_frame_view_win.h b/chrome/bro
  #include "ui/gfx/geometry/rounded_corners_f.h"
  #include "ui/views/window/frame_view.h"
  
-@@ -21,10 +26,13 @@
+@@ -21,10 +26,13 @@ class BrowserView;
  class BrowserCaptionButtonContainer;
  
  namespace views {
@@ -250,7 +250,7 @@ diff --git a/chrome/browser/ui/views/frame/browser_frame_view_win.h b/chrome/bro
    METADATA_HEADER(BrowserFrameViewWin, BrowserFrameView)
  
   public:
-@@ -161,6 +169,30 @@
+@@ -161,6 +169,30 @@ class BrowserFrameViewWin : public BrowserFrameView, public TabIconViewModel {
    // Displays the next throbber frame.
    void DisplayNextThrobberFrame();
  
@@ -281,7 +281,7 @@ diff --git a/chrome/browser/ui/views/frame/browser_frame_view_win.h b/chrome/bro
    // The bounds of the ClientView.
    gfx::Rect client_view_bounds_;
  
-@@ -182,6 +214,12 @@
+@@ -182,6 +214,12 @@ class BrowserFrameViewWin : public BrowserFrameView, public TabIconViewModel {
    // The index of the current frame of the throbber animation.
    int throbber_frame_ = 0;
  
@@ -297,7 +297,7 @@ diff --git a/chrome/browser/ui/views/frame/browser_frame_view_win.h b/chrome/bro
 diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
-@@ -1466,6 +1466,52 @@
+@@ -1494,6 +1494,52 @@ bool BrowserView::ShouldDrawVerticalTabStrip() const {
           browser_->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL;
  }
  
@@ -350,41 +350,41 @@ diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/v
  bool BrowserView::ShouldDrawWebAppFrameToolbar() const {
    return !IsUnframedModeEnabled() &&
           GetFrameView()->ShouldShowWebAppFrameToolbar();
-@@ -4769,6 +4815,10 @@
-       // code is given the mouse position...
-       return HTNOWHERE;
+@@ -4859,6 +4905,10 @@ int BrowserView::NonClientHitTest(const gfx::Point& point) {
      }
-+  }
-+
+   }
+ 
 +  if (GetSoraWindowControlsStrip().Contains(point_in_browser_view_coords)) {
 +    return HTNOWHERE;
-   }
- 
++  }
++
    // For apps with window-controls-overlay or unframed display mode, see if
-@@ -4884,6 +4934,8 @@
-   } else {
+   // we're in an app defined draggable region so we can return `HTCAPTION`.
+   web_app::AppBrowserController* controller =
+@@ -4978,6 +5028,8 @@ void BrowserView::Layout(PassKey) {
      did_first_layout_while_top_controls_are_sliding_ = false;
    }
-+
-+  UpdateSoraCompactTopContainer();
  
++  UpdateSoraCompactTopContainer();
++
    LayoutSuperclass<views::View>(this);
  
+   // TODO(jamescook): Why was this in the middle of layout code?
 diff --git a/chrome/browser/ui/views/frame/browser_view.h b/chrome/browser/ui/views/frame/browser_view.h
 --- a/chrome/browser/ui/views/frame/browser_view.h
 +++ b/chrome/browser/ui/views/frame/browser_view.h
-@@ -339,6 +339,10 @@
- 
+@@ -347,6 +347,10 @@ class BrowserView : public BrowserWindow,
    // Returns whether a vertical tabstrip should be shown.
    bool ShouldDrawVerticalTabStrip() const;
-+
+ 
 +  bool IsSoraToolbarInSidebar() const;
 +
 +  gfx::Rect GetSoraWindowControlsStrip() const;
- 
++
    // Returns whether the webapp frame toolbar should be drawn.
    bool ShouldDrawWebAppFrameToolbar() const;
-@@ -940,6 +944,8 @@
+ 
+@@ -956,6 +960,8 @@ class BrowserView : public BrowserWindow,
    // Returns the y coordinate of the client area.
    int GetClientAreaTop();
  
@@ -393,7 +393,7 @@ diff --git a/chrome/browser/ui/views/frame/browser_view.h b/chrome/browser/ui/vi
    // Invoked to prepare the transition of fullscreen state.
    // If features::kAsyncFullscreenWindowState is disabled, this is invoked
    // synchronously when requesting platform window state changes.
-@@ -1142,6 +1148,7 @@
+@@ -1158,6 +1164,7 @@ class BrowserView : public BrowserWindow,
    // This is used to correctly reparent the top container when exiting
    // fullscreen mode. See BrowserView::ReparentTopContainerForEndOfImmersive.
    std::optional<size_t> top_container_insertion_index_;
@@ -404,7 +404,7 @@ diff --git a/chrome/browser/ui/views/frame/browser_view.h b/chrome/browser/ui/vi
 diff --git a/chrome/browser/ui/views/frame/layout/browser_view_layout_params.h b/chrome/browser/ui/views/frame/layout/browser_view_layout_params.h
 --- a/chrome/browser/ui/views/frame/layout/browser_view_layout_params.h
 +++ b/chrome/browser/ui/views/frame/layout/browser_view_layout_params.h
-@@ -93,6 +93,7 @@
+@@ -93,6 +93,7 @@ struct BrowserLayoutParams {
    // `content` and `content_with_padding` to determine the area it is safe to
    // draw in.
    BrowserLayoutExclusionArea trailing_exclusion;
@@ -415,7 +415,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_layout_params.h b
 diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 --- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 +++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
-@@ -89,6 +89,16 @@
+@@ -91,6 +91,16 @@ constexpr double kGlassExpandOnHoverOpacity = 0.95;
  constexpr int kSoraCompactPanelInset = 4;
  constexpr int kSoraCompactRevealStripWidth = 5;
  
@@ -432,7 +432,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
  // Increases the leading or trailing exclusion padding to `minimum`.
  void IncreasePaddingToMinimum(BrowserLayoutParams& params, int minimum) {
    // Default to increasing the trailing exclusion padding. On ChromeOS, the
-@@ -231,6 +241,7 @@
+@@ -241,6 +251,7 @@ struct BrowserViewTabbedLayoutImpl::TransientLayoutData {
    SeparatorInfo separator_info;
    SidePanelContentAnimation side_panel_content_animation;
    bool sora_compact_mode = false;
@@ -440,7 +440,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
  
    double vertical_tabs_top_corner() const {
      double top_corner = vertical_tab_strip_animation.top_corner;
-@@ -901,12 +912,10 @@
+@@ -914,12 +925,10 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
    bool clip_content_for_animation = false;
    gfx::Rect unclipped_contents_region = params.visual_client_area;
  
@@ -457,7 +457,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
  
    // Lay out vertical tab strip if visible.
    int collapsed_vertical_tab_strip_adjustment = 0;
-@@ -1090,7 +1099,8 @@
+@@ -1100,7 +1109,8 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
  
    // When the tabstrip isn't at the top or in constrained widths, the top
    // container is laid out before all side panels.
@@ -467,7 +467,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
        IsParentedTo(views().top_container, views().browser_view)) {
      auto& top_container_layout =
          layout.AddChild(views().top_container, gfx::Rect());
-@@ -1128,9 +1138,33 @@
+@@ -1138,9 +1148,33 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      const int hidden_x = area.x() + kSoraCompactRevealStripWidth - width;
      const int shown_x = area.x() + kSoraCompactPanelInset;
      const int top = area.y() + kSoraCompactPanelInset;
@@ -502,7 +502,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
    }
  
    // Lay out the main area background.
-@@ -1213,13 +1247,19 @@
+@@ -1223,13 +1257,19 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
    }
  
    gfx::Insets shadow_overlay_insets;
@@ -523,7 +523,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
      const int leading_margin = layout_data_->sora_compact_mode ? margin : 0;
      shadow_overlay_insets =
          gfx::Insets::TLBR(top_margin, leading_margin, margin, margin);
-@@ -1377,6 +1417,9 @@
+@@ -1390,6 +1430,9 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
          }
          unclipped_contents_region.Outset(gfx::Outsets::TLBR(
              top_inset, 0, shadow_overlay_insets.bottom(), 0));
@@ -533,7 +533,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
        }
  
        // Avoid cases where these areas are somehow misaligned (shouldn't happen,
-@@ -1396,6 +1439,13 @@
+@@ -1409,6 +1452,13 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
        if (main_background_layout) {
          main_background_layout->visibility = true;
        }
@@ -547,7 +547,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
      } else {
        views().multi_contents_view->SetTargetContentBounds(std::nullopt);
      }
-@@ -1621,6 +1671,10 @@
+@@ -1631,6 +1681,10 @@ void BrowserViewTabbedLayoutImpl::ConfigureTopContainerBackground(
      }
    }
  
@@ -558,7 +558,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
    background->SetCorners(corners);
  }
  
-@@ -1657,6 +1711,11 @@
+@@ -1667,6 +1721,11 @@ void BrowserViewTabbedLayoutImpl::DoPreLayoutComputations(
    layout_data_->separator_info = CalculateSeparatorInfo();
    layout_data_->side_panel_content_animation =
        CalculateSidePanelContentAnimation();
@@ -570,7 +570,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
  }
  
  void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
-@@ -1970,6 +2029,10 @@
+@@ -2005,6 +2064,10 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
          toolbar_corners[CornerOrientation::kTopTrailing] =
              toolbar_background->GetWindowCorner(/*upper=*/true);
        }
@@ -592,7 +592,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h"
  #include "chrome/browser/ui/views/tabs/common/root_tab_collection_node.h"
  #include "chrome/browser/ui/views/tabs/common/tab_collection_node.h"
-@@ -479,6 +480,14 @@
+@@ -495,6 +496,14 @@ void VerticalTabStripRegionView::SetToolbarHeightForLayout(int toolbar_height) {
    top_button_container_->SetToolbarHeightForLayout(toolbar_height);
  }
  
@@ -607,7 +607,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  void VerticalTabStripRegionView::SetCaptionButtonWidthForLayout(
      int caption_button_width) {
    top_button_container_->SetCaptionButtonWidthForLayout(caption_button_width);
-@@ -581,6 +590,7 @@
+@@ -596,6 +605,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
  
    // There's a bit of padding at the bottom of the tabstrip.
    available.Inset(gfx::Insets::TLBR(0, 0, vertical_padding, 0));
@@ -615,7 +615,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  
    // Lay out the top button container.
    layout.child_layouts.push_back(
-@@ -991,8 +1001,8 @@
+@@ -1002,8 +1012,8 @@ VerticalTabStripRegionView::RegionViewFocusListener::RegionViewFocusListener(
  void VerticalTabStripRegionView::RegionViewFocusListener::OnDidChangeFocus(
      views::View* focused_before,
      views::View* focused_now) {
@@ -626,7 +626,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
      region_view_->UpdateExpandOnHoverState();
    }
  }
-@@ -1121,7 +1131,7 @@
+@@ -1127,7 +1137,7 @@ bool VerticalTabStripRegionView::IsCollapseButtonHovered() const {
  bool VerticalTabStripRegionView::IsSoraToolbarInSidebar() const {
    const views::Widget* const widget = GetWidget();
    return !state_controller_->IsCollapsed() &&
@@ -635,7 +635,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  }
  
  bool VerticalTabStripRegionView::IsSoraCompactMode() const {
-@@ -1169,7 +1179,8 @@
+@@ -1175,7 +1185,8 @@ void VerticalTabStripRegionView::UpdateSoraCompactReveal(
    }
    AnimateSoraCompactReveal(
        hovered.value_or(IsSoraCompactPanelHovered()) ||
@@ -645,12 +645,10 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  }
  
  void VerticalTabStripRegionView::AnimateSoraCompactReveal(bool show) {
-@@ -1211,6 +1222,19 @@
-   gfx::Point in_parent = cursor;
-   views::View::ConvertPointFromScreen(parent(), &in_parent);
+@@ -1219,6 +1230,19 @@ bool VerticalTabStripRegionView::IsSoraCompactPanelHovered() const {
    return HitTestPoint(in_panel) && parent()->HitTestPoint(in_parent);
-+}
-+
+ }
+ 
 +bool VerticalTabStripRegionView::IsInSoraCompactPanel(
 +    const views::View* view) const {
 +  if (!view) {
@@ -662,10 +660,12 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
 +  const views::View* const top_container = browser_view()->top_container();
 +  return IsSoraCompactMode() && IsSoraToolbarInSidebar() && top_container &&
 +         top_container->Contains(view);
- }
- 
++}
++
  void VerticalTabStripRegionView::AnimationProgressed(
-@@ -1487,8 +1511,10 @@
+     const gfx::Animation* animation) {
+   browser_view()->InvalidateLayout();
+@@ -1521,8 +1545,10 @@ void VerticalTabStripRegionView::UnregisterExpandOnHoverLock(
  void VerticalTabStripRegionView::OnOmniboxPopupVisibilityChanged(bool is_open) {
    if (is_open) {
      if (!omnibox_open_lock_) {
@@ -681,7 +681,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
-@@ -149,6 +149,10 @@
+@@ -148,6 +148,10 @@ class VerticalTabStripRegionView final
    bool IsSoraCompactMode() const;
    double GetSoraCompactRevealAmount() const;
  
@@ -692,7 +692,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/ch
    ShadowFrameView* shadow_frame() { return shadow_frame_; }
    int uncollapsed_width() const {
      return target_collapse_state_.uncollapsed_width;
-@@ -207,8 +211,6 @@
+@@ -206,8 +210,6 @@ class VerticalTabStripRegionView final
  
    bool IsCollapseButtonHovered() const;
  
@@ -701,7 +701,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/ch
    // Returns the bounds within which tabs can be dragged in the vertical tab
    // strip.
    gfx::Rect GetTabStripDraggableBounds() const override;
-@@ -221,6 +223,7 @@
+@@ -224,6 +226,7 @@ class VerticalTabStripRegionView final
    void AnimateSoraCompactReveal(bool show);
    void OnSoraCompactExitDelayElapsed();
    bool IsSoraCompactPanelHovered() const;
@@ -709,8 +709,8 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/ch
  
    void AnimationProgressed(const gfx::Animation* animation) override;
    void AnimationEnded(const gfx::Animation* animation) override;
-@@ -320,6 +323,7 @@
- 
+@@ -326,6 +329,7 @@ class VerticalTabStripRegionView final
+   base::OneShotTimer paint_as_active_timer_;
    BooleanPrefMember sora_compact_mode_;
    bool sora_compact_revealed_ = false;
 +  int sora_toolbar_inset_ = 0;
@@ -720,7 +720,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/ch
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-@@ -1567,14 +1567,12 @@
+@@ -1584,14 +1584,12 @@ void ToolbarView::UpdateSoraSidebarMode() {
        tabs::VerticalTabStripStateController::From(browser_view_->browser());
    const bool vertical_tabs =
        controller && controller->ShouldDisplayVerticalTabs();

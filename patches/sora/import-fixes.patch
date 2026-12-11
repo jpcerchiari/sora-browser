@@ -10,7 +10,7 @@ diff --git a/chrome/browser/ui/webui/settings/import_data_handler.cc b/chrome/br
  #include "content/public/browser/browser_thread.h"
  #include "content/public/browser/web_ui.h"
  #include "ui/shell_dialogs/selected_file_info.h"
-@@ -153,7 +155,8 @@
+@@ -153,7 +155,8 @@ void ImportDataHandler::HandleImportData(const base::ListValue& args) {
    if (*type_dict.FindBool(prefs::kImportDialogHistory)) {
      selected_items |= user_data_importer::HISTORY;
    }
@@ -20,7 +20,7 @@ diff --git a/chrome/browser/ui/webui/settings/import_data_handler.cc b/chrome/br
      selected_items |= user_data_importer::PASSWORDS;
    }
    if (*type_dict.FindBool(prefs::kImportDialogSearchEngine)) {
-@@ -215,6 +218,13 @@
+@@ -215,6 +218,13 @@ void ImportDataHandler::HandleImportFromBookmarksFile(
        browser->GetWindow()->GetNativeWindow(), nullptr);
  }
  
@@ -32,9 +32,9 @@ diff --git a/chrome/browser/ui/webui/settings/import_data_handler.cc b/chrome/br
 +}
 +
  void ImportDataHandler::SendBrowserProfileData(const std::string& callback_id) {
-   DCHECK_CURRENTLY_ON(BrowserThread::UI);
+   CHECK_CURRENTLY_ON(BrowserThread::UI, base::NotFatalUntil::M162);
    importer_list_loaded_ = true;
-@@ -234,7 +244,8 @@
+@@ -234,7 +244,8 @@ void ImportDataHandler::SendBrowserProfileData(const std::string& callback_id) {
      browser_profile.Set(
          "favorites", (browser_services & user_data_importer::FAVORITES) != 0);
      browser_profile.Set(
@@ -47,7 +47,7 @@ diff --git a/chrome/browser/ui/webui/settings/import_data_handler.cc b/chrome/br
 diff --git a/chrome/browser/ui/webui/settings/import_data_handler.h b/chrome/browser/ui/webui/settings/import_data_handler.h
 --- a/chrome/browser/ui/webui/settings/import_data_handler.h
 +++ b/chrome/browser/ui/webui/settings/import_data_handler.h
-@@ -54,6 +54,7 @@
+@@ -54,6 +54,7 @@ class ImportDataHandler : public SettingsPageUIHandler,
    void HandleImportFromBookmarksFile(const base::ListValue& args);
  
    void SendBrowserProfileData(const std::string& callback_id);

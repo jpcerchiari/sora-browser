@@ -1,7 +1,7 @@
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -11039,4 +11039,7 @@
+@@ -9732,4 +9732,7 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="8057139710896501685">Caderno salvo</translation>
  <translation id="2715575186909575506">Me conheça</translation>
  <translation id="2828782748308906190">O kAIri lê, por uns dez minutos e sem agir, os sites onde você está conectado, e anota no caderno o que aprender.</translation>
@@ -9,6 +9,7 @@ diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/res
 +<translation id="3669418511917230778">Fisch</translation>
 +<translation id="2679206576783873383">Mostrar Procurar na Fischipedia no texto selecionado</translation>
  </translationbundle>
+\ No newline at end of file
 diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 --- a/chrome/app/sora_strings.grdp
 +++ b/chrome/app/sora_strings.grdp
@@ -41,7 +42,7 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
  
  #include "chrome/browser/sora/sora_url_cleaner.h"
  
-@@ -453,6 +455,8 @@
+@@ -457,6 +459,8 @@ constexpr int IDC_SPELLCHECK_LANGUAGES_LAST =
  constexpr int kTabMenuIconSize = 16;
  
  constexpr int kSoraOpenLinkInGlanceCommandId = 50119;
@@ -50,7 +51,7 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
  
  base::OnceCallback<void(RenderViewContextMenu*)>* GetMenuShownCallback() {
    static base::NoDestructor<base::OnceCallback<void(RenderViewContextMenu*)>>
-@@ -788,7 +792,8 @@
+@@ -823,7 +827,8 @@ int CollapseCommandsForUMA(int id) {
      return IDC_OPEN_LINK_IN_PROFILE_FIRST;
    }
  
@@ -60,11 +61,10 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
      return IDC_CONTENT_CONTEXT_OPENLINKNEWTAB;
    }
  
-@@ -1463,6 +1468,14 @@
-       !browser_context_->IsOffTheRecord()) {
+@@ -1518,6 +1523,14 @@ void RenderViewContextMenu::InitMenu() {
      menu_model_.AddItemWithStringId(IDC_SORA_KAIRI,
                                      IDS_SORA_CONTENT_CONTEXT_KAIRI);
-+  }
+   }
 +  if (!params_.selection_text.empty() &&
 +      params_.selection_text.size() <= kSoraFischipediaMaxSelection &&
 +      Profile::FromBrowserContext(browser_context_)
@@ -72,10 +72,11 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
 +          ->GetBoolean(kairi::kFischipediaMenuPref)) {
 +    menu_model_.AddItemWithStringId(kSoraSearchFischipediaCommandId,
 +                                    IDS_SORA_CONTENT_CONTEXT_FISCHIPEDIA);
-   }
++  }
  
    if (show_glic && glic_below_search) {
-@@ -3699,6 +3712,9 @@
+     MaybeAppendOpenGlicItem(/*add_separator=*/false);
+@@ -3838,6 +3851,9 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
      case IDC_SORA_KAIRI:
        return !!GetBrowser();
  
@@ -85,12 +86,10 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
      case IDC_CONTENT_CONTEXT_DELETE:
        return !!(params_.edit_flags & ContextMenuDataEditFlags::kCanDelete);
  
-@@ -4320,6 +4336,22 @@
- 
-     case IDC_CONTENT_CONTEXT_PASTE_AND_MATCH_STYLE:
+@@ -4476,6 +4492,22 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
        source_web_contents_->PasteAndMatchStyle();
-+      break;
-+
+       break;
+ 
 +    case kSoraSearchFischipediaCommandId:
 +#if !BUILDFLAG(IS_ANDROID)
 +      if (BrowserWindowInterface* browser = GetBrowser()) {
@@ -105,9 +104,11 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
 +        }
 +      }
 +#endif  // !BUILDFLAG(IS_ANDROID)
-       break;
- 
++      break;
++
      case IDC_SORA_KAIRI:
+       if (BrowserWindowInterface* const browser = GetBrowser()) {
+         sora::ToggleKairi(browser);
 diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resources/sora_kairi/app.css
 --- a/chrome/browser/resources/sora_kairi/app.css
 +++ b/chrome/browser/resources/sora_kairi/app.css
@@ -137,7 +138,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
    --label: color-mix(in srgb, var(--accent) 50%, black);
    --selected: color-mix(in srgb, var(--accent) 60%, transparent);
    --danger: oklch(55% 0.17 28);
-@@ -83,7 +73,6 @@
+@@ -83,7 +73,6 @@ button {
    outline-offset: 1px;
  }
  
@@ -145,7 +146,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .mark {
    background: var(--accent);
    border-radius: 4px;
-@@ -100,7 +89,6 @@
+@@ -100,7 +89,6 @@ button {
    }
  }
  
@@ -153,7 +154,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  
  #line {
    background: var(--surface);
-@@ -110,7 +98,6 @@
+@@ -110,7 +98,6 @@ button {
    max-height: 100vh;
  }
  
@@ -161,7 +162,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .card {
    animation: appear 120ms var(--ease-out);
    border-bottom: 1px solid var(--separator);
-@@ -153,7 +140,6 @@
+@@ -153,7 +140,6 @@ button {
    gap: 8px;
  }
  
@@ -169,7 +170,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .composer textarea {
    background: none;
    border: none;
-@@ -172,7 +158,6 @@
+@@ -172,7 +158,6 @@ button {
    font-weight: 400;
  }
  
@@ -177,7 +178,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .agent {
    appearance: none;
    background: var(--element);
-@@ -187,7 +172,6 @@
+@@ -187,7 +172,6 @@ button {
    background: var(--hover);
  }
  
@@ -185,7 +186,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .send {
    background: oklch(from var(--ink) l c h / 5%);
    border: 1px solid oklch(from var(--ink) l c h / 10%);
-@@ -201,7 +185,6 @@
+@@ -201,7 +185,6 @@ button {
    transition: background-color 100ms, transform 200ms;
  }
  
@@ -193,7 +194,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .send:not(.stop) {
    font-size: 13px;
    line-height: 1;
-@@ -226,7 +209,6 @@
+@@ -226,7 +209,6 @@ button {
    color: #fff;
  }
  
@@ -201,7 +202,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  
  .pills {
    align-items: center;
-@@ -283,8 +265,6 @@
+@@ -283,8 +265,6 @@ button {
    border-style: solid;
  }
  
@@ -210,7 +211,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .menu {
    animation: appear 120ms var(--ease-out);
    border-bottom: 1px solid var(--separator);
-@@ -312,7 +292,6 @@
+@@ -312,7 +292,6 @@ button {
    background: var(--hover);
  }
  
@@ -218,7 +219,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .commands .menu-item {
    min-height: 36px;
  }
-@@ -341,7 +320,6 @@
+@@ -341,7 +320,6 @@ button {
    font-weight: 500;
  }
  
@@ -226,7 +227,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  
  .approval {
    animation: appear 120ms var(--ease-out);
-@@ -378,7 +356,6 @@
+@@ -378,7 +356,6 @@ button {
    padding: 4px 6px;
  }
  
@@ -234,7 +235,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  
  .agent-tabs {
    border-bottom: 1px solid var(--separator);
-@@ -388,7 +365,6 @@
+@@ -388,7 +365,6 @@ button {
    padding: 8px 12px;
  }
  
@@ -242,7 +243,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .agent-tabs-title {
    color: var(--url);
    font-size: 12px;
-@@ -447,7 +423,6 @@
+@@ -447,7 +423,6 @@ button {
    width: 24px;
  }
  
@@ -250,7 +251,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  
  .answer {
    animation: appear 120ms var(--ease-out);
-@@ -468,7 +443,6 @@
+@@ -468,7 +443,6 @@ button {
    gap: 8px;
  }
  
@@ -258,7 +259,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .spinner {
    animation: loading 1s ease-in-out infinite;
    background: var(--accent);
-@@ -553,7 +527,6 @@
+@@ -553,7 +527,6 @@ pre code {
    padding-inline-start: 18px;
  }
  
@@ -266,7 +267,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .link {
    background: none;
    border: none;
-@@ -593,7 +566,6 @@
+@@ -593,7 +566,6 @@ pre code {
    color: var(--ink-2);
  }
  
@@ -274,7 +275,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  
  #chat {
    background: var(--panel);
-@@ -624,7 +596,6 @@
+@@ -624,7 +596,6 @@ pre code {
    flex: 1;
  }
  
@@ -282,7 +283,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .icon {
    background: none;
    border: none;
-@@ -655,7 +626,6 @@
+@@ -655,7 +626,6 @@ pre code {
    scrollbar-width: thin;
  }
  
@@ -290,7 +291,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  .question {
    align-self: flex-end;
    animation: appear 120ms var(--ease-out);
-@@ -673,7 +643,6 @@
+@@ -673,7 +643,6 @@ pre code {
    text-align: center;
  }
  
@@ -298,7 +299,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  #chat .bottom {
    display: flex;
    flex-direction: column;
-@@ -709,7 +678,6 @@
+@@ -709,7 +678,6 @@ pre code {
    padding: 6px;
  }
  
@@ -306,7 +307,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
  
  #settings {
    background: var(--page);
-@@ -927,7 +895,6 @@
+@@ -927,7 +895,6 @@ pre code {
    gap: 2px;
  }
  
@@ -317,12 +318,10 @@ diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resour
 diff --git a/chrome/browser/resources/sora_kairi/app.html.ts b/chrome/browser/resources/sora_kairi/app.html.ts
 --- a/chrome/browser/resources/sora_kairi/app.html.ts
 +++ b/chrome/browser/resources/sora_kairi/app.html.ts
-@@ -138,6 +138,15 @@
-       <button class="secondary add-command" @click="${this.onAddRoutineClick_}">
-         + $i18n{addRoutine}
+@@ -140,6 +140,15 @@ ${this.mode_ === 'settings' ? html`
        </button>
-+    </section>
-+
+     </section>
+ 
 +    <section>
 +      <h2>$i18n{fischTitle}</h2>
 +      <label class="radio">
@@ -330,13 +329,15 @@ diff --git a/chrome/browser/resources/sora_kairi/app.html.ts b/chrome/browser/re
 +            @change="${this.onFischMenuChange_}">
 +        $i18n{fischMenu}
 +      </label>
-     </section>
- 
++    </section>
++
      <section>
+       <h2>$i18n{memoryTitle}</h2>
+       <p>$i18n{memoryBody}</p>
 diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resources/sora_kairi/app.ts
 --- a/chrome/browser/resources/sora_kairi/app.ts
 +++ b/chrome/browser/resources/sora_kairi/app.ts
-@@ -34,6 +34,7 @@
+@@ -34,6 +34,7 @@ const BUILT_IN_COMMANDS: CommandChoice[] = [
    {id: 'fix', index: -1, label: '$i18n{cmdFix}', replaces: true},
    {id: 'translate', index: -1, label: '$i18n{cmdTranslate}', replaces: true},
    {id: 'summarize', index: -1, label: '$i18n{cmdSummarize}', replaces: false},
@@ -344,7 +345,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
    {id: 'explain', index: -1, label: '$i18n{cmdExplain}', replaces: false},
  ];
  
-@@ -614,6 +615,13 @@
+@@ -614,6 +615,13 @@ export class KairiAppElement extends KairiAppElementBase {
    }
  
  
@@ -361,7 +362,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
 diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/browser/resources/sora_kairi/browser_proxy.ts
 --- a/chrome/browser/resources/sora_kairi/browser_proxy.ts
 +++ b/chrome/browser/resources/sora_kairi/browser_proxy.ts
-@@ -56,6 +56,7 @@
+@@ -56,6 +56,7 @@ export interface KairiState {
    agentTabs: AgentTab[];
    chat?: boolean;
    routines: Routine[];
@@ -369,7 +370,7 @@ diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/brows
    page?: Tab;
    selection?: string;
    tabs: Tab[];
-@@ -184,6 +185,10 @@
+@@ -184,6 +185,10 @@ export class KairiBrowserProxy {
      chrome.send('kairiSetMemory', [text]);
    }
  
@@ -383,7 +384,7 @@ diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/brows
 diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
 --- a/chrome/browser/sora/BUILD.gn
 +++ b/chrome/browser/sora/BUILD.gn
-@@ -34,6 +34,7 @@
+@@ -34,6 +34,7 @@ test("sora_unittests") {
    sources = [
      "kairi/kairi_agent_unittest.cc",
      "kairi/kairi_commands_unittest.cc",
@@ -394,7 +395,7 @@ diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
 diff --git a/chrome/browser/sora/kairi/BUILD.gn b/chrome/browser/sora/kairi/BUILD.gn
 --- a/chrome/browser/sora/kairi/BUILD.gn
 +++ b/chrome/browser/sora/kairi/BUILD.gn
-@@ -20,12 +20,15 @@
+@@ -20,12 +20,15 @@ source_set("mcp") {
    sources = [
      "kairi_approval.cc",
      "kairi_approval.h",
@@ -410,7 +411,7 @@ diff --git a/chrome/browser/sora/kairi/BUILD.gn b/chrome/browser/sora/kairi/BUIL
    ]
  }
  
-@@ -35,6 +38,7 @@
+@@ -35,6 +38,7 @@ source_set("kairi") {
      "kairi_agent_process.h",
      "kairi_agent_tabs.cc",
      "kairi_agent_tabs.h",
@@ -418,7 +419,7 @@ diff --git a/chrome/browser/sora/kairi/BUILD.gn b/chrome/browser/sora/kairi/BUIL
      "kairi_mcp_server.cc",
      "kairi_mcp_server.h",
      "kairi_service.cc",
-@@ -64,6 +68,7 @@
+@@ -64,6 +68,7 @@ source_set("kairi") {
      "//components/viz/common",
      "//content/public/browser",
      "//net",
@@ -429,7 +430,7 @@ diff --git a/chrome/browser/sora/kairi/BUILD.gn b/chrome/browser/sora/kairi/BUIL
 diff --git a/chrome/browser/sora/kairi/kairi_agent.cc b/chrome/browser/sora/kairi/kairi_agent.cc
 --- a/chrome/browser/sora/kairi/kairi_agent.cc
 +++ b/chrome/browser/sora/kairi/kairi_agent.cc
-@@ -297,7 +297,9 @@
+@@ -297,7 +297,9 @@ std::string BuildPrompt(std::string_view question,
          "`tabs` lists the tabs. Sending, paying or deleting waits for the "
          "user's yes; if they say no, stop and ask. Never type passwords. "
          "The `memory` tool is your notebook about the user: read it when "
@@ -443,181 +444,19 @@ diff --git a/chrome/browser/sora/kairi/kairi_agent.cc b/chrome/browser/sora/kair
 diff --git a/chrome/browser/sora/kairi/kairi_commands.cc b/chrome/browser/sora/kairi/kairi_commands.cc
 --- a/chrome/browser/sora/kairi/kairi_commands.cc
 +++ b/chrome/browser/sora/kairi/kairi_commands.cc
-@@ -30,6 +30,12 @@
-     {"summarize",
+@@ -31,6 +31,12 @@ constexpr BuiltInCommand kBuiltIns[] = {
       "Summarize the text below in a few short bullet points, in its own "
       "language.",
-+     false},
+      false},
 +    {"fisch",
 +     "Look up the text below in Fischipedia, the official wiki of Fisch (the "
 +     "Roblox fishing game), with the fischipedia tool, and say what it is in "
 +     "the game in {language}: rarity, where and when to find it, bait, how "
 +     "to get it. Link the page.",
-      false},
++     false},
      {"explain",
       "Explain the text below simply, in {language}. If it is code, say what "
-diff --git a/chrome/browser/sora/kairi/kairi_mcp.cc b/chrome/browser/sora/kairi/kairi_mcp.cc
---- a/chrome/browser/sora/kairi/kairi_mcp.cc
-+++ b/chrome/browser/sora/kairi/kairi_mcp.cc
-@@ -271,6 +271,20 @@
-   {
-     base::DictValue properties;
-     properties.Set("action",
-+                   Property("string", "\"search\" (default) or \"page\"."));
-+    properties.Set("query", Property("string", "What to search for."));
-+    properties.Set("title", Property("string", "The page title, for page."));
-+    tools.Append(Tool(
-+        "fischipedia",
-+        "Fischipedia, the official wiki of Fisch (the Roblox fishing game): "
-+        "search it, then read a page (text and infobox: rarity, location, "
-+        "bait, weather, time). Use it for any question about Fisch and link "
-+        "the pages you used.",
-+        std::move(properties), base::ListValue()));
-+  }
-+  {
-+    base::DictValue properties;
-+    properties.Set("action",
-                    Property("string",
-                             "\"read\" (default), \"append\" or \"write\" "
-                             "(replaces it all)."));
-diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/kairi/kairi_service.cc
---- a/chrome/browser/sora/kairi/kairi_service.cc
-+++ b/chrome/browser/sora/kairi/kairi_service.cc
-@@ -26,6 +26,7 @@
- #include "chrome/browser/ui/browser_window/public/profile_browser_collection.h"
- #include "chrome/browser/ui/tabs/tab_strip_model.h"
- #include "chrome/browser/sora/kairi/kairi_agent_tabs.h"
-+#include "chrome/browser/sora/kairi/kairi_fischipedia.h"
- #include "chrome/browser/sora/kairi/kairi_commands.h"
- #include "chrome/browser/sora/kairi/kairi_routines.h"
- #include "chrome/browser/sora/kairi/kairi_mcp_server.h"
-@@ -152,6 +153,7 @@
-                    },
-                    weak_ptr_factory_.GetWeakPtr()));
-   tab_tools_ = std::make_unique<TabTools>(profile, agent_tabs_.get());
-+  fischipedia_ = std::make_unique<Fischipedia>(profile);
-   pref_registrar_.Init(profile->GetPrefs());
-   pref_registrar_.Add(kRoutinesPref,
-                       base::BindRepeating(&KairiService::ScheduleRoutines,
-@@ -184,6 +186,7 @@
-   registry->RegisterDictionaryPref(kSiteModesPref);
-   registry->RegisterListPref(kCommandsPref);
-   registry->RegisterListPref(kRoutinesPref);
-+  registry->RegisterBooleanPref(kFischipediaMenuPref, true);
- }
- 
- void KairiService::AddObserver(Observer* observer) {
-@@ -489,6 +492,10 @@
-     if (!conversation->token.empty() && conversation->token == token) {
-       if (tool == "memory") {
-         OnMemoryTool(arguments, std::move(done));
-+        return;
-+      }
-+      if (tool == "fischipedia") {
-+        fischipedia_->Call(arguments, std::move(done));
-         return;
-       }
-       if (conversation->read_only &&
-diff --git a/chrome/browser/sora/kairi/kairi_service.h b/chrome/browser/sora/kairi/kairi_service.h
---- a/chrome/browser/sora/kairi/kairi_service.h
-+++ b/chrome/browser/sora/kairi/kairi_service.h
-@@ -39,6 +39,7 @@
- 
- class AgentProcess;
- class AgentTabs;
-+class Fischipedia;
- class McpServer;
- class TabTools;
- 
-@@ -156,6 +157,7 @@
-   std::map<int, std::unique_ptr<Conversation>> conversations_;
-   std::unique_ptr<McpServer> mcp_server_;
-   std::unique_ptr<AgentTabs> agent_tabs_;
-+  std::unique_ptr<Fischipedia> fischipedia_;
-   std::unique_ptr<TabTools> tab_tools_;
-   std::map<int, Approval> approvals_;
-   base::WallClockTimer routine_timer_;
-diff --git a/chrome/browser/sora/sora_bangs_unittest.cc b/chrome/browser/sora/sora_bangs_unittest.cc
---- a/chrome/browser/sora/sora_bangs_unittest.cc
-+++ b/chrome/browser/sora/sora_bangs_unittest.cc
-@@ -22,6 +22,14 @@
-   EXPECT_EQ(youtube, Resolve(u"gato !YT preto"));
-   EXPECT_EQ(youtube, Resolve(u"  gato   !yt  preto "));
-   EXPECT_EQ(u"YouTube", ResolveBang(u"!yt a", "en")->name);
-+}
-+
-+TEST(SoraBangsTest, Fischipedia) {
-+  const std::string megalodon =
-+      "https://fischipedia.org/w/index.php?search=Ancient%20Megalodon";
-+  EXPECT_EQ(megalodon, Resolve(u"!fisch Ancient Megalodon"));
-+  EXPECT_EQ(megalodon, Resolve(u"Ancient Megalodon !fp"));
-+  EXPECT_EQ(u"Fischipedia", ResolveBang(u"!fisch x", "en")->name);
- }
- 
- TEST(SoraBangsTest, EscapesTheQuery) {
-diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
---- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
-+++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
-@@ -14,6 +14,7 @@
- #include "chrome/browser/sora/kairi/kairi_agent_tabs.h"
- #include "base/uuid.h"
- #include "chrome/browser/sora/kairi/kairi_commands.h"
-+#include "chrome/browser/sora/kairi/kairi_fischipedia.h"
- #include "chrome/browser/sora/kairi/kairi_routines.h"
- #include "chrome/common/chrome_isolated_world_ids.h"
- #include "chrome/browser/ui/browser_tabstrip.h"
-@@ -128,6 +129,16 @@
-   add("kairiGetToKnowMe", &SoraKairiHandler::HandleGetToKnowMe);
-   add("kairiGetMemory", &SoraKairiHandler::HandleGetMemory);
-   add("kairiSetMemory", &SoraKairiHandler::HandleSetMemory);
-+  web_ui()->RegisterMessageCallback(
-+      "kairiSetFischMenu",
-+      base::BindRepeating(
-+          [](content::WebUI* web_ui, const base::ListValue& args) {
-+            if (args.size() == 1 && args[0].is_bool()) {
-+              Profile::FromWebUI(web_ui)->GetPrefs()->SetBoolean(
-+                  kairi::kFischipediaMenuPref, args[0].GetBool());
-+            }
-+          },
-+          base::Unretained(web_ui())));
- }
- 
- void SoraKairiHandler::OnJavascriptAllowed() {
-@@ -207,6 +218,8 @@
-                             .Clone());
-   state.Set("selectionEditable", editable);
-   state.Set("agentTabs", DescribeAgentTabs());
-+  state.Set("fischMenu", Profile::FromWebUI(web_ui())->GetPrefs()->GetBoolean(
-+                             kairi::kFischipediaMenuPref));
-   state.Set("routines", Profile::FromWebUI(web_ui())
-                             ->GetPrefs()
-                             ->GetList(kairi::kRoutinesPref)
-diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
---- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
-+++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
-@@ -110,6 +110,9 @@
-       {"memorySaved", IDS_SORA_KAIRI_MEMORY_SAVED},
-       {"getToKnowMe", IDS_SORA_KAIRI_GET_TO_KNOW_ME},
-       {"getToKnowMeBody", IDS_SORA_KAIRI_GET_TO_KNOW_ME_BODY},
-+      {"cmdFisch", IDS_SORA_KAIRI_CMD_FISCH},
-+      {"fischTitle", IDS_SORA_KAIRI_FISCH_TITLE},
-+      {"fischMenu", IDS_SORA_KAIRI_FISCH_MENU},
-   };
-   source->AddLocalizedStrings(kStrings);
-   webui::SetupWebUIDataSource(source, kSoraKairiResources,
-diff --git a/components/omnibox/browser/sora_bangs.cc b/components/omnibox/browser/sora_bangs.cc
---- a/components/omnibox/browser/sora_bangs.cc
-+++ b/components/omnibox/browser/sora_bangs.cc
-@@ -46,6 +46,9 @@
-     {"eco", {u"Ecosia", "https://www.ecosia.org/search?q={}"}},
-     {"ecosia", {u"Ecosia", "https://www.ecosia.org/search?q={}"}},
-     {"fb", {u"Facebook", "https://www.facebook.com/search/top/?q={}"}},
-+    {"fisch",
-+     {u"Fischipedia", "https://fischipedia.org/w/index.php?search={}"}},
-+    {"fp", {u"Fischipedia", "https://fischipedia.org/w/index.php?search={}"}},
-     {"g", {u"Google", "https://www.google.com/search?q={}"}},
-     {"gh", {u"GitHub", "https://github.com/search?q={}"}},
-     {"gi", {u"Google Images", "https://www.google.com/search?tbm=isch&q={}"}},
+      "it does and point out bugs.",
 diff --git a/chrome/browser/sora/kairi/kairi_fischipedia.cc b/chrome/browser/sora/kairi/kairi_fischipedia.cc
 new file mode 100644
 --- /dev/null
@@ -1159,3 +998,165 @@ new file mode 100644
 +
 +}  // namespace
 +}  // namespace kairi
+diff --git a/chrome/browser/sora/kairi/kairi_mcp.cc b/chrome/browser/sora/kairi/kairi_mcp.cc
+--- a/chrome/browser/sora/kairi/kairi_mcp.cc
++++ b/chrome/browser/sora/kairi/kairi_mcp.cc
+@@ -268,6 +268,20 @@ base::ListValue GetMcpTools() {
+     tools.Append(Tool("screenshot", "What the tab shows, as an image.",
+                       std::move(properties), base::ListValue()));
+   }
++  {
++    base::DictValue properties;
++    properties.Set("action",
++                   Property("string", "\"search\" (default) or \"page\"."));
++    properties.Set("query", Property("string", "What to search for."));
++    properties.Set("title", Property("string", "The page title, for page."));
++    tools.Append(Tool(
++        "fischipedia",
++        "Fischipedia, the official wiki of Fisch (the Roblox fishing game): "
++        "search it, then read a page (text and infobox: rarity, location, "
++        "bait, weather, time). Use it for any question about Fisch and link "
++        "the pages you used.",
++        std::move(properties), base::ListValue()));
++  }
+   {
+     base::DictValue properties;
+     properties.Set("action",
+diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/kairi/kairi_service.cc
+--- a/chrome/browser/sora/kairi/kairi_service.cc
++++ b/chrome/browser/sora/kairi/kairi_service.cc
+@@ -26,6 +26,7 @@
+ #include "chrome/browser/ui/browser_window/public/profile_browser_collection.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
+ #include "chrome/browser/sora/kairi/kairi_agent_tabs.h"
++#include "chrome/browser/sora/kairi/kairi_fischipedia.h"
+ #include "chrome/browser/sora/kairi/kairi_commands.h"
+ #include "chrome/browser/sora/kairi/kairi_routines.h"
+ #include "chrome/browser/sora/kairi/kairi_mcp_server.h"
+@@ -152,6 +153,7 @@ KairiService::KairiService(Profile* profile)
+                    },
+                    weak_ptr_factory_.GetWeakPtr()));
+   tab_tools_ = std::make_unique<TabTools>(profile, agent_tabs_.get());
++  fischipedia_ = std::make_unique<Fischipedia>(profile);
+   pref_registrar_.Init(profile->GetPrefs());
+   pref_registrar_.Add(kRoutinesPref,
+                       base::BindRepeating(&KairiService::ScheduleRoutines,
+@@ -184,6 +186,7 @@ void KairiService::RegisterProfilePrefs(
+   registry->RegisterDictionaryPref(kSiteModesPref);
+   registry->RegisterListPref(kCommandsPref);
+   registry->RegisterListPref(kRoutinesPref);
++  registry->RegisterBooleanPref(kFischipediaMenuPref, true);
+ }
+ 
+ void KairiService::AddObserver(Observer* observer) {
+@@ -491,6 +494,10 @@ void KairiService::OnToolCall(const std::string& token,
+         OnMemoryTool(arguments, std::move(done));
+         return;
+       }
++      if (tool == "fischipedia") {
++        fischipedia_->Call(arguments, std::move(done));
++        return;
++      }
+       if (conversation->read_only &&
+           (tool == "click" || tool == "type" || tool == "select" ||
+            (tool == "navigate" &&
+diff --git a/chrome/browser/sora/kairi/kairi_service.h b/chrome/browser/sora/kairi/kairi_service.h
+--- a/chrome/browser/sora/kairi/kairi_service.h
++++ b/chrome/browser/sora/kairi/kairi_service.h
+@@ -39,6 +39,7 @@ namespace kairi {
+ 
+ class AgentProcess;
+ class AgentTabs;
++class Fischipedia;
+ class McpServer;
+ class TabTools;
+ 
+@@ -156,6 +157,7 @@ class KairiService : public KeyedService {
+   std::map<int, std::unique_ptr<Conversation>> conversations_;
+   std::unique_ptr<McpServer> mcp_server_;
+   std::unique_ptr<AgentTabs> agent_tabs_;
++  std::unique_ptr<Fischipedia> fischipedia_;
+   std::unique_ptr<TabTools> tab_tools_;
+   std::map<int, Approval> approvals_;
+   base::WallClockTimer routine_timer_;
+diff --git a/chrome/browser/sora/sora_bangs_unittest.cc b/chrome/browser/sora/sora_bangs_unittest.cc
+--- a/chrome/browser/sora/sora_bangs_unittest.cc
++++ b/chrome/browser/sora/sora_bangs_unittest.cc
+@@ -24,6 +24,14 @@ TEST(SoraBangsTest, BangAnywhere) {
+   EXPECT_EQ(u"YouTube", ResolveBang(u"!yt a", "en")->name);
+ }
+ 
++TEST(SoraBangsTest, Fischipedia) {
++  const std::string megalodon =
++      "https://fischipedia.org/w/index.php?search=Ancient%20Megalodon";
++  EXPECT_EQ(megalodon, Resolve(u"!fisch Ancient Megalodon"));
++  EXPECT_EQ(megalodon, Resolve(u"Ancient Megalodon !fp"));
++  EXPECT_EQ(u"Fischipedia", ResolveBang(u"!fisch x", "en")->name);
++}
++
+ TEST(SoraBangsTest, EscapesTheQuery) {
+   EXPECT_EQ("https://www.google.com/search?q=a%26b%3Dc%23d%20%C3%A9",
+             Resolve(u"!g a&b=c#d é"));
+diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
+--- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
++++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
+@@ -14,6 +14,7 @@
+ #include "chrome/browser/sora/kairi/kairi_agent_tabs.h"
+ #include "base/uuid.h"
+ #include "chrome/browser/sora/kairi/kairi_commands.h"
++#include "chrome/browser/sora/kairi/kairi_fischipedia.h"
+ #include "chrome/browser/sora/kairi/kairi_routines.h"
+ #include "chrome/common/chrome_isolated_world_ids.h"
+ #include "chrome/browser/ui/browser_tabstrip.h"
+@@ -128,6 +129,16 @@ void SoraKairiHandler::RegisterMessages() {
+   add("kairiGetToKnowMe", &SoraKairiHandler::HandleGetToKnowMe);
+   add("kairiGetMemory", &SoraKairiHandler::HandleGetMemory);
+   add("kairiSetMemory", &SoraKairiHandler::HandleSetMemory);
++  web_ui()->RegisterMessageCallback(
++      "kairiSetFischMenu",
++      base::BindRepeating(
++          [](content::WebUI* web_ui, const base::ListValue& args) {
++            if (args.size() == 1 && args[0].is_bool()) {
++              Profile::FromWebUI(web_ui)->GetPrefs()->SetBoolean(
++                  kairi::kFischipediaMenuPref, args[0].GetBool());
++            }
++          },
++          base::Unretained(web_ui())));
+ }
+ 
+ void SoraKairiHandler::OnJavascriptAllowed() {
+@@ -207,6 +218,8 @@ void SoraKairiHandler::OnAgents(
+                             .Clone());
+   state.Set("selectionEditable", editable);
+   state.Set("agentTabs", DescribeAgentTabs());
++  state.Set("fischMenu", Profile::FromWebUI(web_ui())->GetPrefs()->GetBoolean(
++                             kairi::kFischipediaMenuPref));
+   state.Set("routines", Profile::FromWebUI(web_ui())
+                             ->GetPrefs()
+                             ->GetList(kairi::kRoutinesPref)
+diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
+--- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
++++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
+@@ -110,6 +110,9 @@ SoraKairiUI::SoraKairiUI(content::WebUI* web_ui)
+       {"memorySaved", IDS_SORA_KAIRI_MEMORY_SAVED},
+       {"getToKnowMe", IDS_SORA_KAIRI_GET_TO_KNOW_ME},
+       {"getToKnowMeBody", IDS_SORA_KAIRI_GET_TO_KNOW_ME_BODY},
++      {"cmdFisch", IDS_SORA_KAIRI_CMD_FISCH},
++      {"fischTitle", IDS_SORA_KAIRI_FISCH_TITLE},
++      {"fischMenu", IDS_SORA_KAIRI_FISCH_MENU},
+   };
+   source->AddLocalizedStrings(kStrings);
+   webui::SetupWebUIDataSource(source, kSoraKairiResources,
+diff --git a/components/omnibox/browser/sora_bangs.cc b/components/omnibox/browser/sora_bangs.cc
+--- a/components/omnibox/browser/sora_bangs.cc
++++ b/components/omnibox/browser/sora_bangs.cc
+@@ -46,6 +46,9 @@ constexpr auto kBangs = base::MakeFixedFlatMap<std::string_view, Bang>({
+     {"eco", {u"Ecosia", "https://www.ecosia.org/search?q={}"}},
+     {"ecosia", {u"Ecosia", "https://www.ecosia.org/search?q={}"}},
+     {"fb", {u"Facebook", "https://www.facebook.com/search/top/?q={}"}},
++    {"fisch",
++     {u"Fischipedia", "https://fischipedia.org/w/index.php?search={}"}},
++    {"fp", {u"Fischipedia", "https://fischipedia.org/w/index.php?search={}"}},
+     {"g", {u"Google", "https://www.google.com/search?q={}"}},
+     {"gh", {u"GitHub", "https://github.com/search?q={}"}},
+     {"gi", {u"Google Images", "https://www.google.com/search?tbm=isch&q={}"}},

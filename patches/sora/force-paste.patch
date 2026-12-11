@@ -1,7 +1,7 @@
 diff --git a/chrome/app/chrome_command_ids.h b/chrome/app/chrome_command_ids.h
 --- a/chrome/app/chrome_command_ids.h
 +++ b/chrome/app/chrome_command_ids.h
-@@ -374,6 +374,7 @@
+@@ -366,6 +366,7 @@
  #define IDC_CONTENT_CONTEXT_REDO 50155
  #define IDC_CONTENT_CONTEXT_SELECTALL 50156
  #define IDC_CONTENT_CONTEXT_PASTE_AND_MATCH_STYLE 50157
@@ -12,12 +12,13 @@ diff --git a/chrome/app/chrome_command_ids.h b/chrome/app/chrome_command_ids.h
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -10926,4 +10926,5 @@
+@@ -9619,4 +9619,5 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="5687548043782338120">{COUNT, plural, =1 {Descarregar guia} other {Descarregar guias}}</translation>
  <translation id="3922489995909523813">Redefinir guia fixada</translation>
  <translation id="5367160832250654235">Substituir URL fixada pela atual</translation>
 +<translation id="4921925357620545256">Colar à força</translation>
  </translationbundle>
+\ No newline at end of file
 diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 --- a/chrome/app/sora_strings.grdp
 +++ b/chrome/app/sora_strings.grdp
@@ -32,7 +33,7 @@ diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
 --- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
 +++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
-@@ -765,6 +765,10 @@
+@@ -800,6 +800,10 @@ int CollapseCommandsForUMA(int id) {
      return IDC_CONTENT_CONTEXT_PROTOCOL_HANDLER_FIRST;
    }
  
@@ -43,7 +44,7 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
    if (id >= IDC_SPELLCHECK_LANGUAGES_FIRST &&
        id <= IDC_SPELLCHECK_LANGUAGES_LAST) {
      return IDC_SPELLCHECK_LANGUAGES_FIRST;
-@@ -3160,6 +3164,8 @@
+@@ -3294,6 +3298,8 @@ void RenderViewContextMenu::AppendOtherEditableItems() {
      menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_PASTE_AND_MATCH_STYLE,
                                      IDS_CONTENT_CONTEXT_PASTE_AND_MATCH_STYLE);
    }
@@ -52,7 +53,7 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
  
  #if BUILDFLAG(IS_CHROMEOS)
    // Insert a submenu of clipboard history descriptors.
-@@ -3677,6 +3683,9 @@
+@@ -3816,6 +3822,9 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
      case IDC_CONTENT_CONTEXT_PASTE_AND_MATCH_STYLE:
        return IsPasteAndMatchStyleEnabled();
  
@@ -62,11 +63,10 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
      case IDC_CONTENT_CONTEXT_DELETE:
        return !!(params_.edit_flags & ContextMenuDataEditFlags::kCanDelete);
  
-@@ -4299,6 +4308,24 @@
-     case IDC_CONTENT_CONTEXT_PASTE_AND_MATCH_STYLE:
+@@ -4454,6 +4463,24 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
        source_web_contents_->PasteAndMatchStyle();
        break;
-+
+ 
 +    case IDC_CONTENT_CONTEXT_SORA_FORCE_PASTE: {
 +      std::optional<ui::DataTransferEndpoint> data_dst;
 +      if (auto endpoint = CreateDataEndpoint(/*notify_if_restricted=*/true)) {
@@ -84,6 +84,7 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
 +              source_web_contents_->GetWeakPtr()));
 +      break;
 +    }
- 
++
      case IDC_CONTENT_CONTEXT_DELETE:
        source_web_contents_->Delete();
+       break;

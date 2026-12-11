@@ -12,7 +12,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
  import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
  
  import {getCss} from './app.css.js';
-@@ -30,12 +33,12 @@
+@@ -30,12 +33,12 @@ export interface CommandChoice {
  }
  
  const BUILT_IN_COMMANDS: CommandChoice[] = [
@@ -31,7 +31,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
  ];
  
  function readMode(): Mode {
-@@ -633,7 +636,7 @@
+@@ -633,7 +636,7 @@ export class KairiAppElement extends KairiAppElementBase {
    }
  
    protected memorySaveLabel_(): string {
@@ -40,7 +40,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
    }
  
    protected onGetToKnowMeClick_() {
-@@ -644,11 +647,11 @@
+@@ -644,11 +647,11 @@ export class KairiAppElement extends KairiAppElementBase {
    protected approvalAction_(): string {
      switch (this.approval_?.action) {
        case 'submit':
@@ -55,7 +55,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
      }
    }
  
-@@ -738,7 +741,7 @@
+@@ -738,7 +741,7 @@ export class KairiAppElement extends KairiAppElementBase {
    }
  
    protected agentStatusLabel_(agent: Agent): string {
@@ -64,7 +64,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
    }
  
    protected useClass_(agent: Agent): string {
-@@ -746,7 +749,7 @@
+@@ -746,7 +749,7 @@ export class KairiAppElement extends KairiAppElementBase {
    }
  
    protected useLabel_(agent: Agent): string {
@@ -73,7 +73,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
    }
  
    protected isChatView_(): boolean {
-@@ -789,11 +792,11 @@
+@@ -789,11 +792,11 @@ export class KairiAppElement extends KairiAppElementBase {
    }
  
    protected copyLabel_(): string {
@@ -87,7 +87,7 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
    }
  
    protected inputRows_(): number {
-@@ -805,11 +808,11 @@
+@@ -805,11 +808,11 @@ export class KairiAppElement extends KairiAppElementBase {
    }
  
    protected sendLabel_(): string {
@@ -101,10 +101,25 @@ diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resourc
    }
  
  
+diff --git a/chrome/browser/sora/kairi/kairi_agent.cc b/chrome/browser/sora/kairi/kairi_agent.cc
+--- a/chrome/browser/sora/kairi/kairi_agent.cc
++++ b/chrome/browser/sora/kairi/kairi_agent.cc
+@@ -225,7 +225,10 @@ std::vector<std::string> BuildAgentArgs(AgentKind kind,
+                      key + ".bearer_token_env_var=\"" +
+                          std::string(kMcpTokenEnvVar) + "\"",
+                      "-c", key + ".tool_timeout_sec=" +
+-                               base::NumberToString(kMcpToolTimeoutSeconds)});
++                               base::NumberToString(kMcpToolTimeoutSeconds),
++                     // codex exec can't ask, so it would decline every Sora
++                     // tool; Sora's own approval card gates sensitive actions.
++                     "-c", key + ".default_tools_approval_mode=\"approve\""});
+       }
+       if (!request.resume_session.empty()) {
+         args.insert(args.end(), {"resume", request.resume_session});
 diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/kairi/kairi_tab_tools.cc
 --- a/chrome/browser/sora/kairi/kairi_tab_tools.cc
 +++ b/chrome/browser/sora/kairi/kairi_tab_tools.cc
-@@ -226,6 +226,14 @@
+@@ -226,6 +226,14 @@ constexpr char kTypeScript[] = R"JS(((ref, text, clear) => {
    return 'ok';
  })($1, $2, $3))JS";
  
@@ -119,7 +134,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
  constexpr char kSelectScript[] = R"JS(((ref, value) => {
    const kairi = globalThis.__soraKairi;
    const el = kairi && kairi.refs.get(ref);
-@@ -771,6 +779,23 @@
+@@ -771,6 +779,23 @@ void TabTools::Perform(Context context, base::DictValue element) {
    const std::string ref = *context.arguments.FindString("ref");
  
    if (context.tool == "click") {
@@ -143,18 +158,3 @@ diff --git a/chrome/browser/sora/kairi/kairi_tab_tools.cc b/chrome/browser/sora/
      Click(contents, point);
      std::move(context.done).Run(Text("Clicked."));
      return;
-diff --git a/chrome/browser/sora/kairi/kairi_agent.cc b/chrome/browser/sora/kairi/kairi_agent.cc
---- a/chrome/browser/sora/kairi/kairi_agent.cc
-+++ b/chrome/browser/sora/kairi/kairi_agent.cc
-@@ -225,7 +225,10 @@
-                      key + ".bearer_token_env_var=\"" +
-                          std::string(kMcpTokenEnvVar) + "\"",
-                      "-c", key + ".tool_timeout_sec=" +
--                               base::NumberToString(kMcpToolTimeoutSeconds)});
-+                               base::NumberToString(kMcpToolTimeoutSeconds),
-+                     // codex exec can't ask, so it would decline every Sora
-+                     // tool; Sora's own approval card gates sensitive actions.
-+                     "-c", key + ".default_tools_approval_mode=\"approve\""});
-       }
-       if (!request.resume_session.empty()) {
-         args.insert(args.end(), {"resume", request.resume_session});

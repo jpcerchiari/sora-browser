@@ -1,12 +1,13 @@
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -10927,4 +10927,5 @@
+@@ -9620,4 +9620,5 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="3922489995909523813">Redefinir guia fixada</translation>
  <translation id="5367160832250654235">Substituir URL fixada pela atual</translation>
  <translation id="4921925357620545256">Colar à força</translation>
 +<translation id="7569086281598831900">Abrir novas guias ao lado da guia atual</translation>
  </translationbundle>
+\ No newline at end of file
 diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 --- a/chrome/app/sora_strings.grdp
 +++ b/chrome/app/sora_strings.grdp
@@ -21,7 +22,7 @@ diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
 --- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
 +++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
-@@ -296,6 +296,8 @@
+@@ -297,6 +297,8 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
        settings_api::PrefType::kBoolean;
    (*s_allowlist)[tab_groups::prefs::kAutoPinNewTabGroups] =
        settings_api::PrefType::kBoolean;
@@ -33,7 +34,7 @@ diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chro
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
-@@ -223,6 +223,11 @@
+@@ -222,6 +222,11 @@ export function getHtml(this: SettingsAppearancePageElement) {
          ?hidden="${this.showOrganizerPanelEnabled_}">
      </settings-toggle-button>
  
@@ -48,7 +49,7 @@ diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.h
 diff --git a/chrome/browser/ui/tabs/tab_strip_model.cc b/chrome/browser/ui/tabs/tab_strip_model.cc
 --- a/chrome/browser/ui/tabs/tab_strip_model.cc
 +++ b/chrome/browser/ui/tabs/tab_strip_model.cc
-@@ -70,6 +70,7 @@
+@@ -73,6 +73,7 @@
  #include "chrome/browser/ui/tabs/tab_muted_utils.h"
  #include "chrome/browser/ui/tabs/tab_strip_model_delegate.h"
  #include "chrome/browser/ui/tabs/tab_strip_model_observer.h"
@@ -56,15 +57,15 @@ diff --git a/chrome/browser/ui/tabs/tab_strip_model.cc b/chrome/browser/ui/tabs/
  #include "chrome/browser/ui/tabs/tab_strip_user_gesture_details.h"
  #include "chrome/browser/ui/tabs/tab_utils.h"
  #include "chrome/browser/ui/tabs/vertical_tab_strip_metrics.h"
-@@ -90,6 +91,7 @@
- #include "components/content_settings/core/common/content_settings.h"
- #include "components/content_settings/core/common/content_settings_types.h"
+@@ -94,6 +95,7 @@
+ #include "components/contextual_tasks/public/features.h"
  #include "components/feature_engagement/public/feature_constants.h"
+ #include "components/omnibox/common/composebox_features.h"
 +#include "components/prefs/pref_service.h"
  #include "components/reading_list/core/reading_list_model.h"
  #include "components/sessions/core/session_id.h"
  #include "components/split_tabs/split_tab_id.h"
-@@ -5918,6 +5920,10 @@
+@@ -6286,6 +6288,10 @@ int TabStripModel::DetermineInsertionIndex(ui::PageTransition transition,
      // with the opener.
      return index + 1;
    }
@@ -78,7 +79,7 @@ diff --git a/chrome/browser/ui/tabs/tab_strip_model.cc b/chrome/browser/ui/tabs/
 diff --git a/chrome/browser/ui/tabs/tab_strip_prefs.cc b/chrome/browser/ui/tabs/tab_strip_prefs.cc
 --- a/chrome/browser/ui/tabs/tab_strip_prefs.cc
 +++ b/chrome/browser/ui/tabs/tab_strip_prefs.cc
-@@ -34,6 +34,7 @@
+@@ -34,6 +34,7 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
    registry->RegisterTimePref(prefs::kVerticalTabsEverythingMenuLastPressed,
                               base::Time());
    registry->RegisterBooleanPref(prefs::kSoraCompactModeEnabled, false);
@@ -89,20 +90,20 @@ diff --git a/chrome/browser/ui/tabs/tab_strip_prefs.cc b/chrome/browser/ui/tabs/
 diff --git a/chrome/browser/ui/tabs/tab_strip_prefs.h b/chrome/browser/ui/tabs/tab_strip_prefs.h
 --- a/chrome/browser/ui/tabs/tab_strip_prefs.h
 +++ b/chrome/browser/ui/tabs/tab_strip_prefs.h
-@@ -13,6 +13,9 @@
- class BrowserWindowInterface;
+@@ -14,6 +14,9 @@ class BrowserWindowInterface;
  
  namespace tabs {
-+
+ 
 +inline constexpr char kSoraNewTabNextToActive[] =
 +    "sora.tabs.new_tab_next_to_active";
- 
++
  enum class TabSearchPosition {
    kLeadingHorizontalTabstrip,
+   kVerticalTabstrip,
 diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
 --- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
 +++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
-@@ -619,6 +619,7 @@
+@@ -595,6 +595,7 @@ void AddAppearanceStrings(content::WebUIDataSource* html_source,
        {"showTabGroupsInBookmarksBar",
         IDS_SETTINGS_SHOW_TAB_GROUPS_IN_BOOKMARKS_BAR},
        {"autoPinNewTabGroups", IDS_SETTINGS_AUTO_PIN_NEW_TAB_GROUPS},

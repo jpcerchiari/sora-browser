@@ -1,17 +1,17 @@
 diff --git a/chrome/browser/ui/color/sora_color_mixer.cc b/chrome/browser/ui/color/sora_color_mixer.cc
 --- a/chrome/browser/ui/color/sora_color_mixer.cc
 +++ b/chrome/browser/ui/color/sora_color_mixer.cc
-@@ -56,6 +56,9 @@
- constexpr SkAlpha kHoverAlpha = 0x12;
+@@ -57,6 +57,9 @@ constexpr SkAlpha kHoverAlpha = 0x12;
  constexpr SkAlpha kPressedAlpha = 0x1A;
  constexpr SkAlpha kIconAlpha = 0xB3;
-+
+ 
 +constexpr SkColor kSoraOmniboxSurfaceLight = SK_ColorWHITE;
 +constexpr SkColor kSoraOmniboxSurfaceDark = SkColorSetRGB(0x18, 0x18, 0x18);
- 
++
  struct SoraEssentialsPalette {
    SkColor hover_veil;
-@@ -154,6 +157,11 @@
+   SkAlpha hover_alpha;
+@@ -154,6 +157,11 @@ void AddSoraColorMixer(ui::ColorProvider* provider,
    mixer[kColorToolbarBackgroundSubtleEmphasisHovered] =
        ui::AlphaBlend({p.element_hover}, background, p.element_hover_alpha);
  
@@ -26,19 +26,20 @@ diff --git a/chrome/browser/ui/color/sora_color_mixer.cc b/chrome/browser/ui/col
 diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/browser/ui/views/location_bar/location_bar_view.cc
 --- a/chrome/browser/ui/views/location_bar/location_bar_view.cc
 +++ b/chrome/browser/ui/views/location_bar/location_bar_view.cc
-@@ -15,8 +15,11 @@
+@@ -15,9 +15,12 @@
  #include "base/functional/bind.h"
  #include "base/functional/callback_helpers.h"
  #include "base/metrics/field_trial_params.h"
 +#include "base/numerics/safe_conversions.h"
 +#include "base/scoped_observation.h"
+ #include "base/task/sequenced_task_runner.h"
  #include "base/trace_event/trace_event.h"
  #include "build/build_config.h"
 +#include "cc/paint/paint_flags.h"
  #include "chrome/app/vector_icons/vector_icons.h"
  #include "chrome/browser/actor/ui/actor_ui_window_controller.h"
  #include "chrome/browser/autocomplete/aim_eligibility_service_factory.h"
-@@ -142,9 +145,15 @@
+@@ -144,9 +147,15 @@
  #include "ui/events/event.h"
  #include "ui/gfx/animation/slide_animation.h"
  #include "ui/gfx/canvas.h"
@@ -54,7 +55,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
  #include "ui/gfx/text_utils.h"
  #include "ui/gfx/vector_icon_types.h"
  #include "ui/menus/simple_menu_model.h"
-@@ -165,6 +174,9 @@
+@@ -167,6 +176,9 @@
  #include "ui/views/style/typography_provider.h"
  #include "ui/views/view.h"
  #include "ui/views/view_class_properties.h"
@@ -64,7 +65,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
  #include "ui/views/view_utils.h"
  #include "ui/views/widget/widget.h"
  
-@@ -202,6 +214,163 @@
+@@ -204,6 +216,163 @@ bool CanHostWebUIOmnibox(BrowserWindowInterface* browser, bool is_popup_mode) {
    return !web_app::AppBrowserController::IsWebApp(browser) &&
           browser->GetType() != BrowserWindowInterface::Type::TYPE_DEVTOOLS;
  }
@@ -228,17 +229,17 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
  }  // namespace
  
  using content::WebContents;
-@@ -255,7 +424,8 @@
-           // Show focus ring when the Omnibox is visibly focused and either the
-           // popup is closed or it's the full WebUI popup, which keeps the
-           // focused look (see `ShouldUsePopupOpenAppearance()`).
+@@ -267,7 +436,8 @@ LocationBarView::LocationBarView(BrowserWindowInterface* browser,
+               v->omnibox_popup_view_ && v->omnibox_popup_view_->popup_host() &&
+               v->omnibox_popup_view_->popup_host()
+                   ->CompletedFirstVisuallyNonEmptyPaint();
 -          return v->GetOmniboxController()->edit_model()->is_caret_visible() &&
 +          return !v->sora_floating_ &&
 +                 v->GetOmniboxController()->edit_model()->is_caret_visible() &&
-                  !v->ShouldUsePopupOpenAppearance();
+                  !v->ShouldUsePopupOpenAppearance() &&
+                  !full_popup_completed_first_paint;
          }));
-     views::FocusRing::Get(this)->SetOutsetFocusRingDisabled(true);
-@@ -278,6 +448,11 @@
+@@ -291,6 +461,11 @@ LocationBarView::LocationBarView(BrowserWindowInterface* browser,
  }
  
  LocationBarView::~LocationBarView() {
@@ -250,9 +251,9 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
    // Remove selected keyword view since it has a raw_ptr to the omnibox
    // controller.
    auto selected_keyword_view = RemoveChildViewT(selected_keyword_view_.get());
-@@ -290,7 +465,8 @@
-   // holds a raw_ptr to the omnibox controller.
+@@ -304,7 +479,8 @@ LocationBarView::~LocationBarView() {
    popup_state_changed_subscription_ = base::CallbackListSubscription();
+   omnibox_popup_presenter_ = nullptr;
    omnibox_popup_view_.reset();
 -  RemoveChildViewT(omnibox_view_.ExtractAsDangling());
 +  views::View* const omnibox_parent = omnibox_view_->parent();
@@ -260,7 +261,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
  }
  
  void LocationBarView::Init() {
-@@ -681,6 +857,9 @@
+@@ -721,6 +897,9 @@ void LocationBarView::AddedToWidget() {
  }
  
  void LocationBarView::RemovedFromWidget() {
@@ -270,7 +271,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
    // No-op unless registered (see above).
    if (focus_manager_) {
      focus_manager_->RemoveFocusChangeListener(this);
-@@ -688,8 +867,22 @@
+@@ -728,8 +907,22 @@ void LocationBarView::RemovedFromWidget() {
    }
  }
  
@@ -294,7 +295,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
      NotifyFocusChanged();
    }
  
-@@ -986,8 +1179,9 @@
+@@ -1003,8 +1196,9 @@ void LocationBarView::Layout(PassKey) {
    // the rounded ends.
    location_bounds.Intersect(GetLocalBoundsWithoutEndcaps());
  
@@ -306,7 +307,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
      // Short circuit the below logic when the additional views aren't visible.
      // This is necessary as resizing the omnibox can throw off it's scroll,
      // i.e., which chars are visible when its text overflows its width.
-@@ -1132,7 +1326,7 @@
+@@ -1157,7 +1351,7 @@ bool LocationBarView::ShouldCloseOmniboxPopup(ui::MouseEvent* event) {
  
    auto* const view = static_cast<views::View*>(event->target());
    CHECK(view);
@@ -315,7 +316,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
  }
  
  ChipController* LocationBarView::GetChipController() {
-@@ -1205,6 +1399,12 @@
+@@ -1225,6 +1419,12 @@ gfx::Rect LocationBarView::Bounds() const {
  }
  
  gfx::Rect LocationBarView::BoundsInScreen() const {
@@ -328,7 +329,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
    return GetBoundsInScreen();
  }
  
-@@ -1421,6 +1621,20 @@
+@@ -1511,6 +1711,20 @@ gfx::Rect LocationBarView::GetLocalBoundsWithoutEndcaps() const {
  }
  
  void LocationBarView::RefreshBackground() {
@@ -349,12 +350,10 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
    const double opacity = hover_animation_.GetCurrentValue();
    const bool is_caret_visible =
        GetOmniboxController()->edit_model()->is_caret_visible();
-@@ -1812,6 +2026,111 @@
-   canvas->DrawLine(gfx::PointF(bounds.x(), bounds.bottom() - 1),
-                    gfx::PointF(bounds.right(), bounds.bottom() - 1),
+@@ -1934,6 +2148,111 @@ void LocationBarView::OnPaintBorder(gfx::Canvas* canvas) {
                     border_color);
-+}
-+
+ }
+ 
 +void LocationBarView::PaintChildren(const views::PaintInfo& paint_info) {
 +  if (sora_floating_) {
 +    return;
@@ -458,10 +457,12 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
 +  } else {
 +    omnibox_popup_view_->UpdatePopupAppearance();
 +  }
- }
- 
++}
++
  bool LocationBarView::OnMousePressed(const ui::MouseEvent& event) {
-@@ -2263,7 +2582,7 @@
+   return omnibox_view_->OnMousePressed(
+       AdjustMouseEventLocationForOmniboxView(event));
+@@ -2402,7 +2721,7 @@ bool LocationBarView::IsFocusWithin() const {
      }
    }
    const views::FocusManager* const focus_manager = GetFocusManager();
@@ -495,7 +496,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.h b/chrome/b
  
  #if BUILDFLAG(IS_MAC)
  #include "components/webapps/common/web_app_id.h"
-@@ -242,6 +245,7 @@
+@@ -240,6 +243,7 @@ class LocationBarView
    void ChildPreferredSizeChanged(views::View* child) override;
  
    // views::FocusChangeListener:
@@ -503,7 +504,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.h b/chrome/b
    void OnDidChangeFocus(views::View* before, views::View* now) override;
  
    // IconLabelBubbleView::Delegate:
-@@ -279,6 +283,8 @@
+@@ -279,6 +283,8 @@ class LocationBarView
  
    void OnOmniboxFocused();
    void OpenOmniboxPopup(bool query_zps = true);
@@ -512,7 +513,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.h b/chrome/b
    void OnOmniboxBlurred();
    // Returns true if Full WebUI Omnibox is enabled and ready to handle focus.
    bool IsFullWebUiOmniboxReady() const;
-@@ -446,6 +452,7 @@
+@@ -463,6 +469,7 @@ class LocationBarView
    void VisibilityChanged(views::View* starting_from, bool is_visible) override;
    void OnFocus() override;
    void OnPaintBorder(gfx::Canvas* canvas) override;
@@ -520,9 +521,9 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.h b/chrome/b
    // LocationBarView directs mouse button events from
    // |omnibox_additional_text_view_| to |omnibox_view_| so that e.g., clicking
    // the former will focus the latter.
-@@ -673,6 +680,17 @@
+@@ -700,6 +707,17 @@ class LocationBarView
  
-   void OnMiddleClickPaste(base::TimeTicks event_timestamp, std::u16string text);
+   base::CallbackListSubscription tab_dragging_status_subscription_;
  
 +  bool SoraShouldFloatOnFocus() const;
 +  void SoraSetFloating(bool floating);
@@ -541,7 +542,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.h b/chrome/b
 diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc b/chrome/browser/ui/views/omnibox/omnibox_view_views.cc
 --- a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc
 +++ b/chrome/browser/ui/views/omnibox/omnibox_view_views.cc
-@@ -1776,7 +1776,10 @@
+@@ -1767,7 +1767,10 @@ void OmniboxViewViews::OnGestureEvent(ui::GestureEvent* event) {
      controller()->edit_model()->StartZeroSuggestRequest();
    }
  
@@ -553,7 +554,7 @@ diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc b/chrome/brow
  
    if (select_all_on_gesture_tap_ &&
        event->type() == ui::EventType::kGestureTap) {
-@@ -2306,8 +2309,15 @@
+@@ -2306,8 +2309,15 @@ bool OmniboxViewViews::HandleKeyEvent(views::Textfield* textfield,
        }
        return true;
      }
@@ -574,7 +575,7 @@ diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc b/chrome/brow
 diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.h b/chrome/browser/ui/views/omnibox/omnibox_view_views.h
 --- a/chrome/browser/ui/views/omnibox/omnibox_view_views.h
 +++ b/chrome/browser/ui/views/omnibox/omnibox_view_views.h
-@@ -159,6 +159,10 @@
+@@ -164,6 +164,10 @@ class OmniboxViewViews
  
    void SoraUpdateTextWeight();
  
@@ -585,7 +586,7 @@ diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.h b/chrome/brows
    // OmniboxView:
    void EmphasizeURLComponents() override;
    void Update() override;
-@@ -484,6 +488,8 @@
+@@ -505,6 +509,8 @@ class OmniboxViewViews
    // and gets a tap. So we use this variable to remember focus state before tap.
    bool select_all_on_gesture_tap_ = false;
  
@@ -597,7 +598,7 @@ diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.h b/chrome/brows
 diff --git a/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc b/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc
 --- a/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc
 +++ b/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc
-@@ -163,6 +163,16 @@
+@@ -165,6 +165,16 @@ class TopBackgroundView : public views::View {
  
    void OnThemeChanged() override {
      views::View::OnThemeChanged();
@@ -614,7 +615,7 @@ diff --git a/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc b/
      const SkColor background_color =
          GetColorProvider()->GetColor(kColorOmniboxResultsBackground);
  
-@@ -171,7 +181,8 @@
+@@ -173,7 +183,8 @@ class TopBackgroundView : public views::View {
      // not antialiased, since the goal is to completely cover the underlying
      // pixels, and AA would let those on the edge partly bleed through.
      SetBackground(LocationBarView::CreateRoundRectBackground(
@@ -624,7 +625,7 @@ diff --git a/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc b/
          SkBlendMode::kSrc, false));
    }
  
-@@ -234,7 +245,9 @@
+@@ -236,7 +247,9 @@ RoundedOmniboxResultsFrame::RoundedOmniboxResultsFrame(
      views::View* contents,
      LocationBar* location_bar,
      bool forward_mouse_events)
@@ -635,7 +636,7 @@ diff --git a/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc b/
    const int corner_radius = views::LayoutProvider::Get()->GetCornerRadiusMetric(
        ChromeShapeContextTokens::kOmniboxExpandedRadius);
    auto* webui_content = GetOmniboxPopupWebUIBaseContent();
-@@ -386,10 +399,19 @@
+@@ -393,11 +406,20 @@ void RoundedOmniboxResultsFrame::Layout(PassKey) {
  
    if (top_background_->GetVisible()) {
      gfx::Rect top_bounds(contents_host_->GetContentsBounds());
@@ -644,7 +645,7 @@ diff --git a/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc b/
      top_bounds.Inset(GetLocationBarAlignmentInsets());
      top_background_->SetBoundsRect(top_bounds);
    }
-+
+ 
 +#if defined(USE_AURA)
 +  if (forward_mouse_events_ && GetWidget() && GetWidget()->GetNativeWindow()) {
 +    if (aura::WindowTargeter* const targeter =
@@ -653,12 +654,13 @@ diff --git a/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc b/
 +    }
 +  }
 +#endif  // USE_AURA
- 
++
    // `contents_` is null once it has been extracted during widget teardown (see
    // `OmniboxPopupPresenterBase::OnWidgetClosed()`). The widget can still be
-@@ -477,7 +499,19 @@
+   // laid out by the compositor between that point and its actual destruction,
+@@ -508,7 +530,19 @@ void RoundedOmniboxResultsFrame::OnMouseEvent(ui::MouseEvent* event) {
  // Insets used to position |contents_| within |contents_host_|.
- gfx::Insets RoundedOmniboxResultsFrame::GetContentInsets() {
+ gfx::Insets RoundedOmniboxResultsFrame::GetContentInsets() const {
    return gfx::Insets::TLBR(
 -      GetNonResultSectionHeight(top_background_->GetVisible()), 0, 0, 0);
 +      SoraGetNonResultSectionHeight(top_background_->GetVisible()), 0, 0, 0);
@@ -680,16 +682,16 @@ diff --git a/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc b/
 diff --git a/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.h b/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.h
 --- a/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.h
 +++ b/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.h
-@@ -77,6 +77,8 @@
+@@ -89,6 +89,8 @@ class RoundedOmniboxResultsFrame : public views::View {
  
-   gfx::Insets GetContentInsets();
+   gfx::Insets GetContentInsets() const;
  
 +  int SoraGetNonResultSectionHeight(bool include_cutout) const;
 +
    raw_ptr<views::View> top_background_ = nullptr;
    raw_ptr<views::View> contents_host_ = nullptr;
    raw_ptr<views::View> contents_;
-@@ -87,6 +89,8 @@
+@@ -99,6 +101,8 @@ class RoundedOmniboxResultsFrame : public views::View {
    // True when the WebUI paints the popup's background, rounded corners and
    // drop shadow instead of this frame. Determined at construction.
    bool draw_shadow_in_webui_ = false;

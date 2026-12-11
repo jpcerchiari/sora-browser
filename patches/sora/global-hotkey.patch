@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/ui/views/BUILD.gn b/chrome/browser/ui/views/BUILD.gn
 --- a/chrome/browser/ui/views/BUILD.gn
 +++ b/chrome/browser/ui/views/BUILD.gn
-@@ -1279,7 +1279,11 @@
+@@ -1289,7 +1289,11 @@ source_set("chrome_views_delegate") {
  
  source_set("chrome_browser_main_extra_parts_views") {
    public = [ "chrome_browser_main_extra_parts_views.h" ]
@@ -14,7 +14,7 @@ diff --git a/chrome/browser/ui/views/BUILD.gn b/chrome/browser/ui/views/BUILD.gn
    public_deps = [
      "//base",
      "//build:buildflag_header_h",
-@@ -1290,6 +1294,11 @@
+@@ -1300,6 +1304,11 @@ source_set("chrome_browser_main_extra_parts_views") {
      ":chrome_constrained_window_views_client",
      ":chrome_views_delegate",
      ":layout_provider",
@@ -37,7 +37,7 @@ diff --git a/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc b/
  #include "chrome/common/chrome_paths.h"
  #include "chrome/grit/generated_resources.h"
  #include "components/constrained_window/constrained_window_views.h"
-@@ -196,6 +197,8 @@
+@@ -196,6 +197,8 @@ void ChromeBrowserMainExtraPartsViews::PostBrowserStart() {
            UpgradeDetector::GetInstance());
  
    infobars::RegisterInfoBars();
@@ -46,28 +46,27 @@ diff --git a/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc b/
  }
  
  void ChromeBrowserMainExtraPartsViews::PostMainMessageLoopRun() {
-@@ -203,4 +206,5 @@
+@@ -203,4 +206,5 @@ void ChromeBrowserMainExtraPartsViews::PostMainMessageLoopRun() {
    // down explicitly here to avoid a case where such an event arrives during
    // shutdown.
    relaunch_notification_controller_.reset();
--}
 +  sora_global_hotkey_.reset();
-+}
+ }
 diff --git a/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.h b/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.h
 --- a/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.h
 +++ b/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.h
-@@ -27,6 +27,10 @@
- #endif
+@@ -28,6 +28,10 @@ class WMState;
  
  class RelaunchNotificationController;
-+
+ 
 +namespace sora {
 +class GlobalHotkey;
 +}  // namespace sora
- 
++
  class ChromeBrowserMainExtraPartsViews : public ChromeBrowserMainExtraParts {
   public:
-@@ -66,6 +70,9 @@
+   ChromeBrowserMainExtraPartsViews();
+@@ -66,6 +70,9 @@ class ChromeBrowserMainExtraPartsViews : public ChromeBrowserMainExtraParts {
    // Manages the relaunch notification prompts.
    std::unique_ptr<RelaunchNotificationController>
        relaunch_notification_controller_;

@@ -31,7 +31,7 @@ diff --git a/chrome/browser/ui/views/frame/multi_contents_background_view.cc b/c
  
  MultiContentsBackgroundView::MultiContentsBackgroundView(
      BrowserView* browser_view)
-@@ -28,10 +47,28 @@
+@@ -28,10 +47,28 @@ const gfx::RoundedCornersF& MultiContentsBackgroundView::GetRoundedCorners()
    return layer()->rounded_corner_radii();
  }
  
@@ -60,7 +60,7 @@ diff --git a/chrome/browser/ui/views/frame/multi_contents_background_view.cc b/c
    }
  
    if (layer()->AsSolidColor()) {
-@@ -44,12 +81,26 @@
+@@ -44,12 +81,26 @@ void MultiContentsBackgroundView::OnThemeChanged() {
  void MultiContentsBackgroundView::OnPaint(gfx::Canvas* canvas) {
    CHECK(layer()->AsTextured());
    ThemedBackground::PaintBackground(canvas, this, browser_view_);
@@ -101,7 +101,7 @@ diff --git a/chrome/browser/ui/views/frame/multi_contents_background_view.h b/ch
  #include "ui/views/view.h"
  class BrowserView;
  
-@@ -29,16 +32,22 @@
+@@ -29,16 +32,22 @@ class MultiContentsBackgroundView : public views::View {
    void SetRoundedCorners(const gfx::RoundedCornersF& radii);
    const gfx::RoundedCornersF& GetRoundedCorners() const;
  
@@ -135,7 +135,7 @@ diff --git a/chrome/browser/ui/views/frame/multi_contents_resize_area.cc b/chrom
  
  namespace {
  constexpr int kHandleCornerRadius = 2;
-@@ -54,8 +55,15 @@
+@@ -54,8 +55,15 @@ MultiContentsResizeHandle::MultiContentsResizeHandle() {
  }
  
  void MultiContentsResizeHandle::UpdateVisibility() {
@@ -191,12 +191,10 @@ diff --git a/chrome/browser/ui/views/frame/multi_contents_view.cc b/chrome/brows
  
  void MultiContentsView::ContentsSeparators::Reset() {
    top_separator = nullptr;
-@@ -257,6 +268,60 @@
- 
- bool MultiContentsView::IsInSplitView() const {
+@@ -259,6 +270,60 @@ bool MultiContentsView::IsInSplitView() const {
    return resize_area_->GetVisible();
-+}
-+
+ }
+ 
 +bool MultiContentsView::IsSoraCardLayout(const BrowserView* browser_view) {
 +  if (!browser_view || !browser_view->GetWidget() ||
 +      browser_view->IsFullscreen()) {
@@ -249,10 +247,12 @@ diff --git a/chrome/browser/ui/views/frame/multi_contents_view.cc b/chrome/brows
 +  }
 +  background_view_->SetSoraCards(std::move(cards),
 +                                 kSplitViewContentCornerRadius);
- }
- 
++}
++
  void MultiContentsView::SetWebContentsAtIndex(
-@@ -521,7 +586,7 @@
+     content::WebContents* web_contents,
+     int index) {
+@@ -521,7 +586,7 @@ views::ProposedLayout MultiContentsView::CalculateProposedLayout(
        CalculateSeparatorLayouts(available_space, layouts.child_layouts);
  
    if (IsInSplitView()) {
@@ -261,7 +261,7 @@ diff --git a/chrome/browser/ui/views/frame/multi_contents_view.cc b/chrome/brows
    }
    ViewSizes sizes = GetViewSizes(available_space);
  
-@@ -559,6 +624,9 @@
+@@ -559,6 +624,9 @@ views::ProposedLayout MultiContentsView::CalculateProposedLayout(
  }
  
  void MultiContentsView::BeforeApplyLayout(const views::ProposedLayout& layout) {
@@ -271,7 +271,7 @@ diff --git a/chrome/browser/ui/views/frame/multi_contents_view.cc b/chrome/brows
    if (!target_content_bounds_) {
      for (auto& contents : contents_container_views_) {
        contents->SetTargetContentBounds(std::nullopt);
-@@ -744,6 +812,9 @@
+@@ -744,6 +812,9 @@ MultiContentsView::ViewSizes MultiContentsView::GetViewSizes(
      sizes.resize = GetSplitLayout() == split_tabs::SplitTabLayout::kSideBySide
                         ? resize_area_->GetPreferredSize().width()
                         : resize_area_->GetPreferredSize().height();
@@ -281,7 +281,7 @@ diff --git a/chrome/browser/ui/views/frame/multi_contents_view.cc b/chrome/brows
      sizes.start = std::round(visual_data_.split_ratio() *
                               (available_size - sizes.resize));
      sizes.end = available_size - sizes.start - sizes.resize;
-@@ -806,6 +877,7 @@
+@@ -806,6 +877,7 @@ void MultiContentsView::UpdateContentsBorderAndOverlay() {
      contents_container_view->UpdateBorderAndOverlay(
          is_in_split, is_active, is_active && active_contents_view_highlighted_);
    }
@@ -292,7 +292,7 @@ diff --git a/chrome/browser/ui/views/frame/multi_contents_view.cc b/chrome/brows
 diff --git a/chrome/browser/ui/views/frame/multi_contents_view.h b/chrome/browser/ui/views/frame/multi_contents_view.h
 --- a/chrome/browser/ui/views/frame/multi_contents_view.h
 +++ b/chrome/browser/ui/views/frame/multi_contents_view.h
-@@ -69,6 +69,11 @@
+@@ -69,6 +69,11 @@ class MultiContentsView
    static constexpr gfx::RoundedCornersF kSplitViewContentRoundedCorners{
        kSplitViewContentCornerRadius};
  
@@ -304,7 +304,7 @@ diff --git a/chrome/browser/ui/views/frame/multi_contents_view.h b/chrome/browse
    MultiContentsView(BrowserView* browser_view,
                      std::unique_ptr<MultiContentsViewDelegate> delegate);
    MultiContentsView(const MultiContentsView&) = delete;
-@@ -281,6 +286,12 @@
+@@ -281,6 +286,12 @@ class MultiContentsView
  
    void UpdateContentsBorderAndOverlay();
  
@@ -326,9 +326,9 @@ diff --git a/chrome/browser/ui/views/frame/multi_contents_view_mini_toolbar.cc b
  #include "chrome/browser/ui/views/frame/contents_web_view.h"
 +#include "chrome/browser/ui/views/frame/multi_contents_view.h"
  #include "chrome/browser/ui/views/frame/themed_background.h"
- #include "chrome/common/webui_url_constants.h"
  #include "chrome/grit/generated_resources.h"
-@@ -37,6 +38,7 @@
+ #include "components/tabs/public/tab_alert.h"
+@@ -35,6 +36,7 @@
  #include "ui/color/color_provider.h"
  #include "ui/compositor/layer.h"
  #include "ui/gfx/geometry/insets.h"
@@ -336,7 +336,7 @@ diff --git a/chrome/browser/ui/views/frame/multi_contents_view_mini_toolbar.cc b
  #include "ui/gfx/image/image_skia_operations.h"
  #include "ui/views/background.h"
  #include "ui/views/controls/button/image_button.h"
-@@ -161,6 +163,19 @@
+@@ -158,6 +160,19 @@ void MultiContentsViewMiniToolbar::UpdateState(bool is_active,
        ->SetInteriorMargin(is_active ? kActiveInteriorMargins
                                      : kInactiveInteriorMargins);
  
@@ -359,15 +359,7 @@ diff --git a/chrome/browser/ui/views/frame/multi_contents_view_mini_toolbar.cc b
 diff --git a/chrome/browser/ui/views/tabs/common/split_tab_view.cc b/chrome/browser/ui/views/tabs/common/split_tab_view.cc
 --- a/chrome/browser/ui/views/tabs/common/split_tab_view.cc
 +++ b/chrome/browser/ui/views/tabs/common/split_tab_view.cc
-@@ -4,6 +4,7 @@
- 
- #include "chrome/browser/ui/views/tabs/common/split_tab_view.h"
- 
-+#include <algorithm>
- #include <vector>
- 
- #include "chrome/browser/ui/color/chrome_color_id.h"
-@@ -16,11 +17,14 @@
+@@ -19,11 +19,14 @@
  #include "chrome/browser/ui/views/tabs/common/tab_view.h"
  #include "chrome/browser/ui/views/tabs/hovercard/tab_hover_card_controller.h"
  #include "chrome/browser/ui/views/tabs/tab/glow_hover_controller.h"
@@ -382,11 +374,10 @@ diff --git a/chrome/browser/ui/views/tabs/common/split_tab_view.cc b/chrome/brow
  #include "ui/gfx/geometry/rect.h"
  #include "ui/views/border.h"
  #include "ui/views/layout/delegating_layout_manager.h"
-@@ -29,6 +33,15 @@
- #include "ui/views/view_class_properties.h"
+@@ -34,6 +37,15 @@
  #include "ui/views/view_utils.h"
  #include "ui/views/widget/widget.h"
-+
+ 
 +namespace {
 +
 +constexpr int kSoraSeparatorThickness = 1;
@@ -395,19 +386,21 @@ diff --git a/chrome/browser/ui/views/tabs/common/split_tab_view.cc b/chrome/brow
 +constexpr SkAlpha kSoraSeparatorAlphaDark = 0x33;
 +
 +}  // namespace
- 
++
  SplitTabView::SplitTabView(TabCollectionNode* collection_node)
      : orientation_(collection_node->orientation()),
-@@ -95,7 +108,7 @@
+       collection_node_(collection_node),
+@@ -107,7 +119,8 @@ void SplitTabView::OnMouseMoved(const ui::MouseEvent& event) {
  }
  
  void SplitTabView::OnPaint(gfx::Canvas* canvas) {
--  if (pinned_) {
-+  if (pinned_ || IsSoraSplitRow()) {
+-  if (orientation_ == TabStripOrientation::kVertical && pinned_) {
++  if (orientation_ == TabStripOrientation::kVertical &&
++      (pinned_ || IsSoraSplitRow())) {
      const auto children = collection_node_
                                ? collection_node_->GetDirectChildren()
                                : TabCollectionNode::ChildViews();
-@@ -112,6 +125,10 @@
+@@ -124,6 +137,10 @@ void SplitTabView::OnPaint(gfx::Canvas* canvas) {
            GetInsets().top() / 2.0;
        canvas->DrawRoundRect(GetContentsBounds(), corner_radius, flags);
      }
@@ -418,12 +411,10 @@ diff --git a/chrome/browser/ui/views/tabs/common/split_tab_view.cc b/chrome/brow
    }
  
    views::View::OnPaint(canvas);
-@@ -205,6 +222,32 @@
-   pinned_ = tabs[0]->IsPinned();
- 
+@@ -255,6 +272,32 @@ void SplitTabView::OnDataChanged() {
    UpdateBorder();
-+}
-+
+ }
+ 
 +bool SplitTabView::IsSoraSplitRow() const {
 +  return orientation_ == TabStripOrientation::kVertical && !pinned_ &&
 +         !collapsed_;
@@ -448,16 +439,18 @@ diff --git a/chrome/browser/ui/views/tabs/common/split_tab_view.cc b/chrome/brow
 +  const int height = std::min(kSoraSeparatorHeight, start->height());
 +  const int y = start->bounds().y() + (start->height() - height) / 2;
 +  canvas->FillRect(gfx::Rect(x, y, kSoraSeparatorThickness, height), color);
- }
- 
++}
++
  void SplitTabView::UpdateBorder() {
+   if (orientation_ == TabStripOrientation::kVertical && pinned_) {
+     const bool is_frame_active =
 diff --git a/chrome/browser/ui/views/tabs/common/split_tab_view.h b/chrome/browser/ui/views/tabs/common/split_tab_view.h
 --- a/chrome/browser/ui/views/tabs/common/split_tab_view.h
 +++ b/chrome/browser/ui/views/tabs/common/split_tab_view.h
-@@ -69,6 +69,11 @@
-   void UpdateBorder();
-   void UpdateHovered(bool hovered);
+@@ -79,6 +79,11 @@ class SplitTabView : public TabCollectionZOrderManager,
  
+   int ComputeHorizontalWidth(
+       base::FunctionRef<int(const views::View*)> get_child_width) const;
 +  bool IsSoraSplitRow() const;
 +  void PaintSoraSeparator(gfx::Canvas* canvas,
 +                          views::View* start,
@@ -469,7 +462,7 @@ diff --git a/chrome/browser/ui/views/tabs/common/split_tab_view.h b/chrome/brows
 diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui/views/tabs/common/tab_view.cc
 --- a/chrome/browser/ui/views/tabs/common/tab_view.cc
 +++ b/chrome/browser/ui/views/tabs/common/tab_view.cc
-@@ -132,6 +132,10 @@
+@@ -131,6 +131,10 @@ constexpr float kSoraTabPressedScale = 0.98f;
  constexpr base::TimeDelta kSoraTabPressDuration = base::Milliseconds(100);
  constexpr gfx::Tween::Type kSoraTabPressTween = gfx::Tween::FAST_OUT_SLOW_IN;
  constexpr float kSoraDiscardedTitleOpacity = 0.5f;
@@ -480,7 +473,7 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui
  
  class TabHighlightPathGenerator : public views::HighlightPathGenerator {
   public:
-@@ -899,6 +903,12 @@
+@@ -941,6 +945,12 @@ void TabView::OnPaint(gfx::Canvas* canvas) {
      return;
    }
  
@@ -493,8 +486,8 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui
    tab_styling()->PaintTab(canvas);
  
    views::View::OnPaint(canvas);
-@@ -1187,6 +1197,10 @@
-   UpdateColors();
+@@ -1251,6 +1261,10 @@ void TabView::OnTabStateChanged() {
+   alert_indicator_->UpdateEnabledForMuteToggle();
    UpdateZOrder();
    InvalidateLayout();
 +
@@ -504,12 +497,10 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui
  }
  
  void TabView::UpdateZOrder() {
-@@ -1296,6 +1310,34 @@
-   } else if (GetBorder()) {
-     SetBorder(nullptr);
+@@ -1365,6 +1379,34 @@ void TabView::UpdateBorder() {
    }
-+}
-+
+ }
+ 
 +bool TabView::IsSoraSplitRowTab() const {
 +  return orientation_ == TabStripOrientation::kVertical && split_ &&
 +         !pinned_ && !collapsed_ && views::IsViewClass<SplitTabView>(parent());
@@ -536,13 +527,15 @@ diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui
 +  canvas->DrawRoundRect(
 +      gfx::RectF(highlight),
 +      GetLayoutConstant(LayoutConstant::kVerticalTabCornerRadius), flags);
- }
- 
++}
++
  bool TabView::IsEssentialsTile() const {
+   return orientation_ == TabStripOrientation::kVertical && pinned_ && !split_;
+ }
 diff --git a/chrome/browser/ui/views/tabs/common/tab_view.h b/chrome/browser/ui/views/tabs/common/tab_view.h
 --- a/chrome/browser/ui/views/tabs/common/tab_view.h
 +++ b/chrome/browser/ui/views/tabs/common/tab_view.h
-@@ -187,6 +187,8 @@
+@@ -191,6 +191,8 @@ class TabView : public views::View,
  
    bool IsEssentialsTile() const;
    void PaintEssentialsTile(gfx::Canvas* canvas);

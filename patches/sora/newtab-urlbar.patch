@@ -1,11 +1,16 @@
 diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_actions.cc
 --- a/chrome/browser/ui/browser_actions.cc
 +++ b/chrome/browser/ui/browser_actions.cc
-@@ -1261,7 +1261,7 @@
+@@ -1424,12 +1424,7 @@ void BrowserActions::InitializeChromeMenuActions() {
            base::BindRepeating(
                [](BrowserWindowInterface* bwi, actions::ActionItem* item,
                   actions::ActionInvocationContext context) {
--                chrome::NewTab(bwi, NewTabTypes::kNewTabCommand);
+-                const NewTabTypes new_tab_type =
+-                    context.GetProperty(chrome::kActionInvocationSourceKey) ==
+-                            chrome::ActionInvocationSource::kViewButton
+-                        ? NewTabTypes::kNewTabButton
+-                        : NewTabTypes::kNewTabCommand;
+-                chrome::NewTab(bwi, new_tab_type);
 +                chrome::SoraNewTabCommand(bwi);
                },
                bwi))
@@ -13,7 +18,7 @@ diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_ac
 diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui/browser_command_controller.cc
 --- a/chrome/browser/ui/browser_command_controller.cc
 +++ b/chrome/browser/ui/browser_command_controller.cc
-@@ -764,7 +764,7 @@
+@@ -784,7 +784,7 @@ void BrowserCommandController::HandleCommandWithDisposition(
        CloseWindow(browser_);
        break;
      case IDC_NEW_TAB: {
@@ -25,7 +30,7 @@ diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui
 diff --git a/chrome/browser/ui/browser_commands.cc b/chrome/browser/ui/browser_commands.cc
 --- a/chrome/browser/ui/browser_commands.cc
 +++ b/chrome/browser/ui/browser_commands.cc
-@@ -1420,6 +1420,16 @@
+@@ -1408,6 +1408,16 @@ content::WebContents& NewTab(BrowserWindowInterface* browser,
    return *contents;
  }
  
@@ -45,7 +50,7 @@ diff --git a/chrome/browser/ui/browser_commands.cc b/chrome/browser/ui/browser_c
 diff --git a/chrome/browser/ui/browser_commands.h b/chrome/browser/ui/browser_commands.h
 --- a/chrome/browser/ui/browser_commands.h
 +++ b/chrome/browser/ui/browser_commands.h
-@@ -137,6 +137,7 @@
+@@ -141,6 +141,7 @@ void CloseWindow(BrowserWindowInterface* browser);
  content::WebContents& NewTab(BrowserWindowInterface* browser,
                               NewTabTypes context);
  void NewTabToRight(BrowserWindowInterface* browser);
@@ -56,7 +61,7 @@ diff --git a/chrome/browser/ui/browser_commands.h b/chrome/browser/ui/browser_co
 diff --git a/chrome/browser/ui/location_bar/location_bar.cc b/chrome/browser/ui/location_bar/location_bar.cc
 --- a/chrome/browser/ui/location_bar/location_bar.cc
 +++ b/chrome/browser/ui/location_bar/location_bar.cc
-@@ -34,6 +34,14 @@
+@@ -49,6 +49,14 @@ void LocationBar::RemoveLocationBarObserver(Observer* observer) {
  
  LocationBar::~LocationBar() = default;
  
@@ -74,7 +79,7 @@ diff --git a/chrome/browser/ui/location_bar/location_bar.cc b/chrome/browser/ui/
 diff --git a/chrome/browser/ui/location_bar/location_bar.h b/chrome/browser/ui/location_bar/location_bar.h
 --- a/chrome/browser/ui/location_bar/location_bar.h
 +++ b/chrome/browser/ui/location_bar/location_bar.h
-@@ -114,6 +114,9 @@
+@@ -116,6 +116,9 @@ class LocationBar {
    // Reverts the location bar.  The bar's permanent text will be shown.
    virtual void Revert() = 0;
  
@@ -87,7 +92,7 @@ diff --git a/chrome/browser/ui/location_bar/location_bar.h b/chrome/browser/ui/l
 diff --git a/chrome/browser/ui/omnibox/chrome_omnibox_client.cc b/chrome/browser/ui/omnibox/chrome_omnibox_client.cc
 --- a/chrome/browser/ui/omnibox/chrome_omnibox_client.cc
 +++ b/chrome/browser/ui/omnibox/chrome_omnibox_client.cc
-@@ -964,6 +964,11 @@
+@@ -967,6 +967,11 @@ void ChromeOmniboxClient::OnAutocompleteAccept(
                      {header.first, ": ", header.second, "\r\n"});
    }
  
@@ -96,13 +101,13 @@ diff --git a/chrome/browser/ui/omnibox/chrome_omnibox_client.cc b/chrome/browser
 +    disposition = WindowOpenDisposition::NEW_FOREGROUND_TAB;
 +  }
 +
-   // Store the details necessary to open the omnibox match via browser commands.
-   location_bar_->set_navigation_params(LocationBar::NavigationParams(
-       destination_url, disposition, transition, match_selection_timestamp,
+   // Tells Search when the query matches text the user recently copied, so it
+   // can slice metrics by it.
+   GURL url = destination_url;
 diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/browser/ui/views/location_bar/location_bar_view.cc
 --- a/chrome/browser/ui/views/location_bar/location_bar_view.cc
 +++ b/chrome/browser/ui/views/location_bar/location_bar_view.cc
-@@ -2035,6 +2035,31 @@
+@@ -2155,6 +2155,31 @@ void LocationBarView::PaintChildren(const views::PaintInfo& paint_info) {
    views::View::PaintChildren(paint_info);
  }
  
@@ -134,7 +139,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
  bool LocationBarView::SoraShouldFloatOnFocus() const {
    if (is_popup_mode_ || is_full_webui_omnibox_ || !browser_ ||
        browser_->GetType() != BrowserWindowInterface::Type::TYPE_NORMAL ||
-@@ -2513,6 +2538,9 @@
+@@ -2655,6 +2680,9 @@ void LocationBarView::OnOmniboxBlurred() {
    if (views::FocusRing::Get(this)) {
      views::FocusRing::Get(this)->Refresh();
    }
@@ -147,7 +152,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
 diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.h b/chrome/browser/ui/views/location_bar/location_bar_view.h
 --- a/chrome/browser/ui/views/location_bar/location_bar_view.h
 +++ b/chrome/browser/ui/views/location_bar/location_bar_view.h
-@@ -200,6 +200,8 @@
+@@ -198,6 +198,8 @@ class LocationBarView
    void FocusLocation(bool is_user_initiated,
                       bool clear_focus_if_failed) override;
    void Revert() override;
@@ -156,7 +161,7 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.h b/chrome/b
    OmniboxView* GetOmniboxView() override;
    OmniboxPopupView* GetOmniboxPopupView() override;
    OmniboxPopupPresenterDelegate* GetPresenterDelegate() override;
-@@ -686,6 +688,7 @@
+@@ -713,6 +715,7 @@ class LocationBarView
    void SoraOnFloatingBoundsChanged();
  
    bool sora_floating_ = false;
