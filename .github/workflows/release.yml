@@ -45,12 +45,15 @@ jobs:
         run: |
           set -euo pipefail
           echo "publish=$PUBLISH" >> "$GITHUB_OUTPUT"
-          if [ "$PUBLISH" = true ] && [ "$HAS_KEY" != true ]; then
-            # Said now, not after a day of building.
-            echo "::error::The SORA_UPDATE_KEY secret is missing: see sora/RELEASING.md"
-            exit 1
-          fi
+          need_key() {
+            if [ "$PUBLISH" = true ] && [ "$HAS_KEY" != true ]; then
+              # Said now, not after a day of building.
+              echo "::error::The SORA_UPDATE_KEY secret is missing: see sora/RELEASING.md"
+              exit 1
+            fi
+          }
           if [ "$GITHUB_REF_TYPE" = tag ]; then
+            need_key
             revision="$(cat ungoogled-chromium/chromium_version.txt)-$(cat ungoogled-chromium/revision.txt).$(cat revision.txt)"
             if [ "$GITHUB_REF_NAME" != "$revision" ]; then
               echo "::error::The tag should be $revision"
@@ -67,6 +70,7 @@ jobs:
           if [ -z "$tag" ]; then
             exit 0
           fi
+          need_key
           if [ "$PUBLISH" = true ]; then
             # The branch stays if the build fails, so the next days don't repeat it:
             # delete the branch to try again.
