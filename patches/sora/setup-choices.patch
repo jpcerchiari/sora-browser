@@ -269,10 +269,19 @@ diff --git a/chrome/browser/resources/sora_kairi/app.html.ts b/chrome/browser/re
 +        <button id="consent" class="primary" @click="${this.onConsentClick_}">
 +          $i18n{consentYes}
 +        </button>
-+      </div>` : this.showNoAgent_() ? html`
++      </div>` : html`${this.showNoAgent_() ? html`
        <div class="empty">
          <strong>$i18n{noAgentTitle}</strong>
          <span>$i18n{noAgentBody}</span>
+@@ -416,7 +432,7 @@ ${this.mode_ === 'settings' ? html`
+             ${this.sendLabel_()}
+           </button>
+         </div>
+-      </div>`}
++      </div>`}`}
+   </div>`}
+ <!--_html_template_end_-->`;
+   // clang-format on
 diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resources/sora_kairi/app.ts
 --- a/chrome/browser/resources/sora_kairi/app.ts
 +++ b/chrome/browser/resources/sora_kairi/app.ts
