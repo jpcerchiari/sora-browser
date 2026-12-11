@@ -1,0 +1,64 @@
+diff --git a/chrome/browser/ui/actions/chrome_action_id.h b/chrome/browser/ui/actions/chrome_action_id.h
+--- a/chrome/browser/ui/actions/chrome_action_id.h
++++ b/chrome/browser/ui/actions/chrome_action_id.h
+@@ -566,6 +566,17 @@
+   E(kActionWalletReminderNotice) \
+   E(kActionTtcToolbar) \
+   E(kActionSoraRestoreZapped) \
++  E(kActionSoraKairi, IDC_SORA_KAIRI) \
++  E(kActionSoraSelectWorkspace0, IDC_SORA_SELECT_WORKSPACE_0) \
++  E(kActionSoraSelectWorkspace1, IDC_SORA_SELECT_WORKSPACE_1) \
++  E(kActionSoraSelectWorkspace2, IDC_SORA_SELECT_WORKSPACE_2) \
++  E(kActionSoraSelectWorkspace3, IDC_SORA_SELECT_WORKSPACE_3) \
++  E(kActionSoraSelectWorkspace4, IDC_SORA_SELECT_WORKSPACE_4) \
++  E(kActionSoraSelectWorkspace5, IDC_SORA_SELECT_WORKSPACE_5) \
++  E(kActionSoraSelectWorkspace6, IDC_SORA_SELECT_WORKSPACE_6) \
++  E(kActionSoraSelectWorkspace7, IDC_SORA_SELECT_WORKSPACE_7) \
++  E(kActionSoraSelectWorkspace8, IDC_SORA_SELECT_WORKSPACE_8) \
++  E(kActionSoraSelectWorkspace9, IDC_SORA_SELECT_WORKSPACE_9) \
+ 
+ #define SUBMENU_ACTION_IDS                                                     \
+   E(kActionAppMenuRoot)                                                        \
+diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_actions.cc
+--- a/chrome/browser/ui/browser_actions.cc
++++ b/chrome/browser/ui/browser_actions.cc
+@@ -147,6 +147,7 @@
+ #include "chrome/browser/ui/side_panel/side_panel_enums.h"
+ #include "chrome/browser/ui/side_panel/side_panel_ui.h"
+ #include "chrome/browser/ui/singleton_tabs.h"
++#include "chrome/browser/ui/sora_kairi_host.h"
+ #include "chrome/browser/ui/tabs/organizer/organizer_panel_controller.h"
+ #include "chrome/browser/ui/tabs/organizer/organizer_panel_utils.h"
+ #include "chrome/browser/ui/tabs/public/tab_features.h"
+@@ -1535,6 +1536,31 @@
+ 
+   root_action_item_->AddChild(
+       actions::ActionItem::Builder(
++          base::BindRepeating(
++              [](BrowserWindowInterface* bwi, actions::ActionItem* item,
++                 actions::ActionInvocationContext context) {
++                sora::ToggleKairi(bwi);
++              },
++              bwi))
++          .SetActionId(kActionSoraKairi)
++          .Build());
++
++  for (int i = 0; i < 10; ++i) {
++    root_action_item_->AddChild(
++        actions::ActionItem::Builder(
++            base::BindRepeating(
++                [](BrowserWindowInterface* bwi, int index,
++                   actions::ActionItem* item,
++                   actions::ActionInvocationContext context) {
++                  chrome::SelectSoraWorkspace(bwi, index);
++                },
++                bwi, i))
++            .SetActionId(kActionSoraSelectWorkspace0 + i)
++            .Build());
++  }
++
++  root_action_item_->AddChild(
++      actions::ActionItem::Builder(
+           base::BindRepeating(
+               [](BrowserWindowInterface* bwi, actions::ActionItem* item,
+                  actions::ActionInvocationContext context) {

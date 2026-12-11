@@ -1,0 +1,33 @@
+diff --git a/chrome/browser/ui/tabs/sora_zap_controller.cc b/chrome/browser/ui/tabs/sora_zap_controller.cc
+--- a/chrome/browser/ui/tabs/sora_zap_controller.cc
++++ b/chrome/browser/ui/tabs/sora_zap_controller.cc
+@@ -246,6 +246,11 @@
+     live() {
+       return session.slice();
+     },
++    forget() {
++      session.length = 0;
++      state.picked.length = 0;
++      state.unpicked.length = 0;
++    },
+     take() {
+       const out = {
+         picked: state.picked.splice(0),
+@@ -261,6 +266,8 @@
+ })($1);
+ )JS";
+ 
++constexpr char kForgetJs[] = "window.__soraZap && window.__soraZap.forget()";
++
+ constexpr char kTakeJs[] =
+     "window.__soraZap ? window.__soraZap.take() : null";
+ 
+@@ -325,6 +332,8 @@
+   if (!web_contents()) {
+     return;
+   }
++  // While picking, the elements picked so far would be hidden again.
++  RunScript(kForgetJs, base::DoNothing());
+   ScopedDictPrefUpdate(&prefs_.get(), prefs::kSoraZappedElements)
+       ->Remove(SiteOf(web_contents()->GetLastCommittedURL()));
+ }

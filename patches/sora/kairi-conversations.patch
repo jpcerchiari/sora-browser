@@ -1,0 +1,479 @@
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -11076,4 +11076,20 @@
+ <translation id="8503581519970118764">Configurações exportadas.</translation>
+ <translation id="2213310499638110123">Configurações importadas: <ph name="COUNT"/>.</translation>
+ <translation id="1133110219217604366">Não deu certo. Confira se é um arquivo de configurações do Sora e tente de novo.</translation>
++<translation id="8071794014792472338">Conversas</translation>
++<translation id="4533089002875582737">Apagar conversas</translation>
++<translation id="2427103457232487723">Vendo as abas abertas</translation>
++<translation id="2658284821987007750">Olhando a página</translation>
++<translation id="1966585993237226578">Lendo a página</translation>
++<translation id="4800912004582762296">Clicando</translation>
++<translation id="459792494991530234">Digitando</translation>
++<translation id="4579162263087695619">Escolhendo uma opção</translation>
++<translation id="6588207647750713844">Abrindo um endereço</translation>
++<translation id="2018324030548529517">Capturando a tela da aba</translation>
++<translation id="7082680312421679828">Buscando no seu histórico</translation>
++<translation id="1853029936290745812">Buscando na Fischipedia</translation>
++<translation id="4545312704496459744">Usando o caderno sobre você</translation>
++<translation id="7309562168509765449">Escondendo elementos da página</translation>
++<translation id="4089034800311309656">Esperando a página</translation>
++<translation id="5248850526778762223">Rolando a página</translation>
+ </translationbundle>
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -282,6 +282,54 @@
+   <message name="IDS_SORA_KAIRI_NEW_CONVERSATION" desc="Button that starts a new conversation with kAIri.">
+     New conversation
+   </message>
++  <message name="IDS_SORA_KAIRI_HISTORY" desc="Button and heading of the list of earlier conversations with kAIri.">
++    Conversations
++  </message>
++  <message name="IDS_SORA_KAIRI_CLEAR_HISTORY" desc="Button that deletes the list of earlier conversations with kAIri.">
++    Clear conversations
++  </message>
++  <message name="IDS_SORA_KAIRI_STEP_TABS" desc="Step shown while kAIri uses the tool tabs.">
++    Looking at the open tabs
++  </message>
++  <message name="IDS_SORA_KAIRI_STEP_SNAPSHOT" desc="Step shown while kAIri uses the tool snapshot.">
++    Looking at the page
++  </message>
++  <message name="IDS_SORA_KAIRI_STEP_READ_PAGE" desc="Step shown while kAIri uses the tool read_page.">
++    Reading the page
++  </message>
++  <message name="IDS_SORA_KAIRI_STEP_CLICK" desc="Step shown while kAIri uses the tool click.">
++    Clicking
++  </message>
++  <message name="IDS_SORA_KAIRI_STEP_TYPE" desc="Step shown while kAIri uses the tool type.">
++    Typing
++  </message>
++  <message name="IDS_SORA_KAIRI_STEP_SELECT" desc="Step shown while kAIri uses the tool select.">
++    Picking an option
++  </message>
++  <message name="IDS_SORA_KAIRI_STEP_SCROLL" desc="Step shown while kAIri uses the tool scroll.">
++    Scrolling the page
++  </message>
++  <message name="IDS_SORA_KAIRI_STEP_NAVIGATE" desc="Step shown while kAIri uses the tool navigate.">
++    Opening an address
++  </message>
++  <message name="IDS_SORA_KAIRI_STEP_SCREENSHOT" desc="Step shown while kAIri uses the tool screenshot.">
++    Taking a screenshot
++  </message>
++  <message name="IDS_SORA_KAIRI_STEP_HISTORY" desc="Step shown while kAIri uses the tool history.">
++    Searching your history
++  </message>
++  <message name="IDS_SORA_KAIRI_STEP_FISCHIPEDIA" desc="Step shown while kAIri uses the tool fischipedia.">
++    Searching Fischipedia
++  </message>
++  <message name="IDS_SORA_KAIRI_STEP_MEMORY" desc="Step shown while kAIri uses the tool memory.">
++    Using its notebook about you
++  </message>
++  <message name="IDS_SORA_KAIRI_STEP_HIDE" desc="Step shown while kAIri uses the tool hide.">
++    Hiding elements of the page
++  </message>
++  <message name="IDS_SORA_KAIRI_STEP_WAIT" desc="Step shown while kAIri uses the tool wait.">
++    Waiting for the page
++  </message>
+   <message name="IDS_SORA_KAIRI_CHAT_HINT" desc="Shown in an empty kAIri chat.">
+     Ask about this page, a selection or your other tabs.
+   </message>
+diff --git a/chrome/browser/resources/sora_kairi/app.html.ts b/chrome/browser/resources/sora_kairi/app.html.ts
+--- a/chrome/browser/resources/sora_kairi/app.html.ts
++++ b/chrome/browser/resources/sora_kairi/app.html.ts
+@@ -213,6 +213,11 @@
+         <span class="name">kAIri</span>
+         <span class="agent-name">${this.agentName_()}</span>
+         <span class="spacer"></span>
++        ${this.history_.length ? html`
++          <button class="icon" title="$i18n{conversations}"
++              aria-label="$i18n{conversations}"
++              aria-expanded="${this.historyOpen_}"
++              @click="${this.onHistoryClick_}">≡</button>` : ''}
+         <button class="icon" title="$i18n{newConversation}"
+             aria-label="$i18n{newConversation}"
+             @click="${this.onNewConversationClick_}">+</button>
+@@ -221,7 +226,20 @@
+             @click="${this.onCollapseClick_}">▁</button>
+         <button class="icon" title="$i18n{close}" aria-label="$i18n{close}"
+             @click="${this.onCloseClick_}">×</button>
+-      </header>` : ''}
++      </header>
++      ${this.historyOpen_ ? html`
++        <div class="menu commands" role="menu"
++            aria-label="$i18n{conversations}">
++          ${this.history_.map(past => html`
++            <button class="menu-item" role="menuitem"
++                data-session="${past.session}"
++                @click="${this.onPastConversationClick_}">
++              <span class="menu-title">${past.title}</span>
++            </button>`)}
++          <button class="link" @click="${this.onClearHistoryClick_}">
++            $i18n{clearConversations}
++          </button>
++        </div>` : ''}` : ''}
+ 
+     ${this.unreadRoutines_().length ? html`
+       <div class="agent-tabs routines">
+@@ -267,12 +285,7 @@
+             ${!message.done ? html`
+               <div class="status" role="status">
+                 <span class="spinner" aria-hidden="true"></span>
+-                <span>
+-                  ${message.steps.length ? html`
+-                    $i18n{working}
+-                    <code>${this.prettyStep_(this.lastStep_(message))}</code>` :
+-                    html`$i18n{thinking}`}
+-                </span>
++                <span>${this.runningLabel_(message)}</span>
+               </div>` : ''}
+             ${message.text ? html`
+               <div class="markdown">${this.markdown_(message.text)}</div>` :
+@@ -282,7 +295,8 @@
+                 <summary>$i18n{steps} (${message.steps.length})</summary>
+                 <ol>
+                   ${message.steps.map(step => html`
+-                    <li><code>${this.prettyStep_(step)}</code></li>`)}
++                    <li>${this.stepLabel_(step) ||
++                        html`<code>${this.prettyStep_(step)}</code>`}</li>`)}
+                 </ol>
+               </details>` : ''}
+           </div>`}`)}
+diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resources/sora_kairi/app.ts
+--- a/chrome/browser/resources/sora_kairi/app.ts
++++ b/chrome/browser/resources/sora_kairi/app.ts
+@@ -25,6 +25,26 @@
+   error: boolean;
+ }
+ 
++// A conversation the user can go back to. The agent keeps its context under
++// `session`; Sora keeps what the chat showed.
++export interface PastConversation {
++  agent: string;
++  session: string;
++  title: string;
++  messages: Message[];
++}
++
++const HISTORY_KEY = 'conversations';
++const MAX_CONVERSATIONS = 20;
++
++function readHistory(): PastConversation[] {
++  try {
++    return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
++  } catch {
++    return [];
++  }
++}
++
+ export interface CommandChoice {
+   id: string;
+   index: number;
+@@ -77,6 +97,8 @@
+       memory_: {type: String},
+       memorySaved_: {type: Boolean},
+       openRoutine_: {type: String},
++      history_: {type: Array},
++      historyOpen_: {type: Boolean},
+     };
+   }
+ 
+@@ -94,6 +116,9 @@
+   protected accessor memory_: string = '';
+   protected accessor memorySaved_: boolean = false;
+   protected accessor openRoutine_: string = '';
++  protected accessor history_: PastConversation[] = readHistory();
++  protected accessor historyOpen_: boolean = false;
++  private session_: string = '';
+ 
+   private proxy_ = KairiBrowserProxy.getInstance();
+   private resizeObserver_: ResizeObserver|null = null;
+@@ -190,6 +215,7 @@
+     this.proxy_.setAgent(id);
+     this.state_ = {...this.state_!, agent: id};
+     this.messages_ = [];
++    this.session_ = '';
+   }
+ 
+ 
+@@ -284,6 +310,15 @@
+   }
+ 
+   private onKairiEvent_(event: KairiEvent) {
++    if (event.type === 'session') {
++      // Some agents give the conversation a new session on every turn.
++      if (this.session_ && this.session_ !== event.text) {
++        this.setHistory_(
++            readHistory().filter(c => c.session !== this.session_));
++      }
++      this.session_ = event.text;
++      return;
++    }
+     const last = this.messages_[this.messages_.length - 1];
+     if (!last || last.role !== 'kairi' || last.done) {
+       return;
+@@ -314,6 +349,62 @@
+         break;
+     }
+     this.messages_ = [...this.messages_.slice(0, -1), message];
++    if (message.done) {
++      this.saveConversation_();
++    }
++  }
++
++  private saveConversation_() {
++    const title = this.messages_.find(m => m.role === 'user')?.text;
++    if (!this.session_ || !title) {
++      return;
++    }
++    const others = readHistory().filter(c => c.session !== this.session_);
++    this.setHistory_([
++      {
++        agent: this.state_!.agent,
++        session: this.session_,
++        title,
++        messages: this.messages_,
++      },
++      ...others,
++    ].slice(0, MAX_CONVERSATIONS));
++  }
++
++  private setHistory_(history: PastConversation[]) {
++    this.history_ = history;
++    try {
++      localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
++    } catch {
++      // No room left: the list still works until kAIri closes.
++    }
++  }
++
++  protected onHistoryClick_() {
++    this.history_ = readHistory();
++    this.historyOpen_ = !this.historyOpen_;
++  }
++
++  protected onPastConversationClick_(e: Event) {
++    const session = (e.currentTarget as HTMLElement).dataset['session'];
++    const past = this.history_.find(c => c.session === session);
++    if (!past) {
++      return;
++    }
++    this.proxy_.cancel();
++    this.proxy_.resumeConversation(past.agent, past.session);
++    this.state_ = {...this.state_!, agent: past.agent};
++    this.session_ = past.session;
++    this.messages_ = past.messages;
++    this.lastCommand_ = null;
++    this.approval_ = null;
++    this.historyOpen_ = false;
++    this.focusInput_();
++  }
++
++  protected onClearHistoryClick_() {
++    this.setHistory_([]);
++    this.historyOpen_ = false;
+   }
+ 
+   private finishLast_(error: boolean, text: string) {
+@@ -348,6 +439,8 @@
+     this.proxy_.cancel();
+     this.proxy_.newConversation();
+     this.messages_ = [];
++    this.session_ = '';
++    this.historyOpen_ = false;
+     this.lastCommand_ = null;
+     this.focusInput_();
+   }
+@@ -385,9 +478,9 @@
+   }
+ 
+   protected showCommands_(): boolean {
+-    return this.mode_ === 'line' && this.hasSelection_() &&
+-        this.attachSelection_ && !this.question_.trim() &&
+-        !this.isRunning_() && !this.tabMenuOpen_ && !this.lastAnswer_();
++    return this.hasSelection_() && this.attachSelection_ &&
++        !this.question_.trim() && !this.isRunning_() && !this.tabMenuOpen_ &&
++        (this.mode_ === 'chat' || !this.lastAnswer_());
+   }
+ 
+   protected onCommandClick_(e: Event) {
+@@ -680,6 +773,22 @@
+     return step.replace(/^mcp__[a-z0-9_-]+?__/i, '');
+   }
+ 
++  protected runningLabel_(message: Message): string {
++    const step = this.lastStep_(message);
++    if (!step) {
++      return loadTimeData.getString('thinking');
++    }
++    const label = this.stepLabel_(step);
++    return label ? label + '…' :
++                   `${loadTimeData.getString('working')} ${this.prettyStep_(step)}`;
++  }
++
++  // What a step does, or '' for one that is not a tool of Sora.
++  protected stepLabel_(step: string): string {
++    const key = 'step_' + this.prettyStep_(step);
++    return loadTimeData.valueExists(key) ? loadTimeData.getString(key) : '';
++  }
++
+ 
+   protected siteEntries_(): Array<[string, SiteMode]> {
+     return Object.entries(this.state_?.siteModes || {}).sort(
+diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/browser/resources/sora_kairi/browser_proxy.ts
+--- a/chrome/browser/resources/sora_kairi/browser_proxy.ts
++++ b/chrome/browser/resources/sora_kairi/browser_proxy.ts
+@@ -76,7 +76,7 @@
+ }
+ 
+ export interface KairiEvent {
+-  type: 'delta'|'text'|'tool'|'done'|'error';
++  type: 'session'|'delta'|'text'|'tool'|'done'|'error';
+   text: string;
+ }
+ 
+@@ -97,6 +97,10 @@
+     chrome.send('kairiNewConversation');
+   }
+ 
++  resumeConversation(agent: string, session: string) {
++    chrome.send('kairiResumeConversation', [agent, session]);
++  }
++
+   close() {
+     chrome.send('kairiClose');
+   }
+diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/kairi/kairi_service.cc
+--- a/chrome/browser/sora/kairi/kairi_service.cc
++++ b/chrome/browser/sora/kairi/kairi_service.cc
+@@ -248,6 +248,14 @@
+   return id;
+ }
+ 
++int KairiService::ResumeConversation(AgentKind agent,
++                                     const std::string& session) {
++  const int id = StartConversation(agent);
++  conversations_[id]->session = session;
++  conversations_[id]->first_turn = false;
++  return id;
++}
++
+ void KairiService::Ask(int conversation_id,
+                        const std::string& question,
+                        std::vector<PageContext> contexts,
+@@ -386,6 +394,7 @@
+     if (event.type == Type::kSession) {
+       if (!event.text.empty()) {
+         conversation->session = event.text;
++        Notify(conversation_id, event);
+       }
+       continue;
+     }
+diff --git a/chrome/browser/sora/kairi/kairi_service.h b/chrome/browser/sora/kairi/kairi_service.h
+--- a/chrome/browser/sora/kairi/kairi_service.h
++++ b/chrome/browser/sora/kairi/kairi_service.h
+@@ -84,6 +84,7 @@
+   void SetModel(AgentKind kind, const std::string& model);
+ 
+   int StartConversation(std::optional<AgentKind> agent);
++  int ResumeConversation(AgentKind agent, const std::string& session);
+   void Ask(int conversation,
+            const std::string& question,
+            std::vector<PageContext> contexts,
+diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
+--- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
++++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
+@@ -4,6 +4,7 @@
+ 
+ #include "chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h"
+ 
++#include <algorithm>
+ #include <utility>
+ 
+ #include "base/barrier_callback.h"
+@@ -126,6 +127,8 @@
+   add("kairiAsk", &SoraKairiHandler::HandleAsk);
+   add("kairiCancel", &SoraKairiHandler::HandleCancel);
+   add("kairiNewConversation", &SoraKairiHandler::HandleNewConversation);
++  add("kairiResumeConversation",
++      &SoraKairiHandler::HandleResumeConversation);
+   add("kairiClose", &SoraKairiHandler::HandleClose);
+   add("kairiSetChat", &SoraKairiHandler::HandleSetChat);
+   add("kairiResize", &SoraKairiHandler::HandleResize);
+@@ -376,6 +379,11 @@
+       !conversation || !IsJavascriptAllowed()) {
+     return;
+   }
++  // A command runs in a conversation of its own, which the chat cannot resume.
++  if (event.type == AgentEvent::Type::kSession &&
++      conversation != conversation_) {
++    return;
++  }
+   base::DictValue value;
+   value.Set("type", EventType(event.type));
+   value.Set("text", event.text);
+@@ -702,6 +710,25 @@
+   conversation_ = 0;
+ }
+ 
++void SoraKairiHandler::HandleResumeConversation(const base::ListValue& args) {
++  CHECK_EQ(2U, args.size());
++  const std::optional<AgentKind> agent =
++      args[0].is_string() ? kairi::AgentKindFromId(args[0].GetString())
++                          : std::nullopt;
++  const std::string* const session = args[1].GetIfString();
++  // The session becomes an argument of the agent's command line.
++  if (!service_ || !agent || !session || session->empty() ||
++      session->size() > 128 || session->front() == '-' ||
++      !std::ranges::all_of(*session, [](char c) {
++        return base::IsAsciiAlphaNumeric(c) || c == '-' || c == '_';
++      })) {
++    return;
++  }
++  HandleNewConversation(base::ListValue());
++  service_->SetDefaultAgent(*agent);
++  conversation_ = service_->ResumeConversation(*agent, *session);
++}
++
+ void SoraKairiHandler::HandleClose(const base::ListValue& args) {
+   if (sora::KairiHost* const host =
+           sora::KairiHost::FromWebContents(web_ui()->GetWebContents())) {
+diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
+--- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
++++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.h
+@@ -45,6 +45,7 @@
+   void HandleAsk(const base::ListValue& args);
+   void HandleCancel(const base::ListValue& args);
+   void HandleNewConversation(const base::ListValue& args);
++  void HandleResumeConversation(const base::ListValue& args);
+   void HandleClose(const base::ListValue& args);
+   void HandleSetChat(const base::ListValue& args);
+   void HandleResize(const base::ListValue& args);
+diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
+--- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
++++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
+@@ -45,6 +45,22 @@
+       {"collapse", IDS_SORA_KAIRI_COLLAPSE},
+       {"close", IDS_SORA_KAIRI_CLOSE},
+       {"newConversation", IDS_SORA_KAIRI_NEW_CONVERSATION},
++      {"conversations", IDS_SORA_KAIRI_HISTORY},
++      {"clearConversations", IDS_SORA_KAIRI_CLEAR_HISTORY},
++      {"step_tabs", IDS_SORA_KAIRI_STEP_TABS},
++      {"step_snapshot", IDS_SORA_KAIRI_STEP_SNAPSHOT},
++      {"step_read_page", IDS_SORA_KAIRI_STEP_READ_PAGE},
++      {"step_click", IDS_SORA_KAIRI_STEP_CLICK},
++      {"step_type", IDS_SORA_KAIRI_STEP_TYPE},
++      {"step_select", IDS_SORA_KAIRI_STEP_SELECT},
++      {"step_scroll", IDS_SORA_KAIRI_STEP_SCROLL},
++      {"step_navigate", IDS_SORA_KAIRI_STEP_NAVIGATE},
++      {"step_screenshot", IDS_SORA_KAIRI_STEP_SCREENSHOT},
++      {"step_history", IDS_SORA_KAIRI_STEP_HISTORY},
++      {"step_fischipedia", IDS_SORA_KAIRI_STEP_FISCHIPEDIA},
++      {"step_memory", IDS_SORA_KAIRI_STEP_MEMORY},
++      {"step_hide", IDS_SORA_KAIRI_STEP_HIDE},
++      {"step_wait", IDS_SORA_KAIRI_STEP_WAIT},
+       {"chatHint", IDS_SORA_KAIRI_CHAT_HINT},
+       {"noAgentTitle", IDS_SORA_KAIRI_NO_AGENT_TITLE},
+       {"noAgentBody", IDS_SORA_KAIRI_NO_AGENT_BODY},

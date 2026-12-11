@@ -36,6 +36,7 @@ from pathlib import Path
 GRDS = [
     "chrome/app/chromium_strings.grd",
     "components/components_chromium_strings.grd",
+    "components/components_strings.grd",
 ]
 
 PRODUCT = re.compile(r"(?<![A-Za-z0-9_./\\])Chromium(?![A-Za-z0-9_]|\.[A-Za-z0-9]|\s+(?:Authors|OS)\b)")

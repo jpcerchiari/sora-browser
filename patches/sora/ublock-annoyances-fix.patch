@@ -1,0 +1,43 @@
+diff --git a/third_party/sora/BUILD.gn b/third_party/sora/BUILD.gn
+--- a/third_party/sora/BUILD.gn
++++ b/third_party/sora/BUILD.gn
+@@ -5,7 +5,7 @@
+ action("ublock_origin") {
+   script = "stage_extension.py"
+   inputs = [
+-    "ublock_origin/assets/assets.json",
++    "ublock_origin/js/assets.js",
+     "ublock_origin/manifest.json",
+   ]
+   outputs = [ "$root_out_dir/resources/ublock_origin/manifest.json" ]
+diff --git a/third_party/sora/stage_extension.py b/third_party/sora/stage_extension.py
+--- a/third_party/sora/stage_extension.py
++++ b/third_party/sora/stage_extension.py
+@@ -34,13 +34,20 @@
+     manifest['key'] = key
+     manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False),
+                              encoding='utf-8')
+-    assets_path = destination / 'assets' / 'assets.json'
+-    if assets_path.exists():
+-        assets = json.loads(assets_path.read_text(encoding='utf-8'))
+-        for key in ANNOYANCE_LISTS:
+-            assets[key].pop('off', None)
+-        assets_path.write_text(json.dumps(assets, indent=1, ensure_ascii=False),
+-                               encoding='utf-8')
++    # uBlock replaces its list registry with one it downloads, where these lists
++    # are off, and then drops them. So turn them on wherever it reads a registry.
++    registry_path = destination / 'js' / 'assets.js'
++    registry = registry_path.read_text(encoding='utf-8')
++    parse = '        newDict = JSON.parse(json);\n'
++    if registry.count(parse) != 1:
++        raise ValueError(f'{registry_path}: registry parsing not found')
++    registry_path.write_text(
++        registry.replace(
++            parse, parse +
++            f'        for ( const key of {json.dumps(ANNOYANCE_LISTS)} ) {{\n'
++            '            delete newDict[key]?.off;\n'
++            '        }\n'),
++        encoding='utf-8', newline='\n')
+     return 0
+ 
+ 

@@ -1,0 +1,128 @@
+diff --git a/chrome/browser/ui/tabs/tab_strip_model.cc b/chrome/browser/ui/tabs/tab_strip_model.cc
+--- a/chrome/browser/ui/tabs/tab_strip_model.cc
++++ b/chrome/browser/ui/tabs/tab_strip_model.cc
+@@ -1759,7 +1759,10 @@
+     // For all other types, respect what was passed to us, normalizing -1s and
+     // values that are too large.
+     if (index < 0 || index > count()) {
+-      index = count();
++      const bool next_to_active =
++          (add_types & ADD_ACTIVE) && active_index() != kNoTab && profile_ &&
++          profile_->GetPrefs()->GetBoolean(tabs::kSoraNewTabNextToActive);
++      index = next_to_active ? active_index() + 1 : count();
+     }
+   }
+ 
+@@ -5948,10 +5951,6 @@
+     // with the opener.
+     return index + 1;
+   }
+-  if (foreground && active_index() != -1 && profile_ &&
+-      profile_->GetPrefs()->GetBoolean(tabs::kSoraNewTabNextToActive)) {
+-    return active_index() + 1;
+-  }
+   // In other cases, such as Ctrl+T, open at the end of the strip.
+   return count();
+ }
+diff --git a/chrome/browser/ui/tabs/saved_tab_groups/tab_group_sync_delegate_desktop.cc b/chrome/browser/ui/tabs/saved_tab_groups/tab_group_sync_delegate_desktop.cc
+--- a/chrome/browser/ui/tabs/saved_tab_groups/tab_group_sync_delegate_desktop.cc
++++ b/chrome/browser/ui/tabs/saved_tab_groups/tab_group_sync_delegate_desktop.cc
+@@ -227,6 +227,13 @@
+     return;
+   }
+ 
++  // The connection may have been queued before the service loaded, and the group
++  // closed or regrouped since (spaces are groups that Sora recreates).
++  if (!SavedTabGroupUtils::GetBrowserWithTabGroupId(group_id)) {
++    service_->RemoveLocalTabGroupMapping(group_id, ClosingSource::kUnknown);
++    return;
++  }
++
+   // Before tracking, the local group needs to close tabs if there are more tabs
+   // than in the saved group. This is needed because ConnectToLocalTabGroup()
+   // expects that there exists a corresponding saved tab for each local tab.
+diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
+--- a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
++++ b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
+@@ -29,6 +29,7 @@
+ #include "components/prefs/pref_service.h"
+ #include "components/tab_groups/tab_group_visual_data.h"
+ #include "components/tabs/public/tab_group.h"
++#include "content/public/browser/navigation_controller.h"
+ #include "content/public/browser/storage_partition.h"
+ #include "content/public/browser/web_contents.h"
+ #include "services/network/public/mojom/clear_data_filter.mojom.h"
+@@ -246,6 +247,10 @@
+     std::optional<tab_groups::TabGroupColorId> color,
+     const std::string& isolation) {
+   model_->ExitFocusMode();
++  if (index < 0) {
++    // Not "next to the active tab": a new space goes after the others.
++    index = model_->count();
++  }
+   content::WebContents* contents = nullptr;
+   {
+     sora::ScopedPendingSpaceIsolation pending_isolation(isolation);
+@@ -515,8 +520,9 @@
+               ->title() != *title) {
+         continue;
+       }
+-      if (sora::GetSpaceIsolation(tab->GetContents()) !=
+-          GetIsolation(workspace)) {
++      if (const std::string isolation = GetIsolation(workspace);
++          sora::GetSpaceIsolation(tab->GetContents()) != isolation) {
++        ReopenInWorkspace(tab, workspace, isolation);
+         break;
+       }
+       if (tab->GetGroup() != workspace) {
+@@ -535,6 +541,37 @@
+   }
+ }
+ 
++void SoraWorkspacesController::ReopenInWorkspace(
++    tabs::TabInterface* tab,
++    const tab_groups::TabGroupId& workspace,
++    const std::string& isolation) {
++  // A tab keeps its session for life, so a site routed to a space with another
++  // one opens in a new tab there. Pages that already loaded or that another
++  // page is waiting on stay where they are.
++  content::WebContents* const contents = tab->GetContents();
++  if (!contents->GetController().IsInitialNavigation() ||
++      contents->HasOpener()) {
++    return;
++  }
++  const bool active = tab->IsActivated();
++  {
++    sora::ScopedPendingSpaceIsolation pending_isolation(isolation);
++    if (!chrome::AddAndReturnTabAt(browser_, contents->GetVisibleURL(),
++                                   /*index=*/-1, active, workspace)) {
++      return;
++    }
++  }
++  if (active) {
++    ExpandIfCollapsed(workspace);
++    last_workspace_ = workspace;
++    model_->EnterFocusMode(workspace);
++  }
++  const int index = model_->GetIndexOfTab(tab);
++  if (index != TabStripModel::kNoTab) {
++    model_->CloseWebContentsAt(index, TabCloseTypes::CLOSE_NONE);
++  }
++}
++
+ bool SoraWorkspacesController::EnsureActiveWorkspace() {
+   if (!IsEnabled() || model_->empty() || model_->closing_all() ||
+       !model_->delegate()->IsNormalWindow()) {
+diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
+--- a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
++++ b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
+@@ -106,6 +106,9 @@
+   void Update();
+   bool EnsureActiveWorkspace();
+   void RouteNewTabs();
++  void ReopenInWorkspace(tabs::TabInterface* tab,
++                         const tab_groups::TabGroupId& workspace,
++                         const std::string& isolation);
+   bool ReopenClosedWorkspace();
+   std::optional<tab_groups::TabGroupId> AddWorkspace(
+       int index,

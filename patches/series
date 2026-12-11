@@ -98,3 +98,11 @@ sora/kairi-fixes.patch
 sora/updater-fixes.patch
 sora/theme-fixes.patch
 sora/import-fixes.patch
+sora/kairi-conversations.patch
+sora/tab-fixes.patch
+sora/sidebar-fixes.patch
+sora/omnibox-fixes.patch
+sora/ublock-annoyances-fix.patch
+sora/incognito-art.patch
+sora/command-fixes.patch
+sora/zap-fixes.patch

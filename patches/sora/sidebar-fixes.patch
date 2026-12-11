@@ -1,0 +1,126 @@
+diff --git a/chrome/browser/ui/tabs/tab_strip_prefs.cc b/chrome/browser/ui/tabs/tab_strip_prefs.cc
+--- a/chrome/browser/ui/tabs/tab_strip_prefs.cc
++++ b/chrome/browser/ui/tabs/tab_strip_prefs.cc
+@@ -27,7 +27,9 @@
+   registry->RegisterBooleanPref(prefs::kEverythingMenuPinnedToTabstrip, true);
+   registry->RegisterBooleanPref(prefs::kTabScrollButtonsPinnedToTabstrip, true);
+   registry->RegisterBooleanPref(prefs::kVerticalTabsEnabled, true);
+-  registry->RegisterBooleanPref(prefs::kVerticalTabsExpandOnHoverEnabled, true);
++  // A collapsed sidebar stays at 60px. Expanding it under the mouse brings back
++  // Chromium's buttons without Sora's footer.
++  registry->RegisterBooleanPref(prefs::kVerticalTabsExpandOnHoverEnabled, false);
+   registry->RegisterBooleanPref(prefs::kVerticalTabsEnabledFirstTime, false);
+   registry->RegisterBooleanPref(prefs::kVerticalTabsCollapsedState, false);
+   registry->RegisterIntegerPref(prefs::kVerticalTabsUncollapsedWidth,
+diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
+--- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
++++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
+@@ -1010,6 +1010,9 @@
+     }
+   }
+ 
++  // How much of the page the revealed toolbar covers. The page keeps its size
++  // and place, so hovering the top neither moves nor reflows it.
++  int sora_strip_clip = 0;
+   if (layout_data_->sora_top_toolbar) {
+     auto& top_container_layout =
+         layout.AddChild(views().top_container, gfx::Rect());
+@@ -1023,6 +1026,7 @@
+       top_container_layout.bounds.set_height(gfx::Tween::IntValueBetween(
+           *params.sora_top_toolbar_reveal, separation,
+           top_container_layout.bounds.height()));
++      sora_strip_clip = top_container_layout.bounds.height() - separation;
+       params.SetTop(top_container_layout.bounds.bottom() - separation);
+     } else {
+       params.SetTop(top_container_layout.bounds.bottom());
+@@ -1377,6 +1381,9 @@
+         }
+         unclipped_contents_region.Outset(gfx::Outsets::TLBR(
+             top_inset, 0, shadow_overlay_insets.bottom(), 0));
++      } else {
++        unclipped_contents_region.Outset(
++            gfx::Outsets::TLBR(sora_strip_clip, 0, 0, 0));
+       }
+ 
+       // Avoid cases where these areas are somehow misaligned (shouldn't happen,
+@@ -1396,6 +1403,13 @@
+       if (main_background_layout) {
+         main_background_layout->visibility = true;
+       }
++    } else if (sora_strip_clip > 0) {
++      gfx::Rect unclipped_contents = contents_layout.bounds;
++      unclipped_contents.Outset(gfx::Outsets::TLBR(sora_strip_clip, 0, 0, 0));
++      views().multi_contents_view->SetTargetContentBounds(
++          MultiContentsView::TargetContentBounds(
++              unclipped_contents.size(),
++              gfx::Insets::TLBR(sora_strip_clip, 0, 0, 0)));
+     } else {
+       views().multi_contents_view->SetTargetContentBounds(std::nullopt);
+     }
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+@@ -808,7 +808,8 @@
+     button_available_size.set_width(button_available_size.width() -
+                                     2 * horizontal_padding);
+   }
+-  const bool sora_hide_top_buttons = !state_controller_->IsCollapsed();
++  // The footer has the collapse button, also while collapsed.
++  constexpr bool sora_hide_top_buttons = true;
+   const gfx::Size button_size =
+       sora_hide_top_buttons
+           ? gfx::Size()
+diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
+--- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
++++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
+@@ -69,11 +69,6 @@
+   sora_footer_ = AddChildView(std::make_unique<views::FlexLayoutView>());
+   sora_footer_->SetOrientation(views::LayoutOrientation::kHorizontal);
+   sora_footer_->SetCrossAxisAlignment(views::LayoutAlignment::kCenter);
+-  sora_footer_->SetProperty(
+-      views::kFlexBehaviorKey,
+-      views::FlexSpecification(views::LayoutOrientation::kHorizontal,
+-                               views::MinimumFlexSizeRule::kScaleToZero,
+-                               views::MaximumFlexSizeRule::kUnbounded));
+   sora_downloads_button_ = AddSoraFooterButton(kActionShowDownloadsPage);
+   sora_footer_->AddChildView(std::make_unique<views::View>())
+       ->SetProperty(
+@@ -184,6 +179,15 @@
+   if (sora_footer_mode_) {
+     SetCrossAxisAlignment(views::LayoutAlignment::kEnd);
+   }
++  // Collapsed, the footer is a column with Downloads over the collapse button.
++  sora_footer_->SetOrientation(orientation);
++  sora_footer_->SetProperty(
++      views::kFlexBehaviorKey,
++      collapsed ? views::FlexSpecification()
++                : views::FlexSpecification(
++                      views::LayoutOrientation::kHorizontal,
++                      views::MinimumFlexSizeRule::kScaleToZero,
++                      views::MaximumFlexSizeRule::kUnbounded));
+   UpdateSoraFooterVisibility();
+ }
+ 
+@@ -253,6 +257,7 @@
+       workspaces));
+   sora_new_workspace_button_ =
+       sora_footer_->AddChildViewAt(std::move(new_workspace_button), index);
++  UpdateSoraFooterVisibility();
+ }
+ 
+ void VerticalTabStripBottomContainer::UpdateSoraWorkspaces() {
+@@ -262,7 +267,13 @@
+ }
+ 
+ void VerticalTabStripBottomContainer::UpdateSoraFooterVisibility() {
+-  sora_footer_->SetVisible(sora_footer_mode_);
++  for (views::View* view :
++       {static_cast<views::View*>(sora_workspace_switcher_.get()),
++        static_cast<views::View*>(sora_new_workspace_button_.get())}) {
++    if (view) {
++      view->SetVisible(sora_footer_mode_);
++    }
++  }
+   new_tab_button_->SetVisible(
+       !sora_footer_mode_ &&
+       (!sora_new_tab_action_ || sora_new_tab_action_->GetVisible()));
