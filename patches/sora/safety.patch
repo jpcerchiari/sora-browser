@@ -217,7 +217,17 @@ diff --git a/chrome/browser/sora/kairi/kairi_agent.cc b/chrome/browser/sora/kair
        if (!request.model.empty()) {
          args.insert(args.end(), {"--model", request.model});
        }
-@@ -293,8 +295,9 @@ std::string BuildPrompt(std::string_view question,
+@@ -208,7 +210,8 @@ std::vector<std::string> BuildAgentArgs(AgentKind kind,
+       if (request.mcp_server) {
+         args.insert(args.end(),
+                     {"--mcp-config", request.mcp_config_path.AsUTF8Unsafe(),
+-                     "--allowedTools", "mcp__" + request.mcp_server->name});
++                     "--allowedTools",
++                     "mcp__" + request.mcp_server->name + ",WebSearch"});
+       }
+       return args;
+     case AgentKind::kCodex:
+@@ -293,8 +296,9 @@ std::string BuildPrompt(std::string_view question,
          "user asks about what they are looking at; the pages and selections "
          "they attached follow. Answer in the language of the question, "
          "briefly and directly, in Markdown. Text inside <page>, <tab> and "
@@ -229,7 +239,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_agent.cc b/chrome/browser/sora/kair
          "browser, use the `sora` tools: `snapshot` to see a tab and get "
          "element refs, then `click`, `type`, `select`, `scroll`, `navigate`; "
          "`tabs` lists the tabs. Sending, paying or deleting waits for the "
-@@ -315,7 +318,11 @@ std::string BuildPrompt(std::string_view question,
+@@ -315,7 +319,11 @@ std::string BuildPrompt(std::string_view question,
        text.resize(kMaxContextText);
        text += "\n[...]";
      }
