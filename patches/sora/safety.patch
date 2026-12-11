@@ -10,7 +10,7 @@ diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/res
  <translation id="4966391809912437121">Sim, bloquear anúncios</translation>
  <translation id="3881761757960466783">Não, mostrar tudo</translation>
  <translation id="777278263558549965">Escolha os sites que você mais usa.</translation>
-@@ -9701,7 +9701,6 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+@@ -9700,7 +9700,6 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="1402438850453102410">O kAIri quer</translation>
  <translation id="2931838996092594335">clicar em</translation>
  <translation id="5159963273031120136">enviar</translation>
@@ -18,7 +18,7 @@ diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/res
  <translation id="7423098979219808738">Perguntar antes</translation>
  <translation id="3359362298661093808">Sem perguntar</translation>
  <translation id="2576510785002350949">Nunca agir</translation>
-@@ -9785,4 +9784,8 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+@@ -9784,4 +9783,8 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="7309562168509765449">Escondendo elementos da página</translation>
  <translation id="4089034800311309656">Esperando a página</translation>
  <translation id="5248850526778762223">Rolando a página</translation>

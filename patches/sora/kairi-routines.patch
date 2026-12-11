@@ -1,7 +1,7 @@
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -9717,4 +9717,19 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+@@ -9716,4 +9716,19 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="6917509337617089287">Abas do kAIri (<ph name="COUNT"/>)</translation>
  <translation id="4744280164734416626">Abrir como aba</translation>
  <translation id="1187007208674706572">Fechar esta aba</translation>

@@ -13,7 +13,7 @@ diff --git a/build/toolchain/win/midl.py b/build/toolchain/win/midl.py
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -9758,4 +9758,10 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+@@ -9757,4 +9757,10 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="4305653394787546089">Depois de 12 horas</translation>
  <translation id="4677789486744632319">Depois de um dia</translation>
  <translation id="6223824510573044424">Depois de uma semana</translation>

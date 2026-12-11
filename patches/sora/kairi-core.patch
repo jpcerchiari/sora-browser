@@ -12,7 +12,7 @@ diff --git a/chrome/app/chrome_command_ids.h b/chrome/app/chrome_command_ids.h
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -9670,4 +9670,32 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+@@ -9670,4 +9670,31 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="888068222497162794">Usa as mesmas contas, cookies e histórico dos seus outros espaços.</translation>
  <translation id="708878808154461855">Começa do zero, como outro perfil: sem contas conectadas, cookies nem histórico.</translation>
  <translation id="3010447890360379463">Criar espaço</translation>
@@ -26,7 +26,6 @@ diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/res
 +<translation id="4541272140726576561">Usando</translation>
 +<translation id="8332385567036775056">Passos</translation>
 +<translation id="3528857593759708473">Abrir chat</translation>
-+<translation id="3112378005171663295">Recolher</translation>
 +<translation id="4120611558693941704">Fechar o kAIri</translation>
 +<translation id="6287023598025162715">Nova conversa</translation>
 +<translation id="3285926209367013902">Pergunte sobre esta página, uma seleção ou suas outras abas.</translation>

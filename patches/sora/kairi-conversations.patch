@@ -1,7 +1,7 @@
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -9769,4 +9769,20 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+@@ -9768,4 +9768,20 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="8503581519970118764">Configurações exportadas.</translation>
  <translation id="2213310499638110123">Configurações importadas: <ph name="COUNT"/>.</translation>
  <translation id="1133110219217604366">Não deu certo. Confira se é um arquivo de configurações do Sora e tente de novo.</translation>

@@ -1,7 +1,7 @@
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -9732,4 +9732,7 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+@@ -9731,4 +9731,7 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="8057139710896501685">Caderno salvo</translation>
  <translation id="2715575186909575506">Me conheça</translation>
  <translation id="2828782748308906190">O kAIri lê, por uns dez minutos e sem agir, os sites onde você está conectado, e anota no caderno o que aprender.</translation>

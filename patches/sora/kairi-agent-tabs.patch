@@ -1,7 +1,7 @@
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -9713,4 +9713,8 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+@@ -9712,4 +9712,8 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="4901412473058230591">Nome do comando</translation>
  <translation id="7696778999616788879">O que o kAIri deve fazer com a seleção</translation>
  <translation id="7181172829968350195">Adicionar comando</translation>

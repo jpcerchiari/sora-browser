@@ -88,7 +88,7 @@ diff --git a/chrome/browser/resources/omnibox_popup/app.ts b/chrome/browser/reso
 +      if (selected) {
 +        selected.scrollIntoView({block: 'nearest'});
 +      } else {
-+        dropdown.shadowRoot.querySelector('#content')?.scrollTo({top: 0});
++        dropdown.$.content.scrollTo({top: 0});
 +      }
 +    });
    }

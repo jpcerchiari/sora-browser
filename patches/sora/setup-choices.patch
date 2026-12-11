@@ -1,7 +1,7 @@
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -9788,4 +9788,32 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+@@ -9787,4 +9787,32 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="9002566407876343676">abrir</translation>
  <translation id="6457542714329819968">digitar</translation>
  <translation id="6646356179840965269">anotar</translation>
@@ -320,6 +320,15 @@ diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/brows
    page?: Tab;
    selection?: string;
    tabs: Tab[];
+@@ -70,7 +71,7 @@ export interface Attachments {
+ 
+ export interface Approval {
+   id: number;
+-  action: 'click'|'submit'|'hide'|'open'|'type'|'remember';
++  action: 'click'|'submit'|'hide'|'open'|'type'|'use'|'remember';
+   label: string;
+   site: string;
+ }
 @@ -193,6 +194,10 @@ export class KairiBrowserProxy {
      chrome.send('kairiSetMemory', [text]);
    }

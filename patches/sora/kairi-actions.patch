@@ -1,7 +1,7 @@
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -9698,4 +9698,11 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+@@ -9697,4 +9697,11 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="8855655479376005594">O chat ao lado da página</translation>
  <translation id="1342303529220770164">O que você anexa a uma pergunta (a página, uma seleção, outras abas) vai para o agente que você usa, na sua própria conta. Janelas anônimas nunca chegam a um agente.</translation>
  <translation id="7473555040328423550">Adicionar aba</translation>

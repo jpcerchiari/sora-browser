@@ -1,7 +1,7 @@
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -9736,4 +9736,16 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+@@ -9735,4 +9735,16 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="3669418511917230778">Fisch</translation>
  <translation id="2679206576783873383">Mostrar Procurar na Fischipedia no texto selecionado</translation>
  <translation id="4897918562459357910">Site, como exemplo.com</translation>

@@ -1,7 +1,7 @@
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -9749,4 +9749,13 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+@@ -9748,4 +9748,13 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="5129657386196913603">Elementos apagados</translation>
  <translation id="533263726386489310">Desfazer tudo</translation>
  <translation id="2922560965807694149">esconder</translation>

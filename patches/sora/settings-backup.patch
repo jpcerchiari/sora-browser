@@ -1,7 +1,7 @@
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb
-@@ -9764,4 +9764,9 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+@@ -9763,4 +9763,9 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
  <translation id="3391031795074996627">Não foi possível baixar a atualização. Tente mais tarde.</translation>
  <translation id="353943766618714663">A atualização baixada não tem a assinatura do Sora, então foi apagada.</translation>
  <translation id="7376561199862781063">Não foi possível instalar a atualização. Baixe-a na página de versões do Sora.</translation>
