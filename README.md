@@ -7,9 +7,9 @@
 
   <p>
     <a href="https://github.com/jpcerchiari/sora-browser/actions/workflows/build-x64.yml"><img src="https://github.com/jpcerchiari/sora-browser/actions/workflows/build-x64.yml/badge.svg" alt="Build x64"></a>
-    <img src="https://img.shields.io/badge/Chromium-157.0.8103.78-4285F4?logo=googlechrome&logoColor=white" alt="Chromium 157.0.8103.78">
+    <img src="https://img.shields.io/badge/Chromium-159.0.8154.58-4285F4?logo=googlechrome&logoColor=white" alt="Chromium 159.0.8154.58">
     <img src="https://img.shields.io/badge/platform-Windows-0078D4?logo=windows&logoColor=white" alt="Platform: Windows">
-    <img src="https://img.shields.io/badge/status-pre--alpha-F0708A" alt="Status: pre-alpha">
+    <img src="https://img.shields.io/badge/status-beta-F0708A" alt="Status: beta">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-BSD--3--Clause-blue" alt="License: BSD-3-Clause"></a>
   </p>
 
@@ -24,9 +24,14 @@
 </div>
 
 > [!IMPORTANT]
-> Sora is in **pre-alpha**. Every patch applies cleanly to Chromium 157.0.8103.78, but the
-> project has not been compiled yet and there are no releases. For now, the repository is for
-> following development, not for daily use.
+> Sora is in **beta**, for people who don't mind reporting problems. Before using it every day:
+>
+> - **No Safe Browsing.** Google's warnings about dangerous sites and downloads don't exist here.
+>   The built-in uBlock Origin blocks known malicious sites, but not everything: keep it on.
+> - **Windows may warn about the installer**, because it isn't signed yet.
+> - **kAIri reads the pages you point it at**, through the agent you already use. It asks before
+>   sending, paying, deleting or taking what it read to another site. You can block sites in its
+>   settings, such as your bank's.
 
 ## Table of contents
 
@@ -56,8 +61,7 @@ Firefox's default behavior in Zen stays with Chromium's default.
 
 ## Features
 
-Every feature below has a patch written and checked against Chromium's source, and is awaiting
-the first build for validation. The reference visual specification is in
+Every feature below is in the Windows build. The reference visual specification is in
 [`sora/zen-spec.md`](sora/zen-spec.md).
 
 ### Interface
@@ -91,7 +95,7 @@ version.
 
 ```mermaid
 flowchart LR
-    A[Chromium 157.0.8103.78] --> B[ungoogled-chromium patches]
+    A[Chromium 159.0.8154.58] --> B[ungoogled-chromium patches]
     B --> C[Windows patches]
     C --> D[Sora patches]
     D --> E[Sora strings and icons]

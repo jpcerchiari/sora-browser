@@ -1,15 +1,17 @@
 # Copyright 2026 The Sora Authors
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
-"""Signs a Sora installer for the built-in updater and writes update.json.
+"""Signs Sora's installers for the built-in updater and writes update.json.
 
     python sora/tools/sign_update.py keygen
-    python sora/tools/sign_update.py sign <installer.exe> [--tag <release tag>]
+    python sora/tools/sign_update.py sign <installer.exe>... [--tag <release tag>]
 
 The updater downloads
-https://github.com/jpcerchiari/sora-browser/releases/latest/download/update.json,
-so update.json and the installer go in the same (latest) GitHub release.
-The private key lives in keys/sora-update-ed25519.key, outside git.
+https://github.com/jpcerchiari/sora-browser/releases/latest/download/update.json
+(update-x86.json and update-arm64.json on those builds), so the manifests and
+the installers go in the same (latest) GitHub release.
+The private key lives in keys/sora-update-ed25519.key, outside git; the release
+workflow takes it from the SORA_UPDATE_KEY secret.
 """
 import argparse
 import base64
@@ -20,9 +22,10 @@ import re
 import sys
 from pathlib import Path
 
+import sora_version
+
 ROOT = Path(__file__).resolve().parents[2]
 KEY_PATH = ROOT / 'keys' / 'sora-update-ed25519.key'
-VERSION_PATH = ROOT / 'build' / 'src' / 'chrome' / 'VERSION'
 REPO = 'jpcerchiari/sora-browser'
 
 # Ed25519 (RFC 8032), pure Python: it only signs one short message per release.
@@ -104,18 +107,13 @@ def _self_check():
     assert sign(seed, b'').hex() == (
         'e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e06522490155'
         '5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b')
+    assert manifest_name('sora-browser_1-1.1_installer_x64.exe') == 'update.json'
+    assert manifest_name(
+        'sora-browser_1-1.1_installer_arm64.exe') == 'update-arm64.json'
 
 
 def update_message(version, digest_hex):
     return f'sora-update:{version}:{digest_hex}'.encode()
-
-
-def chrome_version():
-    values = dict(
-        line.split('=', 1)
-        for line in VERSION_PATH.read_text().split()
-        if '=' in line)
-    return '.'.join(values[k] for k in ('MAJOR', 'MINOR', 'BUILD', 'PATCH'))
 
 
 def keygen(_):
@@ -128,16 +126,28 @@ def keygen(_):
     print('public key (kPublicKey in sora_updater.cc):', public_key(seed).hex())
 
 
-def sign_installer(args):
-    installer = Path(args.installer).resolve()
-    seed = bytes.fromhex(KEY_PATH.read_text().strip())
-    version = chrome_version()
+def manifest_name(installer_name):
+    cpu = re.fullmatch(r'sora-browser_.+_installer_(x64|x86|arm64)\.exe',
+                       installer_name)
+    if not cpu:
+        sys.exit(f'unexpected installer name: {installer_name}')
+    return 'update.json' if cpu[1] == 'x64' else f'update-{cpu[1]}.json'
+
+
+def sign_installers(args):
+    seed = bytes.fromhex(
+        (os.environ.get('SORA_UPDATE_KEY') or KEY_PATH.read_text()).strip())
+    for installer in args.installers:
+        sign_installer(Path(installer).resolve(), seed, args.tag)
+
+
+def sign_installer(installer, seed, tag):
+    version = sora_version.current()
     digest = hashlib.sha256()
     with installer.open('rb') as f:
         for chunk in iter(lambda: f.read(1 << 20), b''):
             digest.update(chunk)
-    tag = args.tag or re.sub(r'_installer_x64$|^sora-browser_', '',
-                             installer.stem)
+    tag = tag or re.sub(r'_installer_\w+$|^sora-browser_', '', installer.stem)
     manifest = {
         'version': version,
         'url': f'https://github.com/{REPO}/releases/download/{tag}/'
@@ -148,7 +158,7 @@ def sign_installer(args):
             sign(seed, update_message(version,
                                       digest.hexdigest()))).decode(),
     }
-    out = installer.with_name('update.json')
+    out = installer.with_name(manifest_name(installer.name))
     out.write_text(json.dumps(manifest, indent=2) + '\n')
     print(json.dumps(manifest, indent=2))
     print(f'\nUpload {installer.name} and {out.name} to release "{tag}" '
@@ -161,9 +171,9 @@ def main():
     sub = parser.add_subparsers(required=True)
     sub.add_parser('keygen').set_defaults(func=keygen)
     p = sub.add_parser('sign')
-    p.add_argument('installer')
+    p.add_argument('installers', nargs='+')
     p.add_argument('--tag')
-    p.set_defaults(func=sign_installer)
+    p.set_defaults(func=sign_installers)
     args = parser.parse_args()
     args.func(args)
 

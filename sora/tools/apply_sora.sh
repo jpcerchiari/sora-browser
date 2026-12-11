@@ -52,4 +52,5 @@ grep '^sora/' "$repo/patches/series" > "$work/patches/series"
 python3 "$utils/patches.py" apply "$src" "$work/patches" "$repo/patches/non-windows"
 
 python3 "$repo/sora/tools/rebrand_strings.py" "$src"
+python3 "$repo/sora/tools/sora_version.py" "$src"
 cp -R "$repo/sora/branding/theme/." "$src/chrome/app/theme/"

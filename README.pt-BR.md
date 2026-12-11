@@ -7,7 +7,7 @@
 
   <p>
     <a href="https://github.com/jpcerchiari/sora-browser/actions/workflows/build-x64.yml"><img src="https://github.com/jpcerchiari/sora-browser/actions/workflows/build-x64.yml/badge.svg" alt="Build x64"></a>
-    <img src="https://img.shields.io/badge/Chromium-157.0.8103.78-4285F4?logo=googlechrome&logoColor=white" alt="Chromium 157.0.8103.78">
+    <img src="https://img.shields.io/badge/Chromium-159.0.8154.58-4285F4?logo=googlechrome&logoColor=white" alt="Chromium 159.0.8154.58">
     <img src="https://img.shields.io/badge/plataforma-Windows-0078D4?logo=windows&logoColor=white" alt="Plataforma: Windows">
     <img src="https://img.shields.io/badge/estado-pr%C3%A9--alfa-F0708A" alt="Estado: pré-alfa">
     <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-BSD--3--Clause-blue" alt="Licença BSD-3-Clause"></a>
@@ -24,9 +24,14 @@
 </div>
 
 > [!IMPORTANT]
-> O Sora está em **pré-alfa**. Todos os patches aplicam sobre o Chromium 157.0.8103.78, mas o
-> projeto ainda não foi compilado e não há versões publicadas. Por enquanto, ele serve para
-> acompanhar o desenvolvimento, não para uso diário.
+> O Sora está em **beta**, para quem não se importa em relatar problemas. Antes de usar no dia a dia:
+>
+> - **Sem Navegação segura.** Os avisos do Google sobre sites e downloads perigosos não existem
+>   aqui. O uBlock Origin embutido bloqueia sites maliciosos conhecidos, mas não todos: deixe-o ligado.
+> - **O Windows pode alertar sobre o instalador**, porque ele ainda não é assinado.
+> - **O kAIri lê as páginas que você indica**, pelo agente que você já usa. Ele pergunta antes de
+>   enviar, pagar, apagar ou levar para outro site o que leu. Dá para bloquear sites nas
+>   configurações dele, como o do seu banco.
 
 ## Sumário
 
@@ -57,8 +62,7 @@ Zen é apenas o comportamento padrão do Firefox continua com o padrão do Chrom
 
 ## Recursos
 
-Todos os recursos abaixo têm patch escrito e verificado contra o código do Chromium, e aguardam
-o primeiro build para validação. A especificação visual de referência está em
+Todos os recursos abaixo estão na versão para Windows. A especificação visual de referência está em
 [`sora/zen-spec.md`](sora/zen-spec.md) (em inglês).
 
 ### Interface
@@ -92,7 +96,7 @@ uma versão fixa do Chromium.
 
 ```mermaid
 flowchart LR
-    A[Chromium 157.0.8103.78] --> B[Patches do ungoogled-chromium]
+    A[Chromium 159.0.8154.58] --> B[Patches do ungoogled-chromium]
     B --> C[Patches do Windows]
     C --> D[Patches do Sora]
     D --> E[Textos e ícones do Sora]

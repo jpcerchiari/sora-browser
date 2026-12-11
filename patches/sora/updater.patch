@@ -10,15 +10,6 @@ diff --git a/build/toolchain/win/midl.py b/build/toolchain/win/midl.py
          overwrite_guids_tlb(tlb_file, dynamic_guids)
  
  
-diff --git a/chrome/VERSION b/chrome/VERSION
---- a/chrome/VERSION
-+++ b/chrome/VERSION
-@@ -1,4 +1,4 @@
- MAJOR=157
- MINOR=0
- BUILD=8103
--PATCH=78
-+PATCH=7801
 diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
 --- a/chrome/app/resources/generated_resources_pt-BR.xtb
 +++ b/chrome/app/resources/generated_resources_pt-BR.xtb

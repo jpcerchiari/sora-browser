@@ -178,6 +178,26 @@ jobs:
           repository: ${{ github.repository }}
           run-id: ${{ needs.resolve-release-context.outputs.arm_run_id }}
 
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve-release-context.outputs.target_sha }}
+          path: repo
+          submodules: true
+
+      # Without update.json in the latest release, no installed Sora updates.
+      - name: Sign the updates
+        env:
+          SORA_UPDATE_KEY: ${{ secrets.SORA_UPDATE_KEY }}
+          TAG: ${{ needs.resolve-release-context.outputs.target_tag }}
+        run: |
+          if [ -z "$SORA_UPDATE_KEY" ]; then
+            echo "::error::The SORA_UPDATE_KEY secret is missing: see sora/RELEASING.md"
+            exit 1
+          fi
+          python3 repo/sora/tools/sign_update.py sign --tag "$TAG" \
+            $(find artifacts -name 'sora-browser_*_installer_*.exe')
+
       - name: Publish release
         uses: softprops/action-gh-release@v3
         with:
@@ -186,4 +206,5 @@ jobs:
           overwrite_files: true
           files: |
             artifacts/**/sora-browser*
+            artifacts/**/update*.json
 
