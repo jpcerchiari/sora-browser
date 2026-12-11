@@ -128,6 +128,7 @@ The Zen visual spec they follow is in [`zen-spec.md`](zen-spec.md).
 | `sora/kairi-conversations.patch` | The last 20 kAIri conversations, kept in the panel's local storage: the "≡" button in the chat header lists them, resumes one in the agent's own session, or clears them. Steps read as text ("Reading the page") instead of tool names. |
 | `sora/command-fixes.patch` | Chromium 157 runs commands through actions (`kUseActionsForBrowserCommands`), so a command without one is dead. Sora's (kAIri on Ctrl+K, spaces on Alt+1 to Alt+0) are registered in `chrome_action_id.h` and `browser_actions.cc`; new `IDC_SORA_*` commands need the same. |
 | `sora/ublock-annoyances-fix.patch` | Keeps the lists of `ublock-annoyances.patch` on: uBlock replaces its `assets.json` with the official one, where they are off, so the bundled `js/assets.js` is patched to drop that mark each time it reads the file. |
+| `sora/browser-tests.patch` | `//chrome/browser/sora:sora_browsertests`: shortcuts, Glance, spaces, sidebar and kAIri in a real window, without the mouse or keyboard. Also what ungoogled needs to link Chromium's browser test support. Build it with ninja and run `sora_browsertests.exe --test-launcher-jobs=1`. |
 
 ### UI strings
 

@@ -1,0 +1,772 @@
+diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
+--- a/chrome/browser/sora/BUILD.gn
++++ b/chrome/browser/sora/BUILD.gn
+@@ -120,3 +120,28 @@
+     "//url",
+   ]
+ }
++
++if (!is_android) {
++  test("sora_browsertests") {
++    sources = [ "sora_browsertest.cc" ]
++    defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
++    deps = [
++      "//chrome:packed_resources",
++      "//chrome:resources",
++      "//chrome:strings",
++      "//chrome/browser",
++      "//chrome/browser/ui/browser_window",
++      "//chrome/renderer",
++      "//chrome/test:test_support",
++      "//chrome/test:test_support_ui",
++      "//chrome/test/base:browser_tests_runner",
++      "//content/test:test_support",
++      "//net:test_support",
++      "//testing/gtest",
++      "//ui/base:test_support",
++      "//ui/base/clipboard:clipboard_test_support",
++      "//ui/views",
++      "//ui/views:test_support",
++    ]
++  }
++}
+diff --git a/chrome/browser/sora/sora_browsertest.cc b/chrome/browser/sora/sora_browsertest.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/sora_browsertest.cc
+@@ -0,0 +1,558 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include <string>
++#include <utility>
++#include <vector>
++
++#include "base/command_line.h"
++#include "base/strings/string_number_conversions.h"
++#include "base/strings/utf_string_conversions.h"
++#include "base/test/run_until.h"
++#include "build/build_config.h"
++#include "chrome/app/chrome_command_ids.h"
++#include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/sessions/sora_space_isolation.h"
++#include "chrome/browser/sora/kairi/kairi_routines.h"
++#include "chrome/browser/ui/actions/chrome_action_id.h"
++#include "chrome/browser/ui/browser_actions.h"
++#include "chrome/browser/ui/browser_commands.h"
++#include "chrome/browser/ui/browser_tabstrip.h"
++#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/omnibox/omnibox_controller.h"
++#include "chrome/browser/ui/omnibox/omnibox_view.h"
++#include "chrome/browser/ui/tabs/sora_workspace_routes.h"
++#include "chrome/browser/ui/tabs/sora_zap_controller.h"
++#include "chrome/browser/ui/tabs/tab_group_model.h"
++#include "chrome/browser/ui/tabs/tab_strip_model.h"
++#include "chrome/browser/ui/tabs/tab_strip_prefs.h"
++#include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
++#include "chrome/browser/ui/toolbar/sora_archive_menu_model.h"
++#include "chrome/browser/ui/views/frame/browser_view.h"
++#include "chrome/browser/ui/views/frame/browser_widget.h"
++#include "chrome/browser/ui/views/frame/top_container_view.h"
++#include "chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h"
++#include "chrome/browser/ui/views/location_bar/location_bar_view.h"
++#include "chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h"
++#include "chrome/browser/ui/views/toolbar/toolbar_view.h"
++#include "chrome/common/chrome_switches.h"
++#include "chrome/common/pref_names.h"
++#include "chrome/grit/generated_resources.h"
++#include "chrome/test/base/in_process_browser_test.h"
++#include "chrome/test/base/ui_test_utils.h"
++#include "components/input/native_web_keyboard_event.h"
++#include "components/omnibox/browser/autocomplete_controller.h"
++#include "components/prefs/pref_service.h"
++#include "components/prefs/scoped_user_pref_update.h"
++#include "components/tabs/public/tab_group.h"
++#include "content/public/browser/render_view_host.h"
++#include "content/public/browser/render_widget_host.h"
++#include "content/public/browser/render_widget_host_view.h"
++#include "content/public/browser/web_contents.h"
++#include "content/public/test/browser_test.h"
++#include "content/public/test/browser_test_utils.h"
++#include "content/public/test/hit_test_region_observer.h"
++#include "net/dns/mock_host_resolver.h"
++#include "net/test/embedded_test_server/embedded_test_server.h"
++#include "ui/actions/actions.h"
++#include "ui/base/clipboard/clipboard.h"
++#include "ui/base/clipboard/test/clipboard_test_util.h"
++#include "ui/base/clipboard/test/test_clipboard.h"
++#include "ui/base/l10n/l10n_util.h"
++#include "ui/events/keycodes/dom/dom_code.h"
++#include "ui/events/keycodes/dom/dom_key.h"
++#include "ui/events/keycodes/dom/keycode_converter.h"
++#include "ui/views/controls/button/button.h"
++#include "ui/views/controls/button/button_controller.h"
++#include "ui/views/controls/webview/webview.h"
++#include "ui/views/test/views_test_utils.h"
++#include "ui/views/view_utils.h"
++#include "ui/views/widget/widget.h"
++
++#if BUILDFLAG(IS_WIN)
++#include "chrome/browser/ui/views/frame/browser_frame_view_win.h"
++#endif
++
++namespace {
++
++views::View* FindView(views::View* root,
++                      base::FunctionRef<bool(views::View*)> matches) {
++  if (matches(root)) {
++    return root;
++  }
++  for (views::View* child : root->children()) {
++    if (views::View* found = FindView(child, matches)) {
++      return found;
++    }
++  }
++  return nullptr;
++}
++
++// Drives Sora's UI from inside the browser, without the mouse, the keyboard or
++// the window focus of the machine that runs the tests.
++class SoraBrowserTest : public InProcessBrowserTest {
++ public:
++  void SetUpOnMainThread() override {
++    InProcessBrowserTest::SetUpOnMainThread();
++    host_resolver()->AddRule("*", "127.0.0.1");
++    ASSERT_TRUE(embedded_test_server()->Start());
++  }
++
++ protected:
++  TabStripModel* model() { return browser()->GetTabStripModel(); }
++  PrefService* prefs() { return browser()->GetProfile()->GetPrefs(); }
++  content::WebContents* active() { return model()->GetActiveWebContents(); }
++  BrowserView* browser_view() {
++    return BrowserView::GetBrowserViewForBrowser(browser());
++  }
++  SoraWorkspacesController* workspaces() {
++    return browser_view()
++        ->vertical_tab_strip_region_view_for_testing()
++        ->sora_workspaces_for_testing();
++  }
++
++  GURL Page(const std::string& host, const std::string& path) {
++    return embedded_test_server()->GetURL(host, path);
++  }
++
++  void AddTab(const GURL& url) {
++    ui_test_utils::NavigateToURLWithDisposition(
++        browser(), url, WindowOpenDisposition::NEW_FOREGROUND_TAB,
++        ui_test_utils::BROWSER_TEST_WAIT_FOR_LOAD_STOP);
++  }
++
++  // A tab opened from the address bar or a shortcut.
++  void AddTypedTab(const GURL& url) {
++    chrome::AddTabAt(browser(), url, -1, /*foreground=*/true);
++    content::WaitForLoadStop(active());
++  }
++
++  void Press(content::WebContents* contents,
++             ui::DomKey key,
++             ui::DomCode code,
++             ui::KeyboardCode key_code,
++             bool control = false,
++             bool shift = false) {
++    // content::SimulateKeyPress(), like DevTools, keeps keys the page leaves
++    // unhandled from the browser, where the shortcuts are.
++    int modifiers = 0;
++    if (control) {
++      modifiers |= blink::WebInputEvent::kControlKey;
++    }
++    if (shift) {
++      modifiers |= blink::WebInputEvent::kShiftKey;
++    }
++    for (const auto type : {blink::WebInputEvent::Type::kRawKeyDown,
++                            blink::WebInputEvent::Type::kKeyUp}) {
++      input::NativeWebKeyboardEvent event(type, modifiers,
++                                          base::TimeTicks::Now());
++      event.dom_key = key;
++      event.dom_code = static_cast<int>(code);
++      event.windows_key_code = key_code;
++      event.native_key_code =
++          ui::KeycodeConverter::DomCodeToNativeKeycode(code);
++      contents->GetRenderViewHost()->GetWidget()->ForwardKeyboardEvent(event);
++    }
++  }
++
++  views::Widget* ChildWidget(const std::string& name) {
++    views::Widget::Widgets widgets = views::Widget::GetAllChildWidgets(
++        browser_view()->GetWidget()->GetNativeView());
++    for (views::Widget* widget : widgets) {
++      if (widget->GetName() == name && widget->IsVisible()) {
++        return widget;
++      }
++    }
++    return nullptr;
++  }
++
++  content::WebContents* WidgetContents(const std::string& name) {
++    views::Widget* const widget = ChildWidget(name);
++    views::View* const view =
++        widget ? FindView(widget->GetContentsView(),
++                          [](views::View* candidate) {
++                            return views::IsViewClass<views::WebView>(
++                                candidate);
++                          })
++               : nullptr;
++    return view ? static_cast<views::WebView*>(view)->GetWebContents()
++                : nullptr;
++  }
++
++  void OpenLinkPage() {
++    ASSERT_TRUE(
++        ui_test_utils::NavigateToURL(browser(), Page("a.test", "/title1.html")));
++    ASSERT_TRUE(content::ExecJs(
++        active(),
++        "document.body.innerHTML = '<a id=l href=/title2.html style=\"position:"
++        "fixed;left:0;top:0;width:300px;height:200px;display:block\">go</a>'"));
++    content::WaitForHitTestData(active()->GetPrimaryMainFrame());
++  }
++
++  void AltClickLink() {
++    const gfx::Point point(50, 50);
++    ASSERT_TRUE(base::test::RunUntil([&] {
++      content::SimulateMouseEvent(active(),
++                                  blink::WebInputEvent::Type::kMouseMove,
++                                  point);
++      content::RunAllTasksUntilIdle();
++      content::SimulateMouseClickAt(active(), blink::WebInputEvent::kAltKey,
++                                    blink::WebMouseEvent::Button::kLeft,
++                                    point);
++      content::RunAllTasksUntilIdle();
++      return WidgetContents("SoraGlance") != nullptr;
++    }));
++    content::WaitForLoadStop(WidgetContents("SoraGlance"));
++  }
++};
++
++}  // namespace
++
++// ABA-07
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, NewTabOpensNextToTheActiveOne) {
++  for (int i = 1; i <= 3; ++i) {
++    AddTab(Page("a.test", "/title" + base::NumberToString(i) + ".html"));
++  }
++  model()->ActivateTabAt(0);
++  AddTypedTab(Page("b.test", "/title1.html"));
++  EXPECT_EQ(model()->count() - 1, model()->active_index());
++
++  prefs()->SetBoolean(tabs::kSoraNewTabNextToActive, true);
++  model()->ActivateTabAt(0);
++  AddTypedTab(Page("b.test", "/title2.html"));
++  EXPECT_EQ(1, model()->active_index());
++}
++
++// ABA-09
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, ControlShiftCCopiesTheUrl) {
++  ui::TestClipboard::CreateForCurrentThread();
++  const GURL url = Page("a.test", "/title1.html?id=sora-qa");
++  ASSERT_TRUE(ui_test_utils::NavigateToURL(browser(), url));
++  Press(active(), ui::DomKey::FromCharacter('C'), ui::DomCode::US_C,
++        ui::VKEY_C, /*control=*/true, /*shift=*/true);
++  std::u16string text;
++  EXPECT_TRUE(base::test::RunUntil([&] {
++    text = ui::clipboard_test_util::ReadText(
++        ui::Clipboard::GetForCurrentThread(), ui::ClipboardBuffer::kCopyPaste,
++        /*data_dst=*/nullptr);
++    return !text.empty();
++  }));
++  EXPECT_EQ(base::UTF8ToUTF16(url.spec()), text);
++  ui::Clipboard::DestroyClipboardForCurrentThread();
++}
++
++// ESP-05
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, RoutedSiteMovesToItsSpace) {
++  ASSERT_TRUE(
++      ui_test_utils::NavigateToURL(browser(), Page("a.test", "/title1.html")));
++  for (const bool from_isolated : {false, true}) {
++    SCOPED_TRACE(from_isolated);
++    const std::u16string work = from_isolated ? u"Work2" : u"Work";
++    workspaces()->CreateWorkspace(work, std::u16string(), /*isolated=*/false);
++    ASSERT_TRUE(base::test::RunUntil([&] {
++      const auto space = workspaces()->GetActiveWorkspace();
++      return space && workspaces()->GetDisplayName(*space) == work;
++    }));
++    const tab_groups::TabGroupId target = *workspaces()->GetActiveWorkspace();
++    workspaces()->CreateWorkspace(u"Other", std::u16string(), from_isolated);
++    ASSERT_TRUE(base::test::RunUntil([&] {
++      const auto space = workspaces()->GetActiveWorkspace();
++      return space && workspaces()->GetDisplayName(*space) == u"Other" &&
++             workspaces()->IsIsolated(*space) == from_isolated;
++    }));
++
++    const GURL url = Page("routed.test", "/title2.html");
++    ScopedDictPrefUpdate(prefs(), sora::kWorkspaceRoutes)
++        ->Set(sora::GetRouteSite(url), work);
++    // The tab may be replaced on the way, so there is no load to wait for here.
++    chrome::AddTabAt(browser(), url, -1, /*foreground=*/true);
++    EXPECT_TRUE(base::test::RunUntil([&] {
++      return workspaces()->GetActiveWorkspace() == target &&
++             active()->GetLastCommittedURL() == url;
++    }));
++    EXPECT_EQ(target, model()->GetTabGroupForTab(model()->active_index()));
++    EXPECT_TRUE(sora::GetSpaceIsolation(active()).empty());
++  }
++}
++
++// GLA-01, GLA-02
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, GlanceOpensWithAltClickAndEscCloses) {
++  OpenLinkPage();
++  AltClickLink();
++  EXPECT_EQ("/title2.html",
++            WidgetContents("SoraGlance")->GetLastCommittedURL().path());
++  Press(WidgetContents("SoraGlance"), ui::DomKey::ESCAPE, ui::DomCode::ESCAPE,
++        ui::VKEY_ESCAPE);
++  EXPECT_TRUE(
++      base::test::RunUntil([&] { return !ChildWidget("SoraGlance"); }));
++  EXPECT_EQ(1, model()->count());
++}
++
++// GLA-03
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, GlanceBecomesATabWithControlO) {
++  OpenLinkPage();
++  AltClickLink();
++  content::WebContents* const glance = WidgetContents("SoraGlance");
++  Press(glance, ui::DomKey::FromCharacter('o'), ui::DomCode::US_O, ui::VKEY_O,
++        /*control=*/true);
++  EXPECT_TRUE(base::test::RunUntil([&] { return model()->count() == 2; }));
++  EXPECT_NE(TabStripModel::kNoTab, model()->GetIndexOfWebContents(glance));
++}
++
++// CMP-01
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, CompactModeButton) {
++  views::View* const button =
++      FindView(browser_view()->toolbar(), [](views::View* view) {
++        return views::IsViewClass<views::Button>(view) &&
++               static_cast<views::Button*>(view)->GetTooltipText() ==
++                   l10n_util::GetStringUTF16(IDS_SORA_COMPACT_MODE);
++      });
++  ASSERT_TRUE(button);
++  for (const bool on : {true, false}) {
++    static_cast<views::Button*>(button)->button_controller()->NotifyClick();
++    EXPECT_EQ(on, prefs()->GetBoolean(prefs::kSoraCompactModeEnabled));
++    EXPECT_EQ(on, browser_view()
++                      ->vertical_tab_strip_region_view_for_testing()
++                      ->IsSoraCompactMode());
++  }
++}
++
++// VIS-08
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, SidebarCollapsesAndComesBack) {
++  views::View* const sidebar =
++      browser_view()->vertical_tab_strip_region_view_for_testing();
++  const int width = sidebar->width();
++  auto* const state = tabs::VerticalTabStripStateController::From(browser());
++  state->RequestCollapse(true);
++  EXPECT_TRUE(base::test::RunUntil([&] { return sidebar->width() <= 60; }));
++  state->RequestCollapse(false);
++  EXPECT_TRUE(base::test::RunUntil([&] { return sidebar->width() == width; }));
++}
++
++#if BUILDFLAG(IS_WIN)
++// VIS-02: the window controls come over the page, which keeps its place.
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, WindowControlsDontMoveThePage) {
++  ASSERT_TRUE(
++      ui_test_utils::NavigateToURL(browser(), Page("a.test", "/title1.html")));
++  BrowserView* const view = browser_view();
++  views::test::RunScheduledLayout(view);
++  const gfx::Rect page = active()->GetContainerBounds();
++  const int toolbar = view->top_container()->height();
++  static_cast<BrowserFrameViewWin*>(view->browser_widget()->GetFrameView())
++      ->sora_window_controls_reveal_for_testing()
++      .Reset(1);
++  view->InvalidateLayout();
++  views::test::RunScheduledLayout(view);
++  EXPECT_GT(view->top_container()->height(), toolbar);
++  EXPECT_EQ(page, active()->GetContainerBounds());
++}
++#endif
++
++// ARQ-04
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, ArchivedTabReopensInItsIsolatedSpace) {
++  ASSERT_TRUE(
++      ui_test_utils::NavigateToURL(browser(), Page("a.test", "/title1.html")));
++  const auto first = workspaces()->GetActiveWorkspace();
++  workspaces()->CreateWorkspace(u"Private", std::u16string(),
++                                /*isolated=*/true);
++  ASSERT_TRUE(base::test::RunUntil([&] {
++    const auto space = workspaces()->GetActiveWorkspace();
++    return space && space != first && workspaces()->IsIsolated(*space);
++  }));
++  const tab_groups::TabGroupId space = *workspaces()->GetActiveWorkspace();
++  const std::string isolation = sora::GetSpaceIsolation(active());
++  ASSERT_FALSE(isolation.empty());
++  workspaces()->SwitchTo(*first);
++  ASSERT_TRUE(base::test::RunUntil(
++      [&] { return workspaces()->GetActiveWorkspace() == first; }));
++
++  const GURL url = Page("b.test", "/title2.html");
++  ScopedListPrefUpdate(prefs(), prefs::kSoraArchivedTabs)
++      ->Append(base::DictValue()
++                   .Set("url", url.spec())
++                   .Set("title", "b")
++                   .Set("space", "Private"));
++  sora::ArchiveMenuModel(browser()).ExecuteCommand(0, 0);
++  EXPECT_TRUE(base::test::RunUntil([&] {
++    return workspaces()->GetActiveWorkspace() == space &&
++           active()->GetLastCommittedURL() == url;
++  }));
++  EXPECT_EQ(isolation, sora::GetSpaceIsolation(active()));
++  EXPECT_TRUE(prefs()->GetList(prefs::kSoraArchivedTabs).empty());
++}
++
++// ATU-05: the update restarts the browser with its session.
++class SoraRestartBrowserTest : public SoraBrowserTest {
++ public:
++  void SetUpCommandLine(base::CommandLine* command_line) override {
++    SoraBrowserTest::SetUpCommandLine(command_line);
++    if (GetTestPreCount() == 0) {
++      set_open_about_blank_on_browser_launch(false);
++      command_line->AppendSwitch(switches::kRestoreLastSession);
++    }
++  }
++};
++
++IN_PROC_BROWSER_TEST_F(SoraRestartBrowserTest, PRE_SpacesComeBack) {
++  ASSERT_TRUE(ui_test_utils::NavigateToURL(browser(), GURL("chrome://version")));
++  for (const std::u16string name : {u"Work", u"Private"}) {
++    workspaces()->CreateWorkspace(name, std::u16string(),
++                                  /*isolated=*/name == u"Private");
++    ASSERT_TRUE(base::test::RunUntil([&] {
++      const auto space = workspaces()->GetActiveWorkspace();
++      return space && workspaces()->GetDisplayName(*space) == name;
++    }));
++    ASSERT_TRUE(
++        ui_test_utils::NavigateToURL(browser(), GURL("chrome://version")));
++  }
++  EXPECT_EQ(3u, workspaces()->GetWorkspaces().size());
++}
++
++IN_PROC_BROWSER_TEST_F(SoraRestartBrowserTest, SpacesComeBack) {
++  std::vector<std::u16string> names;
++  EXPECT_TRUE(base::test::RunUntil([&] {
++    names.clear();
++    for (const auto& space : workspaces()->GetWorkspaces()) {
++      names.push_back(workspaces()->GetDisplayName(space));
++    }
++    return names.size() == 3;
++  })) << names.size();
++  ASSERT_EQ(3u, names.size());
++  EXPECT_EQ(u"Work", names[1]);
++  EXPECT_EQ(u"Private", names[2]);
++  EXPECT_TRUE(workspaces()->IsIsolated(workspaces()->GetWorkspaces()[2]));
++  EXPECT_FALSE(workspaces()->IsIsolated(workspaces()->GetWorkspaces()[1]));
++}
++
++// VIS-03
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, AddressBarShowsOnlyTheDomain) {
++  ASSERT_TRUE(ui_test_utils::NavigateToURL(
++      browser(), Page("example.test", "/title1.html?id=qa")));
++  active()->Focus();
++  const std::u16string text =
++      browser_view()->GetLocationBarView()->GetOmniboxView()->GetText();
++  EXPECT_EQ(std::u16string::npos, text.find(u"title1")) << text;
++  EXPECT_NE(std::u16string::npos, text.find(u"example.test")) << text;
++}
++
++// UTI-04: the address bar button, also while still picking elements.
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, RestoreButtonShowsZappedElements) {
++  const GURL url = embedded_test_server()->GetURL("/title1.html");
++  ASSERT_TRUE(ui_test_utils::NavigateToURL(browser(), url));
++  ASSERT_TRUE(content::ExecJs(
++      active(),
++      "document.body.innerHTML = '<div id=z style=\"position:fixed;left:0;"
++      "top:0;width:300px;height:200px\">zap</div>'"));
++  content::WaitForHitTestData(active()->GetPrimaryMainFrame());
++  const auto hidden = [&] {
++    return content::EvalJs(active(), "getComputedStyle(z).display") == "none";
++  };
++  const auto saved = [&] {
++    return prefs()
++               ->GetDict(prefs::kSoraZappedElements)
++               .FindList(sora::ZapController::SiteOf(url)) != nullptr;
++  };
++  sora::ZapController::From(*model()->GetActiveTab())->StartPicking();
++  ASSERT_TRUE(base::test::RunUntil([&] {
++    content::SimulateMouseEvent(
++        active(), blink::WebInputEvent::Type::kMouseMove, gfx::Point(50, 50));
++    content::SimulateMouseClickAt(active(), 0,
++                                  blink::WebMouseEvent::Button::kLeft,
++                                  gfx::Point(50, 50));
++    content::RunAllTasksUntilIdle();
++    return hidden() && saved();
++  }));
++  actions::ActionManager::Get()
++      .FindAction(kActionSoraRestoreZapped,
++                  BrowserActions::From(browser())->root_action_item())
++      ->InvokeAction();
++  EXPECT_TRUE(base::test::RunUntil([&] { return !hidden(); }));
++  EXPECT_FALSE(saved());
++}
++
++// Alt+1 to Alt+0
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, CommandsSelectSpaces) {
++  ASSERT_TRUE(
++      ui_test_utils::NavigateToURL(browser(), Page("a.test", "/title1.html")));
++  const auto first = workspaces()->GetActiveWorkspace();
++  ASSERT_TRUE(first);
++  workspaces()->CreateWorkspace(u"Work", std::u16string(), /*isolated=*/false);
++  ASSERT_TRUE(base::test::RunUntil(
++      [&] { return workspaces()->GetActiveWorkspace() != first; }));
++  const auto second = workspaces()->GetActiveWorkspace();
++  ASSERT_TRUE(second);
++  EXPECT_TRUE(chrome::ExecuteCommand(browser(), IDC_SORA_SELECT_WORKSPACE_0));
++  EXPECT_TRUE(base::test::RunUntil(
++      [&] { return workspaces()->GetActiveWorkspace() == first; }));
++  EXPECT_TRUE(chrome::ExecuteCommand(browser(), IDC_SORA_SELECT_WORKSPACE_1));
++  EXPECT_TRUE(base::test::RunUntil(
++      [&] { return workspaces()->GetActiveWorkspace() == second; }));
++}
++
++// KAI-02
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, ControlKOpensKairi) {
++  ASSERT_TRUE(
++      ui_test_utils::NavigateToURL(browser(), Page("a.test", "/title1.html")));
++  Press(active(), ui::DomKey::FromCharacter('k'), ui::DomCode::US_K,
++        ui::VKEY_K, /*control=*/true);
++  ASSERT_TRUE(
++      base::test::RunUntil([&] { return WidgetContents("SoraKairi"); }));
++  EXPECT_TRUE(content::WaitForLoadStop(WidgetContents("SoraKairi")));
++}
++
++// KAI-06: the context menu item, with text selected in a field.
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, KairiOpensOverASelection) {
++  ASSERT_TRUE(
++      ui_test_utils::NavigateToURL(browser(), Page("a.test", "/title1.html")));
++  active()->GetRenderViewHost()->GetWidget()->Focus();
++  ASSERT_TRUE(content::ExecJs(
++      active(),
++      "document.body.innerHTML = '<textarea id=t>helo wrld</textarea>';"
++      "t.focus();"));
++  // The browser isn't told about selections made by scripts.
++  active()->SelectAll();
++  ASSERT_TRUE(base::test::RunUntil([&] {
++    return active()->GetRenderWidgetHostView()->GetSelectedText() ==
++           u"helo wrld";
++  }));
++  ASSERT_TRUE(chrome::ExecuteCommand(browser(), IDC_SORA_KAIRI));
++  ASSERT_TRUE(
++      base::test::RunUntil([&] { return WidgetContents("SoraKairi"); }));
++  content::WebContents* const kairi = WidgetContents("SoraKairi");
++  EXPECT_TRUE(content::WaitForLoadStop(kairi));
++  EXPECT_TRUE(base::test::RunUntil([&] {
++    return content::EvalJs(kairi,
++                           "const app = document.querySelector('sora-kairi-app')"
++                           ";!!app?.shadowRoot.innerHTML.includes("
++                           "'helo wrld')",
++                           content::EXECUTE_SCRIPT_DEFAULT_OPTIONS,
++                           /*world_id=*/1) == true;
++  }));
++  chrome::ExecuteCommand(browser(), IDC_SORA_KAIRI);
++}
++
++// KAI-09
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, ControlTSuggestsTheRoutineResult) {
++  ASSERT_TRUE(
++      ui_test_utils::NavigateToURL(browser(), Page("a.test", "/title1.html")));
++  prefs()->SetList(kairi::kRoutinesPref,
++                   base::ListValue().Append(
++                       base::DictValue()
++                           .Set("id", "qa")
++                           .Set("name", "QA Amber Finch")
++                           .Set("unread", true)
++                           .Set("last_result", "Amber Finch routine complete")));
++  active()->Focus();
++  chrome::ExecuteCommand(browser(), IDC_NEW_TAB);
++  const AutocompleteController* const autocomplete =
++      browser_view()
++          ->GetLocationBarView()
++          ->GetOmniboxController()
++          ->autocomplete_controller();
++  EXPECT_TRUE(base::test::RunUntil([&] {
++    const AutocompleteResult& result = autocomplete->result();
++    return !result.empty() && result.match_at(0).destination_url.spec().find(
++                                  "kairi") != std::string::npos;
++  }));
++}
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
+@@ -162,6 +162,9 @@
+   }
+ 
+   views::ResizeArea* resize_area_for_testing() { return resize_area_; }
++  SoraWorkspacesController* sora_workspaces_for_testing() {
++    return sora_workspaces_.get();
++  }
+   tabs::VerticalTabStripState target_collapse_state_for_testing() {
+     return target_collapse_state_;
+   }
+diff --git a/chrome/browser/ui/views/frame/browser_frame_view_win.h b/chrome/browser/ui/views/frame/browser_frame_view_win.h
+--- a/chrome/browser/ui/views/frame/browser_frame_view_win.h
++++ b/chrome/browser/ui/views/frame/browser_frame_view_win.h
+@@ -60,6 +60,10 @@
+   void UpdateWindowIcon() override;
+   void UpdateWindowTitle() override;
+   void ResetWindowControls() override;
++
++  gfx::SlideAnimation& sora_window_controls_reveal_for_testing() {
++    return sora_window_controls_reveal_;
++  }
+   void OnThemeChanged() override;
+   gfx::RoundedCornersF GetWindowRoundedCorners() const override;
+   gfx::Point GetKeyboardContextMenuLocation() override;
+diff --git a/chrome/test/data/webui/BUILD.gn b/chrome/test/data/webui/BUILD.gn
+--- a/chrome/test/data/webui/BUILD.gn
++++ b/chrome/test/data/webui/BUILD.gn
+@@ -777,7 +777,6 @@
+       "password_manager:build_grdp",
+       "password_manager_internals:build_grdp",
+       "sandbox:build_grdp",
+-      "settings:build_grdp",
+       "side_panel:build_grdp",
+       "side_panel/customize_chrome:build_grdp",
+       "side_panel/read_anything:build_grdp",
+@@ -842,7 +841,6 @@
+       "$target_gen_dir/password_manager/resources.grdp",
+       "$target_gen_dir/password_manager_internals/resources.grdp",
+       "$target_gen_dir/sandbox/resources.grdp",
+-      "$target_gen_dir/settings/resources.grdp",
+       "$target_gen_dir/side_panel/customize_chrome/resources.grdp",
+       "$target_gen_dir/side_panel/read_anything/resources.grdp",
+       "$target_gen_dir/side_panel/resources.grdp",
+@@ -866,12 +864,10 @@
+     deps += [
+       "cr_components:build_grdp",
+       "cr_components/composebox:build_grdp",
+-      "history:build_grdp",
+     ]
+     grdp_files += [
+       "$target_gen_dir/cr_components/composebox/resources.grdp",
+       "$target_gen_dir/cr_components/resources.grdp",
+-      "$target_gen_dir/history/resources.grdp",
+     ]
+   }
+ 
+diff --git a/chrome/test/BUILD.gn b/chrome/test/BUILD.gn
+--- a/chrome/test/BUILD.gn
++++ b/chrome/test/BUILD.gn
+@@ -187,7 +187,6 @@
+     "//chrome/browser/performance_manager:test_support",
+     "//chrome/browser/profiles:profile_test_util",
+     "//chrome/browser/renderer_context_menu:test_support",
+-    "//chrome/browser/safe_browsing:test_database_helper",
+     "//chrome/browser/search_engines:test_support",
+     "//chrome/browser/signin:identity_test_support",
+ 
+diff --git a/chrome/test/base/testing_browser_process.cc b/chrome/test/base/testing_browser_process.cc
+--- a/chrome/test/base/testing_browser_process.cc
++++ b/chrome/test/base/testing_browser_process.cc
+@@ -476,10 +476,12 @@
+   return status_tray_.get();
+ }
+ 
++#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
+ safe_browsing::SafeBrowsingService*
+ TestingBrowserProcess::safe_browsing_service() {
+   return sb_service_.get();
+ }
++#endif
+ 
+ WebRtcLogUploader* TestingBrowserProcess::webrtc_log_uploader() {
+   return webrtc_log_uploader_.get();
+@@ -792,10 +794,12 @@
+   return platform_part_.get();
+ }
+ 
++#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
+ void TestingBrowserProcess::SetSafeBrowsingService(
+     safe_browsing::SafeBrowsingService* sb_service) {
+   sb_service_ = sb_service;
+ }
++#endif
+ 
+ void TestingBrowserProcess::SetWebRtcLogUploader(
+     std::unique_ptr<WebRtcLogUploader> uploader) {
+diff --git a/chrome/test/base/testing_browser_process.h b/chrome/test/base/testing_browser_process.h
+--- a/chrome/test/base/testing_browser_process.h
++++ b/chrome/test/base/testing_browser_process.h
+@@ -147,7 +147,9 @@
+       std::unique_ptr<BackgroundModeManager> manager) override;
+ #endif
+   StatusTray* status_tray() override;
++#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
+   safe_browsing::SafeBrowsingService* safe_browsing_service() override;
++#endif
+   subresource_filter::RulesetService* subresource_filter_ruleset_service()
+       override;
+   BrowserProcessPlatformPart* platform_part() override;
+@@ -203,7 +205,7 @@
+   void set_usb_system_tray_icon_for_test(
+       std::unique_ptr<UsbSystemTrayIcon> icon) override;
+   speech::SpeechRecognitionSmallExpertModelInstaller*
+-  speech_recognition_small_expert_model_installer() override;
++  speech_recognition_small_expert_model_installer();
+ #endif
+   os_crypt_async::OSCryptAsync* os_crypt_async() override;
+   void set_additional_os_crypt_async_provider_for_test(
+@@ -218,7 +220,9 @@
+ 
+   void SetMetricsService(metrics::MetricsService* metrics_service);
+   void SetProfileManager(std::unique_ptr<ProfileManager> profile_manager);
++#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
+   void SetSafeBrowsingService(safe_browsing::SafeBrowsingService* sb_service);
++#endif
+   void SetVariationsService(variations::VariationsService* variations_service);
+   void SetWebRtcLogUploader(std::unique_ptr<WebRtcLogUploader> uploader);
+   void SetRulesetService(
+@@ -336,7 +340,9 @@
+       device_parental_controls_;
+ #endif
+ 
++#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
+   scoped_refptr<safe_browsing::SafeBrowsingService> sb_service_;
++#endif
+   std::unique_ptr<subresource_filter::RulesetService>
+       subresource_filter_ruleset_service_;
+   std::unique_ptr<WebRtcLogUploader> webrtc_log_uploader_;
+diff --git a/extensions/browser/BUILD.gn b/extensions/browser/BUILD.gn
+--- a/extensions/browser/BUILD.gn
++++ b/extensions/browser/BUILD.gn
+@@ -1041,6 +1041,12 @@
+       "//components/safe_browsing/core/browser/db:sb_test_util",
+       "//components/safe_browsing/core/browser/db:test_database_manager",
+     ]
++  } else {
++    # Needs the fake database manager above.
++    sources -= [
++      "test_blocklist.cc",
++      "test_blocklist.h",
++    ]
+   }
+ 
+   # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
+diff --git a/extensions/browser/test_blocklist_state_fetcher.cc b/extensions/browser/test_blocklist_state_fetcher.cc
+--- a/extensions/browser/test_blocklist_state_fetcher.cc
++++ b/extensions/browser/test_blocklist_state_fetcher.cc
+@@ -4,7 +4,6 @@
+ 
+ #include "extensions/browser/test_blocklist_state_fetcher.h"
+ 
+-#include "components/safe_browsing/core/browser/db/sb_test_util.h"
+ #include "mojo/public/cpp/bindings/pending_receiver.h"
+ #include "mojo/public/cpp/bindings/pending_remote.h"
+ #include "services/network/public/cpp/shared_url_loader_factory.h"
+@@ -53,8 +52,6 @@
+ TestBlocklistStateFetcher::TestBlocklistStateFetcher(
+     BlocklistStateFetcher* fetcher)
+     : fetcher_(fetcher) {
+-  fetcher_->SetSafeBrowsingConfig(safe_browsing::GetTestSBProtocolConfig());
+-
+   url_loader_factory_ = base::MakeRefCounted<DummySharedURLLoaderFactory>();
+   fetcher_->url_loader_factory_ = url_loader_factory_.get();
+ }

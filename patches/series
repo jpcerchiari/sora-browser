@@ -106,3 +106,4 @@ sora/ublock-annoyances-fix.patch
 sora/incognito-art.patch
 sora/command-fixes.patch
 sora/zap-fixes.patch
+sora/browser-tests.patch
