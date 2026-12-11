@@ -25,6 +25,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 GITILES = "https://chromium.googlesource.com/chromium/src/+/refs/tags/{version}/{path}?format=TEXT"
+# Pasta que o Chromium traz de outro repositório, na revisão que o DEPS diz.
+SEARCH_ENGINES = "third_party/search_engines_data/resources/"
 
 
 def series(patches_dir):
@@ -63,6 +65,11 @@ def fetch(version, path):
     if cached.is_file():
         return cached.read_bytes()
     url = GITILES.format(version=version, path=path)
+    if path.startswith(SEARCH_ENGINES):
+        revision = re.search(r"/external/search_engines_data\.git' \+ '@' \+ '([0-9a-f]{40})'",
+                             fetch(version, "DEPS").decode("utf-8"))[1]
+        url = ("https://chromium.googlesource.com/external/search_engines_data/+/"
+               f"{revision}/{path.removeprefix(SEARCH_ENGINES)}?format=TEXT")
     for attempt in range(5):
         try:
             with urllib.request.urlopen(url, timeout=60) as resp:

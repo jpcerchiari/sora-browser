@@ -106,3 +106,4 @@ sora/command-fixes.patch
 sora/zap-fixes.patch
 sora/browser-tests.patch
 sora/safety.patch
+sora/setup-choices.patch

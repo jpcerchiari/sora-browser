@@ -1,0 +1,1759 @@
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -9788,4 +9788,29 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+ <translation id="9002566407876343676">abrir</translation>
+ <translation id="6457542714329819968">digitar</translation>
+ <translation id="6646356179840965269">anotar</translation>
++<translation id="4711080574191250466">O que o Sora pode usar?</translation>
++<translation id="8626466455004540457">Estes recursos enviam algo para fora do seu computador, então quem decide é você. Dá para mudar depois nas Configurações.</translation>
++<translation id="519461649635870434">Continuar com estas escolhas</translation>
++<translation id="2288898271104909240">kAIri, o assistente</translation>
++<translation id="8015439592847194721">Atualizar extensões</translation>
++<translation id="7615976569048020311">Procura versões novas na Chrome Web Store. O Google vê seu endereço IP e quais extensões você tem.</translation>
++<translation id="5761661477502781452">Sugestões enquanto você digita</translation>
++<translation id="3385784688549608537">Envia o que você digita na barra de endereços para o seu buscador.</translation>
++<translation id="6867498875410214190">Onde você guarda suas senhas?</translation>
++<translation id="2756782895861400978">Escolha um gerenciador para instalar da Chrome Web Store. Ao instalar, o Sora também passa a procurar lá versões novas das suas extensões.</translation>
++<translation id="1162514279273370368">Instalar extensão</translation>
++<translation id="8008973670401754556">Instalando extensão…</translation>
++<translation id="8460111455527956164">Extensão instalada</translation>
++<translation id="119058880178770935">Não foi instalado. Verifique sua conexão e tente de novo.</translation>
++<translation id="2889578869627031378">Como importar</translation>
++<translation id="8810073648765859709">Dos criadores do Proton Mail. Código aberto, com plano grátis.</translation>
++<translation id="978084691243912164">Código aberto, com plano grátis. Dá para hospedar você mesmo.</translation>
++<translation id="8956784322749234033">Para famílias e equipes. Precisa de assinatura.</translation>
++<translation id="459223868236221233">Grátis. As senhas ficam num arquivo no seu computador. Precisa do app KeePassXC.</translation>
++<translation id="1682665148614317164">Avisa sobre senhas fracas e vazadas. Precisa de uma conta.</translation>
++<translation id="7590718690886877194">As senhas da sua conta Apple. No Windows, precisa do app do iCloud.</translation>
++<translation id="3835464757730291995">Usar o kAIri?</translation>
++<translation id="4101805208910287093">Ele usa o agente de IA que você já tem: Claude Code, Codex ou Antigravity. Suas perguntas, e as páginas que o kAIri lê para responder, vão para essa empresa.</translation>
++<translation id="6634923067715381582">Ativar o kAIri</translation>
++<translation id="2216708976884911799">Usar o kAIri</translation>
+ </translationbundle>
+\ No newline at end of file
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -222,6 +222,84 @@
+   <message name="IDS_SORA_WELCOME_DONE_START" desc="Button that closes the welcome page and starts browsing.">
+     Start browsing
+   </message>
++  <message name="IDS_SORA_WELCOME_SERVICES_TITLE" desc="Title of the welcome step where the user allows features that send data out.">
++    What may Sora use?
++  </message>
++  <message name="IDS_SORA_WELCOME_SERVICES_DESCRIPTION" desc="Description of the step where the user allows features that send data out.">
++    These send something out of your computer, so you choose. You can change your mind in Settings.
++  </message>
++  <message name="IDS_SORA_WELCOME_SERVICES_CONTINUE" desc="Button that continues after choosing features.">
++    Continue with these choices
++  </message>
++  <message name="IDS_SORA_SERVICE_KAIRI" desc="Switch that allows kAIri, the assistant.">
++    kAIri, the assistant
++  </message>
++  <message name="IDS_SORA_SERVICE_EXTENSIONS" desc="Switch that allows looking for extension updates.">
++    Update extensions
++  </message>
++  <message name="IDS_SORA_SERVICE_EXTENSIONS_DESCRIPTION" desc="Explains what updating extensions sends.">
++    Asks the Chrome Web Store for new versions. Google sees your IP address and which extensions you have.
++  </message>
++  <message name="IDS_SORA_SERVICE_SUGGESTIONS" desc="Switch that allows search suggestions.">
++    Suggestions as you type
++  </message>
++  <message name="IDS_SORA_SERVICE_SUGGESTIONS_DESCRIPTION" desc="Explains what search suggestions send.">
++    Sends what you type in the address bar to your search engine.
++  </message>
++  <message name="IDS_SORA_WELCOME_PASSWORDS_TITLE" desc="Title of the welcome step that offers password managers.">
++    Where do you keep your passwords?
++  </message>
++  <message name="IDS_SORA_WELCOME_PASSWORDS_DESCRIPTION" desc="Description of the welcome step that offers password managers.">
++    Pick a manager to install from the Chrome Web Store. Installing one also lets Sora look for new versions of your extensions there.
++  </message>
++  <message name="IDS_SORA_WELCOME_PASSWORDS_INSTALL" desc="Button that installs a password manager.">
++    Install extension
++  </message>
++  <message name="IDS_SORA_WELCOME_PASSWORDS_INSTALLING" desc="Button label while a password manager installs.">
++    Installing extension…
++  </message>
++  <message name="IDS_SORA_WELCOME_PASSWORDS_INSTALLED" desc="Button label once a password manager is installed.">
++    Extension installed
++  </message>
++  <message name="IDS_SORA_WELCOME_PASSWORDS_FAILED" desc="Shown when a password manager was not installed, by an error or because the user cancelled.">
++    It wasn't installed. Check your connection and try again.
++  </message>
++  <message name="IDS_SORA_WELCOME_PASSWORDS_PRIVACY" desc="Link to a password manager's privacy policy.">
++    Privacy policy
++  </message>
++  <message name="IDS_SORA_WELCOME_PASSWORDS_IMPORT" desc="Link to a guide on moving passwords into a password manager.">
++    How to import
++  </message>
++  <message name="IDS_SORA_WELCOME_PASSWORDS_PROTON" desc="About Proton Pass.">
++    From the makers of Proton Mail. Open source, with a free plan.
++  </message>
++  <message name="IDS_SORA_WELCOME_PASSWORDS_BITWARDEN" desc="About Bitwarden.">
++    Open source, with a free plan. You can host it yourself.
++  </message>
++  <message name="IDS_SORA_WELCOME_PASSWORDS_1PASSWORD" desc="About 1Password.">
++    For families and teams. Needs a subscription.
++  </message>
++  <message name="IDS_SORA_WELCOME_PASSWORDS_KEEPASSXC" desc="About KeePassXC.">
++    Free. Your passwords stay in a file on your computer. Needs the KeePassXC app.
++  </message>
++  <message name="IDS_SORA_WELCOME_PASSWORDS_DASHLANE" desc="About Dashlane.">
++    Warns about weak and leaked passwords. Needs an account.
++  </message>
++  <message name="IDS_SORA_WELCOME_PASSWORDS_ICLOUD" desc="About iCloud Passwords.">
++    The passwords from your Apple account. On Windows, needs the iCloud app.
++  </message>
++  <message name="IDS_SORA_KAIRI_CONSENT_TITLE" desc="Shown in kAIri until the user turns it on.">
++    Use kAIri?
++  </message>
++  <message name="IDS_SORA_KAIRI_CONSENT_BODY" desc="What kAIri sends, shown before the user turns it on.">
++    It runs the AI agent you already use: Claude Code, Codex or Antigravity. Your questions, and the pages kAIri reads to answer them, go to that company.
++  </message>
++  <message name="IDS_SORA_KAIRI_CONSENT_YES" desc="Button that turns kAIri on.">
++    Turn kAIri on
++  </message>
++  <message name="IDS_SORA_KAIRI_ENABLED" desc="Setting that turns kAIri on or off.">
++    Use kAIri
++  </message>
+   <message name="IDS_SORA_SETTINGS_UBLOCK_ENABLED" desc="Label of the setting that turns the built-in ad blocker on or off.">
+     Block ads and trackers
+   </message>
+diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+--- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
++++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+@@ -307,6 +307,10 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
+       settings_api::PrefType::kDictionary;
+   (*s_allowlist)[::prefs::kSoraTabArchiveAfterHours] =
+       settings_api::PrefType::kNumber;
++  (*s_allowlist)[::prefs::kSoraKairiEnabled] =
++      settings_api::PrefType::kBoolean;
++  (*s_allowlist)[::prefs::kSoraExtensionUpdatesEnabled] =
++      settings_api::PrefType::kBoolean;
+   (*s_allowlist)[::prefs::kSoraUpdateEnabled] =
+       settings_api::PrefType::kBoolean;
+ 
+diff --git a/chrome/browser/extensions/updater/extension_updater.cc b/chrome/browser/extensions/updater/extension_updater.cc
+--- a/chrome/browser/extensions/updater/extension_updater.cc
++++ b/chrome/browser/extensions/updater/extension_updater.cc
+@@ -32,6 +32,7 @@
+ #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
+ #include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
+ #include "chrome/browser/profiles/profile.h"
++#include "chrome/common/pref_names.h"
+ #include "components/prefs/pref_service.h"
+ #include "components/update_client/update_query_params.h"
+ #include "content/public/browser/browser_context.h"
+@@ -436,6 +437,15 @@ void ExtensionUpdater::EraseUnupdatableIds(std::set<ExtensionId>& ids) const {
+ }
+ 
+ void ExtensionUpdater::CheckNow(CheckParams params) {
++  // Asking for updates tells the store which extensions the user has.
++  if (!profile_->GetPrefs()->GetBoolean(::prefs::kSoraExtensionUpdatesEnabled)) {
++    will_check_soon_ = false;
++    if (params.callback) {
++      std::move(params.callback).Run();
++    }
++    return;
++  }
++
+   std::unique_ptr<ScopedProfileKeepAlive> keep_alive =
+       ScopedProfileKeepAlive::TryAcquire(
+           profile_, ProfileKeepAliveOrigin::kExtensionUpdater);
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+@@ -245,6 +245,24 @@ export function getHtml(this: SettingsAppearancePageElement) {
+         sub-label="$i18n{soraUBlockEnabledDescription}">
+     </settings-toggle-button>
+ 
++    <settings-toggle-button class="hr" id="soraKairiEnabled"
++        pref-key="sora.kairi.enabled"
++        label="$i18n{soraKairiEnabled}"
++        sub-label="$i18n{soraKairiEnabledDescription}">
++    </settings-toggle-button>
++
++    <settings-toggle-button class="hr" id="soraExtensionUpdates"
++        pref-key="sora.extension_updates.enabled"
++        label="$i18n{soraExtensionUpdates}"
++        sub-label="$i18n{soraExtensionUpdatesDescription}">
++    </settings-toggle-button>
++
++    <settings-toggle-button class="hr" id="soraSuggestions"
++        pref-key="search.suggest_enabled"
++        label="$i18n{soraSuggestions}"
++        sub-label="$i18n{soraSuggestionsDescription}">
++    </settings-toggle-button>
++
+     <settings-sora-shortcuts class="hr"></settings-sora-shortcuts>
+ 
+     <settings-sora-sites class="hr"></settings-sora-sites>
+diff --git a/chrome/browser/resources/sora_kairi/app.html.ts b/chrome/browser/resources/sora_kairi/app.html.ts
+--- a/chrome/browser/resources/sora_kairi/app.html.ts
++++ b/chrome/browser/resources/sora_kairi/app.html.ts
+@@ -14,6 +14,15 @@ ${this.mode_ === 'settings' ? html`
+     <h1><span class="mark" aria-hidden="true"></span>$i18n{settingsTitle}</h1>
+     <p class="lead">$i18n{settingsLead}</p>
+ 
++    <section>
++      <label class="radio">
++        <input id="enabled" type="checkbox" .checked="${!!this.state_?.enabled}"
++            @change="${this.onEnabledChange_}">
++        $i18n{enabledLabel}
++      </label>
++      <p class="note">$i18n{consentBody}</p>
++    </section>
++
+     <section>
+       <h2>$i18n{agentsTitle}</h2>
+       ${this.agents_().map(agent => html`
+@@ -341,7 +350,14 @@ ${this.mode_ === 'settings' ? html`
+         </div>` : ''}
+     </div>
+ 
+-    ${this.showNoAgent_() ? html`
++    ${this.showConsent_() ? html`
++      <div class="empty">
++        <strong>$i18n{consentTitle}</strong>
++        <span>$i18n{consentBody}</span>
++        <button id="consent" class="primary" @click="${this.onConsentClick_}">
++          $i18n{consentYes}
++        </button>
++      </div>` : this.showNoAgent_() ? html`
+       <div class="empty">
+         <strong>$i18n{noAgentTitle}</strong>
+         <span>$i18n{noAgentBody}</span>
+diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resources/sora_kairi/app.ts
+--- a/chrome/browser/resources/sora_kairi/app.ts
++++ b/chrome/browser/resources/sora_kairi/app.ts
+@@ -884,6 +884,23 @@ export class KairiAppElement extends KairiAppElementBase {
+     return this.installedAgents_().length > 1;
+   }
+ 
++  protected showConsent_(): boolean {
++    return !!this.state_ && !this.state_.enabled;
++  }
++
++  private setEnabled_(enabled: boolean) {
++    this.proxy_.setEnabled(enabled);
++    this.state_ = {...this.state_!, enabled};
++  }
++
++  protected onConsentClick_() {
++    this.setEnabled_(true);
++  }
++
++  protected onEnabledChange_(e: Event) {
++    this.setEnabled_((e.target as HTMLInputElement).checked);
++  }
++
+   protected showNoAgent_(): boolean {
+     return !!this.state_ && !this.hasAgent_();
+   }
+diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/browser/resources/sora_kairi/browser_proxy.ts
+--- a/chrome/browser/resources/sora_kairi/browser_proxy.ts
++++ b/chrome/browser/resources/sora_kairi/browser_proxy.ts
+@@ -57,6 +57,7 @@ export interface KairiState {
+   chat?: boolean;
+   routines: Routine[];
+   fischMenu: boolean;
++  enabled: boolean;
+   page?: Tab;
+   selection?: string;
+   tabs: Tab[];
+@@ -193,6 +194,10 @@ export class KairiBrowserProxy {
+     chrome.send('kairiSetMemory', [text]);
+   }
+ 
++  setEnabled(enabled: boolean) {
++    chrome.send('kairiSetEnabled', [enabled]);
++  }
++
+   setFischMenu(shown: boolean) {
+     chrome.send('kairiSetFischMenu', [shown]);
+   }
+diff --git a/chrome/browser/resources/sora_onboarding/app.css b/chrome/browser/resources/sora_onboarding/app.css
+--- a/chrome/browser/resources/sora_onboarding/app.css
++++ b/chrome/browser/resources/sora_onboarding/app.css
+@@ -268,6 +268,103 @@ h1 {
+ }
+ 
+ 
++.options.wide {
++  max-width: none;
++}
++
++.texts {
++  display: flex;
++  flex: 1;
++  flex-direction: column;
++  gap: 2px;
++  min-width: 0;
++}
++
++.detail {
++  color: var(--ink-2);
++  font-size: 13px;
++  font-weight: 400;
++  line-height: 1.4;
++}
++
++.switch {
++  background: oklch(from var(--ink) l c h / 0.3);
++  border-radius: 10px;
++  flex-shrink: 0;
++  height: 20px;
++  position: relative;
++  transition: background-color 150ms var(--ease-out);
++  width: 34px;
++}
++
++.switch::after {
++  background: var(--surface);
++  border-radius: 50%;
++  content: '';
++  height: 14px;
++  inset-inline-start: 3px;
++  position: absolute;
++  top: 3px;
++  transition: inset-inline-start 150ms var(--ease-out);
++  width: 14px;
++}
++
++.service[aria-checked='true'] .switch {
++  background: var(--accent);
++}
++
++.service[aria-checked='true'] .switch::after {
++  inset-inline-start: 17px;
++}
++
++.manager {
++  background: var(--surface);
++  border: 1px solid var(--rule);
++  border-radius: var(--radius);
++  display: flex;
++  flex-direction: column;
++  font-size: 15px;
++  gap: 6px;
++  padding: 14px 16px;
++}
++
++.manager-links {
++  display: flex;
++  flex-wrap: wrap;
++  font-size: 13px;
++  gap: 4px 12px;
++  margin-bottom: auto;
++}
++
++.manager-links a {
++  color: var(--ink-2);
++}
++
++.install {
++  appearance: none;
++  background: var(--hover);
++  border: none;
++  border-radius: 8px;
++  color: var(--ink);
++  cursor: pointer;
++  font: inherit;
++  font-size: 14px;
++  font-weight: 600;
++  margin-top: 4px;
++  min-height: 34px;
++  padding: 6px 12px;
++}
++
++.install:hover {
++  background: var(--rule);
++}
++
++.install:disabled {
++  cursor: default;
++  opacity: 0.6;
++}
++
++
+ .tiles {
+   display: grid;
+   gap: 10px;
+@@ -442,6 +539,8 @@ footer[hidden] {
+ }
+ 
+ .option:focus-visible,
++.install:focus-visible,
++.manager-links a:focus-visible,
+ .tile:focus-visible,
+ .link:focus-visible {
+   outline: 2px solid var(--accent);
+diff --git a/chrome/browser/resources/sora_onboarding/app.html.ts b/chrome/browser/resources/sora_onboarding/app.html.ts
+--- a/chrome/browser/resources/sora_onboarding/app.html.ts
++++ b/chrome/browser/resources/sora_onboarding/app.html.ts
+@@ -5,7 +5,7 @@
+ import {html} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ 
+ import type {SoraOnboardingAppElement} from './app.js';
+-import {ESSENTIALS, Step} from './app.js';
++import {ESSENTIALS, PASSWORD_MANAGERS, SERVICES, Step} from './app.js';
+ 
+ export function getHtml(this: SoraOnboardingAppElement) {
+   // clang-format off
+@@ -85,6 +85,64 @@ export function getHtml(this: SoraOnboardingAppElement) {
+     </div>
+   </section>
+ 
++  <section class="${this.stepClass_(Step.SERVICES)}"
++      ?inert="${!this.isStep_(Step.SERVICES)}">
++    <h1>$i18n{servicesTitle}</h1>
++    <p class="description">$i18n{servicesDescription}</p>
++    <div class="options wide">
++      ${SERVICES.map(service => html`
++        <button class="option service" role="switch" data-id="${service.id}"
++            aria-checked="${this.isServiceOn_(service)}"
++            aria-label="${service.title}"
++            aria-describedby="service-${service.id}"
++            @click="${this.onServiceClick_}">
++          <span class="texts">
++            <span>${service.title}</span>
++            <span class="detail" id="service-${service.id}">
++              ${service.description}
++            </span>
++          </span>
++          <span class="switch" aria-hidden="true"></span>
++        </button>
++      `)}
++      <button class="option primary" @click="${this.onNextClick_}">
++        $i18n{servicesContinue}
++      </button>
++    </div>
++  </section>
++
++  <section class="${this.stepClass_(Step.PASSWORDS)}"
++      ?inert="${!this.isStep_(Step.PASSWORDS)}">
++    <h1>$i18n{passwordsTitle}</h1>
++    <p class="description">$i18n{passwordsDescription}</p>
++    <div class="options grid">
++      ${PASSWORD_MANAGERS.map(manager => html`
++        <div class="manager">
++          <strong>${manager.name}</strong>
++          <span class="detail">${manager.description}</span>
++          <span class="manager-links">
++            <a href="${manager.privacy}" target="_blank"
++                aria-label="$i18n{passwordsPrivacy}: ${manager.name}">
++              $i18n{passwordsPrivacy}</a>
++            ${manager.importGuide ? html`
++              <a href="${manager.importGuide}" target="_blank"
++                  aria-label="$i18n{passwordsImport}: ${manager.name}">
++                $i18n{passwordsImport}</a>` : ''}
++          </span>
++          <button class="install" data-id="${manager.id}"
++              aria-label="${this.installLabel_(manager)}: ${manager.name}"
++              ?disabled="${this.isInstallDisabled_(manager)}"
++              @click="${this.onInstallClick_}">
++            ${this.installLabel_(manager)}
++          </button>
++        </div>
++      `)}
++    </div>
++    <p class="status" role="status">
++      ${this.installFailed_ ? html`$i18n{passwordsFailed}` : ''}
++    </p>
++  </section>
++
+   <section class="${this.stepClass_(Step.ADS)}"
+       ?inert="${!this.isStep_(Step.ADS)}">
+     <h1>$i18n{adsTitle}</h1>
+diff --git a/chrome/browser/resources/sora_onboarding/app.ts b/chrome/browser/resources/sora_onboarding/app.ts
+--- a/chrome/browser/resources/sora_onboarding/app.ts
++++ b/chrome/browser/resources/sora_onboarding/app.ts
+@@ -3,13 +3,16 @@
+ // found in the LICENSE file.
+ 
+ 
++import '/strings.m.js';
++
+ import {WebUiListenerMixinLit} from 'chrome://resources/cr_elements/web_ui_listener_mixin_lit.js';
++import {loadTimeData} from 'chrome://resources/js/load_time_data.js';
+ import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ import type {PropertyValues} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ 
+ import {getCss} from './app.css.js';
+ import {getHtml} from './app.html.js';
+-import type {ImportSource, SearchEngine} from './browser_proxy.js';
++import type {ImportSource, SearchEngine, Service} from './browser_proxy.js';
+ import {OnboardingBrowserProxy} from './browser_proxy.js';
+ 
+ export enum Step {
+@@ -17,12 +20,14 @@ export enum Step {
+   IMPORT = 1,
+   DEFAULT_BROWSER = 2,
+   SEARCH = 3,
+-  ADS = 4,
+-  ESSENTIALS = 5,
+-  DONE = 6,
++  SERVICES = 4,
++  PASSWORDS = 5,
++  ADS = 6,
++  ESSENTIALS = 7,
++  DONE = 8,
+ }
+ 
+-export const STEP_COUNT = 7;
++export const STEP_COUNT = 9;
+ 
+ export enum ImportStatus {
+   IDLE = 'idle',
+@@ -52,6 +57,88 @@ export const ESSENTIALS: Essential[] = [
+   {name: 'Netflix', url: 'https://www.netflix.com/', color: '#e50914'},
+ ];
+ 
++export interface ServiceChoice {
++  id: Service;
++  title: string;
++  description: string;
++}
++
++export const SERVICES: ServiceChoice[] = [
++  {
++    id: 'kairi',
++    title: loadTimeData.getString('serviceKairi'),
++    description: loadTimeData.getString('serviceKairiDescription'),
++  },
++  {
++    id: 'extensions',
++    title: loadTimeData.getString('serviceExtensions'),
++    description: loadTimeData.getString('serviceExtensionsDescription'),
++  },
++  {
++    id: 'suggestions',
++    title: loadTimeData.getString('serviceSuggestions'),
++    description: loadTimeData.getString('serviceSuggestionsDescription'),
++  },
++  {
++    id: 'updates',
++    title: loadTimeData.getString('serviceUpdates'),
++    description: loadTimeData.getString('serviceUpdatesDescription'),
++  },
++];
++
++export interface PasswordManager {
++  // Chrome Web Store id, also listed in sora_extension_installer.h.
++  id: string;
++  name: string;
++  description: string;
++  privacy: string;
++  importGuide?: string;
++}
++
++export const PASSWORD_MANAGERS: PasswordManager[] = [
++  {
++    id: 'ghmbeldphafepmbegfdlkpapadhbakde',
++    name: 'Proton Pass',
++    description: loadTimeData.getString('passwordsProton'),
++    privacy: 'https://proton.me/pass/privacy-policy',
++    importGuide: 'https://proton.me/support/pass-import',
++  },
++  {
++    id: 'nngceckbapebfimnlniiiahkandclblb',
++    name: 'Bitwarden',
++    description: loadTimeData.getString('passwordsBitwarden'),
++    privacy: 'https://bitwarden.com/privacy/',
++    importGuide: 'https://bitwarden.com/help/import-data/',
++  },
++  {
++    id: 'aeblfdkhhhdcdjpifhhbdiojplfjncoa',
++    name: '1Password',
++    description: loadTimeData.getString('passwords1Password'),
++    privacy: 'https://1password.com/legal/privacy',
++    importGuide: 'https://support.1password.com/import/',
++  },
++  {
++    id: 'oboonakemofpalcgghocfoadofidjkkk',
++    name: 'KeePassXC',
++    description: loadTimeData.getString('passwordsKeePassXC'),
++    privacy: 'https://keepassxc.org/privacy/',
++    importGuide: 'https://keepassxc.org/docs/KeePassXC_UserGuide',
++  },
++  {
++    id: 'fdjamakpfbbddfjaooikfcpapjohcfmg',
++    name: 'Dashlane',
++    description: loadTimeData.getString('passwordsDashlane'),
++    privacy: 'https://www.dashlane.com/privacy',
++    importGuide: 'https://support.dashlane.com/hc/en-us/articles/360004101920',
++  },
++  {
++    id: 'pejdijmoenmkgeppbflobdenhhabjlaj',
++    name: 'iCloud Passwords',
++    description: loadTimeData.getString('passwordsICloud'),
++    privacy: 'https://www.apple.com/legal/privacy/',
++  },
++];
++
+ const IMPORT_DONE_DELAY_MS = 700;
+ 
+ const SoraOnboardingAppElementBase = WebUiListenerMixinLit(CrLitElement);
+@@ -76,6 +163,10 @@ export class SoraOnboardingAppElement extends SoraOnboardingAppElementBase {
+       importStatus_: {type: String},
+       isDefaultBrowser_: {type: Boolean},
+       engines_: {type: Array},
++      services_: {type: Object},
++      installedManagers_: {type: Object},
++      installing_: {type: String},
++      installFailed_: {type: Boolean},
+       selectedEssentials_: {type: Object},
+     };
+   }
+@@ -85,6 +176,10 @@ export class SoraOnboardingAppElement extends SoraOnboardingAppElementBase {
+   protected accessor importStatus_: ImportStatus = ImportStatus.IDLE;
+   protected accessor isDefaultBrowser_: boolean = false;
+   protected accessor engines_: SearchEngine[] = [];
++  protected accessor services_: Partial<Record<Service, boolean>> = {};
++  protected accessor installedManagers_: Set<string> = new Set();
++  protected accessor installing_: string = '';
++  protected accessor installFailed_: boolean = false;
+   protected accessor selectedEssentials_: Set<string> = new Set();
+ 
+   private proxy_ = OnboardingBrowserProxy.getInstance();
+@@ -102,6 +197,12 @@ export class SoraOnboardingAppElement extends SoraOnboardingAppElementBase {
+       this.isDefaultBrowser_ = info.isDefault || !info.canBeDefault;
+     });
+     this.loadSearchEngines_();
++    this.proxy_.getServices().then(services => {
++      this.services_ = services;
++    });
++    this.proxy_.getPasswordManagers().then(ids => {
++      this.installedManagers_ = new Set(ids);
++    });
+   }
+ 
+   override updated(changedProperties: PropertyValues<this>) {
+@@ -211,6 +312,41 @@ export class SoraOnboardingAppElement extends SoraOnboardingAppElementBase {
+     setTimeout(() => this.next_(), 250);
+   }
+ 
++  protected isServiceOn_(service: ServiceChoice): boolean {
++    return !!this.services_[service.id];
++  }
++
++  protected onServiceClick_(e: Event) {
++    const id = (e.currentTarget as HTMLElement).dataset['id'] as Service;
++    const enabled = !this.services_[id];
++    this.services_ = {...this.services_, [id]: enabled};
++    this.proxy_.setService(id, enabled);
++  }
++
++  protected isInstallDisabled_(manager: PasswordManager): boolean {
++    return !!this.installing_ || this.installedManagers_.has(manager.id);
++  }
++
++  protected installLabel_(manager: PasswordManager): string {
++    return loadTimeData.getString(
++        this.installedManagers_.has(manager.id) ? 'passwordsInstalled' :
++            this.installing_ === manager.id     ? 'passwordsInstalling' :
++                                                  'passwordsInstall');
++  }
++
++  protected async onInstallClick_(e: Event) {
++    const id = (e.currentTarget as HTMLElement).dataset['id']!;
++    this.installing_ = id;
++    this.installFailed_ = false;
++    const installed = await this.proxy_.installPasswordManager(id);
++    this.installing_ = '';
++    this.installFailed_ = !installed;
++    if (installed) {
++      this.installedManagers_ = new Set([...this.installedManagers_, id]);
++      this.services_ = {...this.services_, extensions: true};
++    }
++  }
++
+   protected onAdsClick_(e: Event) {
+     this.proxy_.setAdBlocking(
+         (e.currentTarget as HTMLElement).dataset['enabled'] === 'true');
+diff --git a/chrome/browser/resources/sora_onboarding/browser_proxy.ts b/chrome/browser/resources/sora_onboarding/browser_proxy.ts
+--- a/chrome/browser/resources/sora_onboarding/browser_proxy.ts
++++ b/chrome/browser/resources/sora_onboarding/browser_proxy.ts
+@@ -31,6 +31,9 @@ export interface SearchEnginesInfo {
+   defaults: SearchEngine[];
+ }
+ 
++// What sends data out of the computer.
++export type Service = 'kairi'|'extensions'|'suggestions'|'updates';
++
+ const CHOICE_MADE_IN_SETTINGS = 1;
+ 
+ export class OnboardingBrowserProxy {
+@@ -75,6 +78,23 @@ export class OnboardingBrowserProxy {
+     chrome.send('soraSetAdBlocking', [enabled]);
+   }
+ 
++  getServices(): Promise<Record<Service, boolean>> {
++    return sendWithPromise('soraGetServices');
++  }
++
++  setService(service: Service, enabled: boolean) {
++    chrome.send('soraSetService', [service, enabled]);
++  }
++
++  // The ids of those already installed.
++  getPasswordManagers(): Promise<string[]> {
++    return sendWithPromise('soraGetPasswordManagers');
++  }
++
++  installPasswordManager(id: string): Promise<boolean> {
++    return sendWithPromise('soraInstallPasswordManager', id);
++  }
++
+   setAssembly(stage: 'hidden'|'shown'|'none') {
+     chrome.send('soraSetAssembly', [stage]);
+   }
+diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
+--- a/chrome/browser/sora/BUILD.gn
++++ b/chrome/browser/sora/BUILD.gn
+@@ -130,14 +130,21 @@ if (!is_android) {
+       "//chrome:resources",
+       "//chrome:strings",
+       "//chrome/browser",
++      "//chrome/browser/extensions",
++      "//chrome/browser/search_engines",
+       "//chrome/browser/sora/kairi",
+       "//chrome/browser/ui/browser_window",
++      "//chrome/browser/ui/webui/sora_onboarding",
++      "//components/search_engines",
++      "//extensions/browser",
++      "//extensions/common",
+       "//chrome/renderer",
+       "//chrome/test:test_support",
+       "//chrome/test:test_support_ui",
+       "//chrome/test/base:browser_tests_runner",
+       "//content/test:test_support",
+       "//net:test_support",
++      "//testing/gmock",
+       "//testing/gtest",
+       "//ui/base:test_support",
+       "//ui/base/clipboard:clipboard_test_support",
+diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/kairi/kairi_service.cc
+--- a/chrome/browser/sora/kairi/kairi_service.cc
++++ b/chrome/browser/sora/kairi/kairi_service.cc
+@@ -36,6 +36,7 @@
+ #include "chrome/browser/sora/kairi/kairi_routines.h"
+ #include "chrome/browser/sora/kairi/kairi_mcp_server.h"
+ #include "chrome/browser/sora/kairi/kairi_tab_tools.h"
++#include "chrome/common/pref_names.h"
+ #include "components/pref_registry/pref_registry_syncable.h"
+ #include "content/public/browser/web_contents.h"
+ #include "components/prefs/pref_service.h"
+@@ -164,6 +165,16 @@ KairiService::KairiService(Profile* profile)
+   pref_registrar_.Add(kRoutinesPref,
+                       base::BindRepeating(&KairiService::ScheduleRoutines,
+                                           base::Unretained(this)));
++  pref_registrar_.Add(prefs::kSoraKairiEnabled,
++                      base::BindRepeating(&KairiService::OnEnabledChanged,
++                                          base::Unretained(this)));
++  // Whoever has routines used kAIri before Sora asked.
++  if (profile->GetPrefs()
++          ->FindPreference(prefs::kSoraKairiEnabled)
++          ->IsDefaultValue() &&
++      !profile->GetPrefs()->GetList(kRoutinesPref).empty()) {
++    profile->GetPrefs()->SetBoolean(prefs::kSoraKairiEnabled, true);
++  }
+   ScheduleRoutines();
+ #if !defined(OFFICIAL_BUILD)
+   if (const base::CommandLine& command_line =
+@@ -267,6 +278,11 @@ void KairiService::Ask(int conversation_id,
+   if (it == conversations_.end()) {
+     return;
+   }
++  if (!IsEnabled()) {
++    Notify(conversation_id,
++           {Type::kError, "kAIri is off. Turn it on in Settings > kAIri."});
++    return;
++  }
+   Conversation& conversation = *it->second;
+   EndRun(conversation);
+   conversation.run = next_run_++;
+@@ -718,8 +734,24 @@ void KairiService::WriteMemory(const std::string& text) {
+           text.substr(0, kMaxMemory)));
+ }
+ 
++bool KairiService::IsEnabled() const {
++  return profile_->GetPrefs()->GetBoolean(prefs::kSoraKairiEnabled);
++}
++
++void KairiService::OnEnabledChanged() {
++  if (!IsEnabled()) {
++    for (const auto& [id, conversation] : conversations_) {
++      Cancel(id);
++    }
++  }
++  ScheduleRoutines();
++}
++
+ void KairiService::ScheduleRoutines() {
+   routine_timer_.Stop();
++  if (!IsEnabled()) {
++    return;
++  }
+   const base::Time now = base::Time::Now();
+   std::optional<base::Time> next;
+   for (const base::Value& entry :
+@@ -803,6 +835,9 @@ void KairiService::RunRoutinePrompt(const std::string& id,
+                                     const std::string& name,
+                                     const std::string& prompt,
+                                     bool read_only) {
++  if (!IsEnabled()) {
++    return;
++  }
+   for (const auto& [conversation_id, conversation] : conversations_) {
+     if (conversation->routine == id && conversation->run) {
+       return;
+diff --git a/chrome/browser/sora/kairi/kairi_service.h b/chrome/browser/sora/kairi/kairi_service.h
+--- a/chrome/browser/sora/kairi/kairi_service.h
++++ b/chrome/browser/sora/kairi/kairi_service.h
+@@ -137,6 +137,8 @@ class KairiService : public KeyedService {
+                     base::OnceCallback<void(McpToolResult)> done);
+   void OnHistoryTool(const base::DictValue& arguments,
+                      base::OnceCallback<void(McpToolResult)> done);
++  bool IsEnabled() const;
++  void OnEnabledChanged();
+   void ScheduleRoutines();
+   void RunDueRoutines();
+   void RunRoutinePrompt(const std::string& id,
+diff --git a/chrome/browser/sora/sora_browsertest.cc b/chrome/browser/sora/sora_browsertest.cc
+--- a/chrome/browser/sora/sora_browsertest.cc
++++ b/chrome/browser/sora/sora_browsertest.cc
+@@ -3,7 +3,9 @@
+ // found in the LICENSE file.
+ 
+ #include <memory>
++#include <set>
+ #include <string>
++#include <string_view>
+ #include <utility>
+ #include <vector>
+ 
+@@ -15,7 +17,9 @@
+ #include "base/test/test_future.h"
+ #include "build/build_config.h"
+ #include "chrome/app/chrome_command_ids.h"
++#include "chrome/browser/extensions/updater/chrome_extension_downloader_factory.h"
+ #include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/search_engines/template_url_service_factory.h"
+ #include "chrome/browser/sessions/sora_space_isolation.h"
+ #include "chrome/browser/sora/kairi/kairi_agent_tabs.h"
+ #include "chrome/browser/sora/kairi/kairi_routines.h"
+@@ -41,15 +45,19 @@
+ #include "chrome/browser/ui/views/location_bar/location_bar_view.h"
+ #include "chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h"
+ #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
++#include "chrome/browser/ui/webui/sora_onboarding/sora_extension_installer.h"
+ #include "chrome/common/chrome_switches.h"
+ #include "chrome/common/pref_names.h"
+ #include "chrome/grit/generated_resources.h"
+ #include "chrome/test/base/in_process_browser_test.h"
++#include "chrome/test/base/search_test_utils.h"
+ #include "chrome/test/base/ui_test_utils.h"
+ #include "components/input/native_web_keyboard_event.h"
+ #include "components/omnibox/browser/autocomplete_controller.h"
+ #include "components/prefs/pref_service.h"
+ #include "components/prefs/scoped_user_pref_update.h"
++#include "components/search_engines/template_url.h"
++#include "components/search_engines/template_url_service.h"
+ #include "components/tabs/public/tab_group.h"
+ #include "content/public/browser/render_view_host.h"
+ #include "content/public/browser/render_widget_host.h"
+@@ -58,8 +66,17 @@
+ #include "content/public/test/browser_test.h"
+ #include "content/public/test/browser_test_utils.h"
+ #include "content/public/test/hit_test_region_observer.h"
++#include "extensions/browser/crx_file_info.h"
++#include "extensions/browser/extension_dialog_auto_confirm.h"
++#include "extensions/browser/extension_registry.h"
++#include "extensions/browser/updater/extension_downloader.h"
++#include "extensions/browser/updater/extension_downloader_delegate.h"
++#include "extensions/browser/updater/extension_downloader_task.h"
++#include "extensions/browser/updater/manifest_fetch_data.h"
++#include "extensions/common/extension.h"
+ #include "net/dns/mock_host_resolver.h"
+ #include "net/test/embedded_test_server/embedded_test_server.h"
++#include "testing/gmock/include/gmock/gmock.h"
+ #include "ui/actions/actions.h"
+ #include "ui/base/clipboard/clipboard.h"
+ #include "ui/base/clipboard/test/clipboard_test_util.h"
+@@ -631,6 +648,7 @@ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, ControlKOpensKairi) {
+ 
+ // KAI-06: the context menu item, with text selected in a field.
+ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, KairiOpensOverASelection) {
++  prefs()->SetBoolean(prefs::kSoraKairiEnabled, true);
+   ASSERT_TRUE(
+       ui_test_utils::NavigateToURL(browser(), Page("a.test", "/title1.html")));
+   active()->GetRenderViewHost()->GetWidget()->Focus();
+@@ -684,3 +702,180 @@ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, ControlTSuggestsTheRoutineResult) {
+                                   "kairi") != std::string::npos;
+   }));
+ }
++
++// kAIri sends nothing before the user allows it.
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, KairiAsksBeforeFirstUse) {
++  ASSERT_FALSE(prefs()->GetBoolean(prefs::kSoraKairiEnabled));
++  ASSERT_TRUE(
++      ui_test_utils::NavigateToURL(browser(), Page("a.test", "/title1.html")));
++  ASSERT_TRUE(chrome::ExecuteCommand(browser(), IDC_SORA_KAIRI));
++  ASSERT_TRUE(
++      base::test::RunUntil([&] { return WidgetContents("SoraKairi"); }));
++  content::WebContents* const kairi = WidgetContents("SoraKairi");
++  EXPECT_TRUE(content::WaitForLoadStop(kairi));
++  const auto has = [&](const std::string& selector) {
++    return content::EvalJs(
++               kairi,
++               "!!document.querySelector('sora-kairi-app')?.shadowRoot"
++               ".querySelector('" +
++                   selector + "')",
++               content::EXECUTE_SCRIPT_DEFAULT_OPTIONS, /*world_id=*/1) == true;
++  };
++  ASSERT_TRUE(base::test::RunUntil([&] { return has("#consent"); }));
++  EXPECT_FALSE(has("#input"));
++  EXPECT_TRUE(content::ExecJs(
++      kairi,
++      "document.querySelector('sora-kairi-app').shadowRoot"
++      ".querySelector('#consent').click()",
++      content::EXECUTE_SCRIPT_DEFAULT_OPTIONS, /*world_id=*/1));
++  EXPECT_TRUE(base::test::RunUntil([&] {
++    return prefs()->GetBoolean(prefs::kSoraKairiEnabled) && !has("#consent");
++  }));
++  chrome::ExecuteCommand(browser(), IDC_SORA_KAIRI);
++}
++
++// The welcome page's switches start where the preferences are, and change them.
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, WelcomeAsksBeforeUsingServices) {
++  ASSERT_TRUE(
++      ui_test_utils::NavigateToURL(browser(), GURL("chrome://welcome/")));
++  const auto eval = [&](const std::string& script) {
++    return content::EvalJs(
++        active(),
++        "document.querySelector('sora-onboarding-app').shadowRoot" + script,
++        content::EXECUTE_SCRIPT_DEFAULT_OPTIONS, /*world_id=*/1);
++  };
++  ASSERT_TRUE(base::test::RunUntil([&] {
++    return eval(".querySelector('[data-id=updates]').ariaChecked") == "true";
++  }));
++  for (const char* const id : {"kairi", "extensions", "suggestions"}) {
++    EXPECT_EQ("false", eval(std::string(".querySelector('[data-id=") + id +
++                            "]').ariaChecked"));
++  }
++  EXPECT_TRUE(eval(".querySelector('[data-id=extensions]').click() ?? true")
++                  .ExtractBool());
++  EXPECT_TRUE(base::test::RunUntil([&] {
++    return prefs()->GetBoolean(prefs::kSoraExtensionUpdatesEnabled);
++  }));
++  EXPECT_FALSE(prefs()->GetBoolean(prefs::kSoraKairiEnabled));
++  EXPECT_EQ(static_cast<int>(sora::kPasswordManagers.size()),
++            eval(".querySelectorAll('.manager').length"));
++}
++
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, OffersTheChosenSearchEngines) {
++  TemplateURLService* const service =
++      TemplateURLServiceFactory::GetForProfile(browser()->GetProfile());
++  search_test_utils::WaitForTemplateURLServiceToLoad(service);
++  std::vector<std::u16string> keywords;
++  for (const TemplateURL* engine : service->GetTemplateURLs()) {
++    if (engine->prepopulate_id() > 0) {
++      keywords.push_back(engine->keyword());
++    }
++  }
++  EXPECT_THAT(keywords,
++              testing::UnorderedElementsAre(
++                  u"duckduckgo.com", u"kagi.com", u"startpage.com",
++                  u"search.brave.com", u"ecosia.org", u"qwant.com",
++                  u"google.com", u"bing.com"));
++  ASSERT_TRUE(service->GetDefaultSearchProvider());
++  EXPECT_EQ(u"duckduckgo.com", service->GetDefaultSearchProvider()->keyword());
++}
++
++constexpr char kStoreUpdateUrl[] =
++    "https://clients2.google.com/service/update2/crx";
++
++TEST(SoraExtensionUpdateTest, StoreIsAskedWithoutTheVersion) {
++  for (const bool store : {true, false}) {
++    extensions::ManifestFetchData fetch(
++        GURL(store ? kStoreUpdateUrl : "https://a.test/updates.xml"), 0, "", "",
++        extensions::ManifestFetchData::NO_PING,
++        extensions::DownloadFetchPriority::kBackground);
++    ASSERT_TRUE(fetch.AddExtension(
++        std::string(sora::kPasswordManagers[1]), "1.0", nullptr, "", "",
++        extensions::mojom::ManifestLocation::kInternal,
++        extensions::DownloadFetchPriority::kBackground));
++    EXPECT_EQ(store, fetch.full_url().spec().find("v%3D") == std::string::npos);
++  }
++}
++
++TEST(SoraExtensionUpdateTest, OnlyOfferedExtensionsInstall) {
++  EXPECT_TRUE(sora::IsPasswordManager(sora::kPasswordManagers[0]));
++  EXPECT_FALSE(sora::IsPasswordManager("cjpalhdlnbpafiamejdnhcphjbkeiagm"));
++  EXPECT_FALSE(sora::IsPasswordManager(""));
++}
++
++class StoreUpdateDelegate : public extensions::ExtensionDownloaderDelegate {
++ public:
++  void OnExtensionUpdateFound(const extensions::ExtensionId& id,
++                              const std::set<int>& request_ids,
++                              const base::Version& version) override {
++    found_.SetValue(version);
++  }
++  void OnExtensionDownloadFailed(const extensions::ExtensionId& id,
++                                 Error error,
++                                 const PingResult& ping,
++                                 const std::set<int>& request_ids,
++                                 const FailureData& data) override {
++    finished_.SetValue(false);
++  }
++  void OnExtensionDownloadFinished(const extensions::CRXFileInfo& file,
++                                   bool file_ownership_passed,
++                                   const GURL& download_url,
++                                   const PingResult& ping,
++                                   const std::set<int>& request_ids,
++                                   InstallCallback callback) override {
++    finished_.SetValue(true);
++  }
++  bool IsExtensionPending(const extensions::ExtensionId& id) override {
++    return false;
++  }
++  bool GetExtensionExistingVersion(const extensions::ExtensionId& id,
++                                   std::string* version) override {
++    *version = "1.0";
++    return true;
++  }
++
++  base::test::TestFuture<base::Version> found_;
++  base::test::TestFuture<bool> finished_;
++};
++
++// MANUAL: these two reach the real Chrome Web Store.
++class SoraStoreBrowserTest : public SoraBrowserTest {
++ public:
++  void SetUpInProcessBrowserTestFixture() override {
++    SoraBrowserTest::SetUpInProcessBrowserTestFixture();
++    host_resolver()->AllowDirectLookup("*.google.com");
++    host_resolver()->AllowDirectLookup("*.googleusercontent.com");
++  }
++};
++
++IN_PROC_BROWSER_TEST_F(SoraStoreBrowserTest, MANUAL_InstallsFromTheStore) {
++  const extensions::ScopedTestDialogAutoConfirm accept(
++      extensions::ScopedTestDialogAutoConfirm::ACCEPT);
++  for (const std::string_view id : sora::kPasswordManagers) {
++    SCOPED_TRACE(id);
++    base::test::TestFuture<bool> installed;
++    sora::ExtensionInstaller installer(active(), std::string(id),
++                                       installed.GetCallback());
++    EXPECT_TRUE(installed.Get());
++    EXPECT_TRUE(extensions::ExtensionRegistry::Get(browser()->GetProfile())
++                    ->enabled_extensions()
++                    .Contains(std::string(id)));
++  }
++}
++
++IN_PROC_BROWSER_TEST_F(SoraStoreBrowserTest, MANUAL_FindsAnUpdate) {
++  StoreUpdateDelegate delegate;
++  const auto downloader =
++      extensions::ChromeExtensionDownloaderFactory::CreateForProfile(
++          browser()->GetProfile(), &delegate);
++  ASSERT_TRUE(downloader->AddPendingExtension(
++      extensions::ExtensionDownloaderTask(
++          std::string(sora::kPasswordManagers[1]), GURL(kStoreUpdateUrl),
++          extensions::mojom::ManifestLocation::kInternal,
++          /*is_corrupt_reinstall=*/false, /*request_id=*/0,
++          extensions::DownloadFetchPriority::kForeground, base::Version("1.0"),
++          extensions::Manifest::TYPE_EXTENSION, "")));
++  downloader->StartAllPending(nullptr);
++  EXPECT_GT(delegate.found_.Get(), base::Version("1.0"));
++  EXPECT_TRUE(delegate.finished_.Get());
++}
+diff --git a/chrome/browser/ui/browser_ui_prefs.cc b/chrome/browser/ui/browser_ui_prefs.cc
+--- a/chrome/browser/ui/browser_ui_prefs.cc
++++ b/chrome/browser/ui/browser_ui_prefs.cc
+@@ -128,6 +128,8 @@ void RegisterBrowserUserPrefs(user_prefs::PrefRegistrySyncable* registry) {
+   sora::RegisterKeyboardShortcutsPref(registry);
+   registry->RegisterBooleanPref(sora::kUBlockEnabled, true);
+   registry->RegisterBooleanPref(sora::kOnboardingCompleted, false);
++  registry->RegisterBooleanPref(prefs::kSoraKairiEnabled, false);
++  registry->RegisterBooleanPref(prefs::kSoraExtensionUpdatesEnabled, false);
+   registry->RegisterDictionaryPref(prefs::kSoraZappedElements);
+   registry->RegisterDictionaryPref(prefs::kSoraSiteBoosts);
+ 
+diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -598,6 +598,13 @@ void AddAppearanceStrings(content::WebUIDataSource* html_source,
+        IDS_SETTINGS_SHOW_TAB_GROUPS_IN_BOOKMARKS_BAR},
+       {"autoPinNewTabGroups", IDS_SETTINGS_AUTO_PIN_NEW_TAB_GROUPS},
+       {"soraNewTabNextToActive", IDS_SORA_SETTINGS_NEW_TAB_NEXT_TO_ACTIVE},
++      {"soraKairiEnabled", IDS_SORA_SERVICE_KAIRI},
++      {"soraKairiEnabledDescription", IDS_SORA_KAIRI_CONSENT_BODY},
++      {"soraExtensionUpdates", IDS_SORA_SERVICE_EXTENSIONS},
++      {"soraExtensionUpdatesDescription",
++       IDS_SORA_SERVICE_EXTENSIONS_DESCRIPTION},
++      {"soraSuggestions", IDS_SORA_SERVICE_SUGGESTIONS},
++      {"soraSuggestionsDescription", IDS_SORA_SERVICE_SUGGESTIONS_DESCRIPTION},
+       {"soraUBlockEnabled", IDS_SORA_SETTINGS_UBLOCK_ENABLED},
+       {"soraUBlockEnabledDescription",
+        IDS_SORA_SETTINGS_UBLOCK_ENABLED_DESCRIPTION},
+diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
+--- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
++++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_handler.cc
+@@ -23,6 +23,7 @@
+ #include "chrome/browser/ui/sora_kairi_host.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
+ #include "components/content_extraction/content/browser/inner_text.h"
++#include "chrome/common/pref_names.h"
+ #include "components/prefs/pref_service.h"
+ #include "content/public/browser/render_frame_host.h"
+ #include "content/public/browser/render_widget_host_view.h"
+@@ -152,6 +153,16 @@ void SoraKairiHandler::RegisterMessages() {
+   add("kairiGetToKnowMe", &SoraKairiHandler::HandleGetToKnowMe);
+   add("kairiGetMemory", &SoraKairiHandler::HandleGetMemory);
+   add("kairiSetMemory", &SoraKairiHandler::HandleSetMemory);
++  web_ui()->RegisterMessageCallback(
++      "kairiSetEnabled",
++      base::BindRepeating(
++          [](content::WebUI* web_ui, const base::ListValue& args) {
++            if (args.size() == 1 && args[0].is_bool()) {
++              Profile::FromWebUI(web_ui)->GetPrefs()->SetBoolean(
++                  prefs::kSoraKairiEnabled, args[0].GetBool());
++            }
++          },
++          base::Unretained(web_ui())));
+   web_ui()->RegisterMessageCallback(
+       "kairiSetFischMenu",
+       base::BindRepeating(
+@@ -237,6 +248,8 @@ void SoraKairiHandler::OnAgents(
+   state.Set("agent", kairi::GetAgentId(service_->GetDefaultAgent()));
+   state.Set("view", Profile::FromWebUI(web_ui())->GetPrefs()->GetString(
+                         kairi::kViewPref));
++  state.Set("enabled", Profile::FromWebUI(web_ui())->GetPrefs()->GetBoolean(
++                           prefs::kSoraKairiEnabled));
+   state.Set("siteModes", service_->GetSiteModes());
+   state.Set("commands", Profile::FromWebUI(web_ui())
+                             ->GetPrefs()
+diff --git a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
+--- a/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
++++ b/chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.cc
+@@ -62,6 +62,10 @@ SoraKairiUI::SoraKairiUI(content::WebUI* web_ui)
+       {"step_hide", IDS_SORA_KAIRI_STEP_HIDE},
+       {"step_wait", IDS_SORA_KAIRI_STEP_WAIT},
+       {"chatHint", IDS_SORA_KAIRI_CHAT_HINT},
++      {"consentTitle", IDS_SORA_KAIRI_CONSENT_TITLE},
++      {"consentBody", IDS_SORA_KAIRI_CONSENT_BODY},
++      {"consentYes", IDS_SORA_KAIRI_CONSENT_YES},
++      {"enabledLabel", IDS_SORA_KAIRI_ENABLED},
+       {"noAgentTitle", IDS_SORA_KAIRI_NO_AGENT_TITLE},
+       {"noAgentBody", IDS_SORA_KAIRI_NO_AGENT_BODY},
+       {"openSettings", IDS_SORA_KAIRI_OPEN_SETTINGS},
+diff --git a/chrome/browser/ui/webui/sora_onboarding/BUILD.gn b/chrome/browser/ui/webui/sora_onboarding/BUILD.gn
+--- a/chrome/browser/ui/webui/sora_onboarding/BUILD.gn
++++ b/chrome/browser/ui/webui/sora_onboarding/BUILD.gn
+@@ -6,6 +6,8 @@ assert(!is_android)
+ 
+ source_set("sora_onboarding") {
+   sources = [
++    "sora_extension_installer.cc",
++    "sora_extension_installer.h",
+     "sora_onboarding_handler.cc",
+     "sora_onboarding_handler.h",
+     "sora_onboarding_prefs.h",
+@@ -15,6 +17,8 @@ source_set("sora_onboarding") {
+   deps = [
+     "//base",
+     "//chrome/app:generated_resources",
++    "//chrome/browser:browser_process",
++    "//chrome/browser/extensions",
+     "//chrome/browser/profiles:profile",
+     "//chrome/browser/resources/sora_onboarding:resources",
+     "//chrome/browser/ui:sora_onboarding_assembly",
+@@ -24,7 +28,12 @@ source_set("sora_onboarding") {
+     "//chrome/browser/ui/webui/settings",
+     "//chrome/common",
+     "//components/prefs",
++    "//components/version_info",
+     "//content/public/browser",
++    "//extensions/browser",
++    "//extensions/browser:crx_installer",
++    "//net",
++    "//services/network/public/cpp",
+     "//ui/base",
+     "//ui/webui",
+     "//url",
+diff --git a/chrome/browser/ui/webui/sora_onboarding/sora_extension_installer.cc b/chrome/browser/ui/webui/sora_onboarding/sora_extension_installer.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/webui/sora_onboarding/sora_extension_installer.cc
+@@ -0,0 +1,111 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/webui/sora_onboarding/sora_extension_installer.h"
++
++#include <algorithm>
++#include <optional>
++#include <utility>
++
++#include "base/functional/bind.h"
++#include "base/memory/scoped_refptr.h"
++#include "base/strings/strcat.h"
++#include "chrome/browser/extensions/extension_install_prompt.h"
++#include "components/version_info/version_info.h"
++#include "content/public/browser/browser_context.h"
++#include "content/public/browser/storage_partition.h"
++#include "content/public/browser/web_contents.h"
++#include "extensions/browser/crx_installer.h"
++#include "extensions/browser/install/crx_install_error.h"
++#include "extensions/browser/install_prompt_data.h"
++#include "net/base/load_flags.h"
++#include "net/traffic_annotation/network_traffic_annotation.h"
++#include "services/network/public/cpp/resource_request.h"
++#include "services/network/public/cpp/simple_url_loader.h"
++
++namespace sora {
++
++namespace {
++
++constexpr int64_t kMaxExtensionSize = 200 * 1024 * 1024;
++
++constexpr net::NetworkTrafficAnnotationTag kTrafficAnnotation =
++    net::DefineNetworkTrafficAnnotation("sora_extension_install", R"(
++        semantics {
++          sender: "Sora welcome page"
++          description: "Downloads the password manager the user picked."
++          trigger: "Clicking Install on the welcome page."
++          data: "The extension's id and the Chromium version."
++          destination: GOOGLE_OWNED_SERVICE
++        }
++        policy {
++          cookies_allowed: NO
++          setting: "Only runs when the user clicks Install."
++          policy_exception_justification: "Not implemented."
++        })");
++
++}  // namespace
++
++bool IsPasswordManager(std::string_view id) {
++  return std::ranges::contains(kPasswordManagers, id);
++}
++
++GURL GetStoreDownloadUrl(std::string_view id) {
++  return GURL(base::StrCat(
++      {"https://clients2.google.com/service/update2/"
++       "crx?response=redirect&acceptformat=crx3&prodversion=",
++       version_info::GetVersionNumber(), "&x=id%3D", id,
++       "%26installsource%3Dondemand%26uc"}));
++}
++
++ExtensionInstaller::ExtensionInstaller(content::WebContents* web_contents,
++                                       std::string id,
++                                       Callback callback)
++    : web_contents_(web_contents->GetWeakPtr()),
++      id_(std::move(id)),
++      callback_(std::move(callback)) {
++  auto request = std::make_unique<network::ResourceRequest>();
++  request->url = GetStoreDownloadUrl(id_);
++  request->credentials_mode = network::mojom::CredentialsMode::kOmit;
++  request->load_flags = net::LOAD_DISABLE_CACHE;
++  loader_ =
++      network::SimpleURLLoader::Create(std::move(request), kTrafficAnnotation);
++  loader_->DownloadToTempFile(
++      web_contents->GetBrowserContext()
++          ->GetDefaultStoragePartition()
++          ->GetURLLoaderFactoryForBrowserProcess()
++          .get(),
++      base::BindOnce(&ExtensionInstaller::OnDownloaded,
++                     weak_ptr_factory_.GetWeakPtr()),
++      kMaxExtensionSize);
++}
++
++ExtensionInstaller::~ExtensionInstaller() = default;
++
++void ExtensionInstaller::OnDownloaded(base::FilePath path) {
++  if (path.empty() || !web_contents_) {
++    std::move(callback_).Run(false);
++    return;
++  }
++  // InstallCrx() only takes files the store signed.
++  const scoped_refptr<extensions::CrxInstaller> installer =
++      extensions::CrxInstaller::Create(
++          web_contents_->GetBrowserContext(),
++          std::make_unique<ExtensionInstallPrompt>(
++              web_contents_.get(),
++              std::make_unique<extensions::InstallPromptData>(
++                  extensions::InstallPromptData::UNSET_PROMPT_TYPE)));
++  installer->set_expected_id(id_);
++  installer->set_delete_source(true);
++  installer->set_error_on_unsupported_requirements(true);
++  installer->AddInstallerCallback(base::BindOnce(
++      [](Callback callback,
++         const std::optional<extensions::CrxInstallError>& error) {
++        std::move(callback).Run(!error.has_value());
++      },
++      std::move(callback_)));
++  installer->InstallCrx(path);
++}
++
++}  // namespace sora
+diff --git a/chrome/browser/ui/webui/sora_onboarding/sora_extension_installer.h b/chrome/browser/ui/webui/sora_onboarding/sora_extension_installer.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/webui/sora_onboarding/sora_extension_installer.h
+@@ -0,0 +1,68 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_WEBUI_SORA_ONBOARDING_SORA_EXTENSION_INSTALLER_H_
++#define CHROME_BROWSER_UI_WEBUI_SORA_ONBOARDING_SORA_EXTENSION_INSTALLER_H_
++
++#include <array>
++#include <memory>
++#include <string>
++#include <string_view>
++
++#include "base/files/file_path.h"
++#include "base/functional/callback.h"
++#include "base/memory/weak_ptr.h"
++#include "url/gurl.h"
++
++namespace content {
++class WebContents;
++}
++
++namespace network {
++class SimpleURLLoader;
++}
++
++namespace sora {
++
++// The password managers the welcome page offers, by Chrome Web Store id.
++inline constexpr auto kPasswordManagers = std::to_array<std::string_view>({
++    "ghmbeldphafepmbegfdlkpapadhbakde",  // Proton Pass
++    "nngceckbapebfimnlniiiahkandclblb",  // Bitwarden
++    "aeblfdkhhhdcdjpifhhbdiojplfjncoa",  // 1Password
++    "oboonakemofpalcgghocfoadofidjkkk",  // KeePassXC
++    "fdjamakpfbbddfjaooikfcpapjohcfmg",  // Dashlane
++    "pejdijmoenmkgeppbflobdenhhabjlaj",  // iCloud Passwords
++});
++
++bool IsPasswordManager(std::string_view id);
++
++GURL GetStoreDownloadUrl(std::string_view id);
++
++// Downloads one extension from the Chrome Web Store and installs it, after
++// the usual permissions dialog. ungoogled-chromium turns the store's own
++// installer off. Deleting this cancels the download, not the dialog.
++class ExtensionInstaller {
++ public:
++  using Callback = base::OnceCallback<void(bool installed)>;
++
++  ExtensionInstaller(content::WebContents* web_contents,
++                     std::string id,
++                     Callback callback);
++  ExtensionInstaller(const ExtensionInstaller&) = delete;
++  ExtensionInstaller& operator=(const ExtensionInstaller&) = delete;
++  ~ExtensionInstaller();
++
++ private:
++  void OnDownloaded(base::FilePath path);
++
++  const base::WeakPtr<content::WebContents> web_contents_;
++  const std::string id_;
++  Callback callback_;
++  std::unique_ptr<network::SimpleURLLoader> loader_;
++  base::WeakPtrFactory<ExtensionInstaller> weak_ptr_factory_{this};
++};
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_UI_WEBUI_SORA_ONBOARDING_SORA_EXTENSION_INSTALLER_H_
+diff --git a/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_handler.cc b/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_handler.cc
+--- a/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_handler.cc
++++ b/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_handler.cc
+@@ -6,8 +6,11 @@
+ 
+ #include <optional>
+ #include <string>
++#include <string_view>
++#include <utility>
+ 
+ #include "base/functional/bind.h"
++#include "chrome/browser/browser_process.h"
+ #include "chrome/browser/extensions/sora_ublock.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/ui/browser_tabstrip.h"
+@@ -15,15 +18,41 @@
+ #include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
+ #include "chrome/browser/ui/sora_onboarding_assembly.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
++#include "chrome/browser/ui/webui/sora_onboarding/sora_extension_installer.h"
++#include "chrome/common/pref_names.h"
+ #include "chrome/common/webui_url_constants.h"
+ #include "components/prefs/pref_service.h"
+ #include "content/public/browser/navigation_controller.h"
+ #include "content/public/browser/web_contents.h"
+ #include "content/public/browser/web_ui.h"
+ #include "content/public/common/referrer.h"
++#include "extensions/browser/extension_registry.h"
+ #include "ui/base/page_transition_types.h"
+ #include "url/gurl.h"
+ 
++namespace {
++
++// What sends data out of the computer, and so is the user's choice.
++struct Service {
++  const char* name;
++  const char* pref;
++  bool local_state = false;
++};
++
++constexpr Service kServices[] = {
++    {"kairi", prefs::kSoraKairiEnabled},
++    {"extensions", prefs::kSoraExtensionUpdatesEnabled},
++    {"suggestions", prefs::kSearchSuggestEnabled},
++    {"updates", prefs::kSoraUpdateEnabled, /*local_state=*/true},
++};
++
++PrefService* GetPrefs(const Service& service, Profile* profile) {
++  return service.local_state ? g_browser_process->local_state()
++                             : profile->GetPrefs();
++}
++
++}  // namespace
++
+ SoraOnboardingHandler::SoraOnboardingHandler() = default;
+ 
+ SoraOnboardingHandler::~SoraOnboardingHandler() {
+@@ -46,6 +75,22 @@ void SoraOnboardingHandler::RegisterMessages() {
+       "soraSetAdBlocking",
+       base::BindRepeating(&SoraOnboardingHandler::HandleSetAdBlocking,
+                           base::Unretained(this)));
++  web_ui()->RegisterMessageCallback(
++      "soraGetServices",
++      base::BindRepeating(&SoraOnboardingHandler::HandleGetServices,
++                          base::Unretained(this)));
++  web_ui()->RegisterMessageCallback(
++      "soraSetService",
++      base::BindRepeating(&SoraOnboardingHandler::HandleSetService,
++                          base::Unretained(this)));
++  web_ui()->RegisterMessageCallback(
++      "soraGetPasswordManagers",
++      base::BindRepeating(&SoraOnboardingHandler::HandleGetPasswordManagers,
++                          base::Unretained(this)));
++  web_ui()->RegisterMessageCallback(
++      "soraInstallPasswordManager",
++      base::BindRepeating(&SoraOnboardingHandler::HandleInstallPasswordManager,
++                          base::Unretained(this)));
+   web_ui()->RegisterMessageCallback(
+       "soraSetEssential",
+       base::BindRepeating(&SoraOnboardingHandler::HandleSetEssential,
+@@ -85,6 +130,76 @@ void SoraOnboardingHandler::HandleSetAdBlocking(const base::ListValue& args) {
+   }
+ }
+ 
++void SoraOnboardingHandler::HandleGetServices(const base::ListValue& args) {
++  CHECK_EQ(1U, args.size());
++  AllowJavascript();
++  base::DictValue services;
++  for (const Service& service : kServices) {
++    services.Set(service.name,
++                 GetPrefs(service, Profile::FromWebUI(web_ui()))
++                     ->GetBoolean(service.pref));
++  }
++  ResolveJavascriptCallback(args[0], services);
++}
++
++void SoraOnboardingHandler::HandleSetService(const base::ListValue& args) {
++  CHECK_EQ(2U, args.size());
++  const std::string* const name = args[0].GetIfString();
++  const std::optional<bool> enabled = args[1].GetIfBool();
++  if (!name || !enabled) {
++    return;
++  }
++  for (const Service& service : kServices) {
++    if (*name == service.name) {
++      GetPrefs(service, Profile::FromWebUI(web_ui()))
++          ->SetBoolean(service.pref, *enabled);
++    }
++  }
++}
++
++void SoraOnboardingHandler::HandleGetPasswordManagers(
++    const base::ListValue& args) {
++  CHECK_EQ(1U, args.size());
++  AllowJavascript();
++  const extensions::ExtensionRegistry* const registry =
++      extensions::ExtensionRegistry::Get(Profile::FromWebUI(web_ui()));
++  base::ListValue installed;
++  for (const std::string_view id : sora::kPasswordManagers) {
++    if (registry->GetInstalledExtension(std::string(id))) {
++      installed.Append(id);
++    }
++  }
++  ResolveJavascriptCallback(args[0], installed);
++}
++
++void SoraOnboardingHandler::HandleInstallPasswordManager(
++    const base::ListValue& args) {
++  CHECK_EQ(2U, args.size());
++  AllowJavascript();
++  const std::string* const id = args[1].GetIfString();
++  if (installer_ || !id || !sora::IsPasswordManager(*id)) {
++    ResolveJavascriptCallback(args[0], base::Value(false));
++    return;
++  }
++  installer_ = std::make_unique<sora::ExtensionInstaller>(
++      web_ui()->GetWebContents(), *id,
++      base::BindOnce(&SoraOnboardingHandler::OnPasswordManagerInstalled,
++                     weak_ptr_factory_.GetWeakPtr(), args[0].Clone()));
++}
++
++void SoraOnboardingHandler::OnPasswordManagerInstalled(base::Value callback_id,
++                                                       bool installed) {
++  installer_.reset();
++  if (installed) {
++    // The page says so next to the buttons: a password manager that never
++    // updates isn't safe.
++    Profile::FromWebUI(web_ui())->GetPrefs()->SetBoolean(
++        prefs::kSoraExtensionUpdatesEnabled, true);
++  }
++  AllowJavascript();
++  ResolveJavascriptCallback(callback_id, base::Value(installed));
++}
++
+ void SoraOnboardingHandler::HandleSetEssential(const base::ListValue& args) {
+   CHECK_EQ(2U, args.size());
+   const std::string* const spec = args[0].GetIfString();
+diff --git a/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_handler.h b/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_handler.h
+--- a/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_handler.h
++++ b/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_handler.h
+@@ -6,12 +6,18 @@
+ #define CHROME_BROWSER_UI_WEBUI_SORA_ONBOARDING_SORA_ONBOARDING_HANDLER_H_
+ 
+ #include <map>
++#include <memory>
+ #include <string>
+ 
++#include "base/memory/weak_ptr.h"
+ #include "base/values.h"
+ #include "components/tabs/public/tab_interface.h"
+ #include "content/public/browser/web_ui_message_handler.h"
+ 
++namespace sora {
++class ExtensionInstaller;
++}
++
+ class SoraOnboardingHandler : public content::WebUIMessageHandler {
+  public:
+   SoraOnboardingHandler();
+@@ -25,10 +31,17 @@ class SoraOnboardingHandler : public content::WebUIMessageHandler {
+   void HandleSetAssembly(const base::ListValue& args);
+   void HandleGetAdBlocking(const base::ListValue& args);
+   void HandleSetAdBlocking(const base::ListValue& args);
++  void HandleGetServices(const base::ListValue& args);
++  void HandleSetService(const base::ListValue& args);
++  void HandleGetPasswordManagers(const base::ListValue& args);
++  void HandleInstallPasswordManager(const base::ListValue& args);
++  void OnPasswordManagerInstalled(base::Value callback_id, bool installed);
+   void HandleSetEssential(const base::ListValue& args);
+   void HandleFinish(const base::ListValue& args);
+ 
+   std::map<std::string, tabs::TabHandle> essentials_;
++  std::unique_ptr<sora::ExtensionInstaller> installer_;
++  base::WeakPtrFactory<SoraOnboardingHandler> weak_ptr_factory_{this};
+ };
+ 
+ #endif  // CHROME_BROWSER_UI_WEBUI_SORA_ONBOARDING_SORA_ONBOARDING_HANDLER_H_
+diff --git a/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_ui.cc b/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_ui.cc
+--- a/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_ui.cc
++++ b/chrome/browser/ui/webui/sora_onboarding/sora_onboarding_ui.cc
+@@ -46,6 +46,34 @@ SoraOnboardingUI::SoraOnboardingUI(content::WebUI* web_ui)
+       {"defaultNo", IDS_SORA_WELCOME_DEFAULT_NO},
+       {"searchTitle", IDS_SORA_WELCOME_SEARCH_TITLE},
+       {"searchDescription", IDS_SORA_WELCOME_SEARCH_DESCRIPTION},
++      {"servicesTitle", IDS_SORA_WELCOME_SERVICES_TITLE},
++      {"servicesDescription", IDS_SORA_WELCOME_SERVICES_DESCRIPTION},
++      {"servicesContinue", IDS_SORA_WELCOME_SERVICES_CONTINUE},
++      {"serviceKairi", IDS_SORA_SERVICE_KAIRI},
++      {"serviceKairiDescription", IDS_SORA_KAIRI_CONSENT_BODY},
++      {"serviceExtensions", IDS_SORA_SERVICE_EXTENSIONS},
++      {"serviceExtensionsDescription",
++       IDS_SORA_SERVICE_EXTENSIONS_DESCRIPTION},
++      {"serviceSuggestions", IDS_SORA_SERVICE_SUGGESTIONS},
++      {"serviceSuggestionsDescription",
++       IDS_SORA_SERVICE_SUGGESTIONS_DESCRIPTION},
++      {"serviceUpdates", IDS_SORA_SETTINGS_UPDATE_AUTO},
++      {"serviceUpdatesDescription",
++       IDS_SORA_SETTINGS_UPDATE_AUTO_DESCRIPTION},
++      {"passwordsTitle", IDS_SORA_WELCOME_PASSWORDS_TITLE},
++      {"passwordsDescription", IDS_SORA_WELCOME_PASSWORDS_DESCRIPTION},
++      {"passwordsInstall", IDS_SORA_WELCOME_PASSWORDS_INSTALL},
++      {"passwordsInstalling", IDS_SORA_WELCOME_PASSWORDS_INSTALLING},
++      {"passwordsInstalled", IDS_SORA_WELCOME_PASSWORDS_INSTALLED},
++      {"passwordsFailed", IDS_SORA_WELCOME_PASSWORDS_FAILED},
++      {"passwordsPrivacy", IDS_SORA_WELCOME_PASSWORDS_PRIVACY},
++      {"passwordsImport", IDS_SORA_WELCOME_PASSWORDS_IMPORT},
++      {"passwordsProton", IDS_SORA_WELCOME_PASSWORDS_PROTON},
++      {"passwordsBitwarden", IDS_SORA_WELCOME_PASSWORDS_BITWARDEN},
++      {"passwords1Password", IDS_SORA_WELCOME_PASSWORDS_1PASSWORD},
++      {"passwordsKeePassXC", IDS_SORA_WELCOME_PASSWORDS_KEEPASSXC},
++      {"passwordsDashlane", IDS_SORA_WELCOME_PASSWORDS_DASHLANE},
++      {"passwordsICloud", IDS_SORA_WELCOME_PASSWORDS_ICLOUD},
+       {"adsTitle", IDS_SORA_WELCOME_ADS_TITLE},
+       {"adsDescription", IDS_SORA_WELCOME_ADS_DESCRIPTION},
+       {"adsYes", IDS_SORA_WELCOME_ADS_YES},
+diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
+--- a/chrome/common/pref_names.h
++++ b/chrome/common/pref_names.h
+@@ -1157,6 +1157,13 @@ inline constexpr char kSoraTabArchiveAfterHours[] =
+     "sora.tabs.archive_after_hours";
+ inline constexpr char kSoraArchivedTabs[] = "sora.tabs.archived";
+ inline constexpr char kSoraUpdateEnabled[] = "sora.update.enabled";
++
++// Whether the user let kAIri send questions and pages to their AI agent.
++inline constexpr char kSoraKairiEnabled[] = "sora.kairi.enabled";
++
++// Whether the user let Sora look for new versions of installed extensions.
++inline constexpr char kSoraExtensionUpdatesEnabled[] =
++    "sora.extension_updates.enabled";
+ #endif  // !BUILDFLAG(IS_ANDROID)
+ 
+ #if BUILDFLAG(ENABLE_COMPOSE)
+diff --git a/components/search_engines/template_url_prepopulate_data.cc b/components/search_engines/template_url_prepopulate_data.cc
+--- a/components/search_engines/template_url_prepopulate_data.cc
++++ b/components/search_engines/template_url_prepopulate_data.cc
+@@ -355,7 +355,7 @@ std::unique_ptr<TemplateURLData> GetPrepopulatedFallbackSearch(
+     const std::vector<raw_ptr<const PrepopulatedEngine>>&
+         regional_prepopulated_engines) {
+   return FindPrepopulatedEngineInternal(prefs, regional_prepopulated_engines,
+-                                        google.id,
++                                        duckduckgo.id,
+                                         /*use_first_as_fallback=*/true);
+ }
+ 
+diff --git a/extensions/browser/updater/extension_downloader.cc b/extensions/browser/updater/extension_downloader.cc
+--- a/extensions/browser/updater/extension_downloader.cc
++++ b/extensions/browser/updater/extension_downloader.cc
+@@ -350,6 +350,12 @@ void ExtensionDownloader::DoStartAllPending() {
+     AddToFetches(fetches_preparing, std::move(task));
+   pending_tasks_.clear();
+ 
++  // ungoogled-chromium drops this; ExtensionUpdater asks the user first.
++  for (auto& fetch_list : fetches_preparing) {
++    for (auto& fetch : fetch_list.second) {
++      StartUpdateCheck(std::move(fetch));
++    }
++  }
+ }
+ 
+ void ExtensionDownloader::SetIdentityManager(
+diff --git a/extensions/browser/updater/manifest_fetch_data.cc b/extensions/browser/updater/manifest_fetch_data.cc
+--- a/extensions/browser/updater/manifest_fetch_data.cc
++++ b/extensions/browser/updater/manifest_fetch_data.cc
+@@ -160,7 +160,11 @@ bool ManifestFetchData::AddExtension(const std::string& id,
+   // Compute the string we'd append onto the full_url_, and see if it fits.
+   std::vector<std::string> parts;
+   parts.push_back("id=" + id);
+-  parts.push_back("v=" + version);
++  // The store answers "noupdate" to any version here, however old. Without one
++  // it names the newest, and ExtensionDownloader compares.
++  if (base_url_.host() != "clients2.google.com") {
++    parts.push_back("v=" + version);
++  }
+   if (!install_source.empty())
+     parts.push_back("installsource=" + install_source);
+   if (!install_location.empty())
+diff --git a/extensions/browser/updater/safe_manifest_parser.cc b/extensions/browser/updater/safe_manifest_parser.cc
+--- a/extensions/browser/updater/safe_manifest_parser.cc
++++ b/extensions/browser/updater/safe_manifest_parser.cc
+@@ -29,7 +29,8 @@ namespace {
+ 
+ constexpr char kExpectedGupdateProtocol[] = "2.0";
+ constexpr char kExpectedGupdateXmlns[] =
+-    "http://www.google.com/update2/response";
++    // Split so domain substitution leaves it alone; it's never fetched.
++    "http://www.goo" "gle.com/update2/response";
+ 
+ // Helper function that reads in values for a single <app> tag. It returns a
+ // boolean indicating success or failure. On failure, it writes a error message
+diff --git a/third_party/search_engines_data/resources/definitions/prepopulated_engines.json b/third_party/search_engines_data/resources/definitions/prepopulated_engines.json
+--- a/third_party/search_engines_data/resources/definitions/prepopulated_engines.json
++++ b/third_party/search_engines_data/resources/definitions/prepopulated_engines.json
+@@ -22,13 +22,13 @@
+     // use a lower number. This number is used by UMA stats and must be updated
+     // to include the full range or else not all engines will be counted in
+     // stats.
+-    "kMaxPrepopulatedEngineID": 117,
++    "kMaxPrepopulatedEngineID": 900,
+ 
+     // Increment this if you change the data in ways that mean users with
+     // existing data should get a new version. Otherwise, existing data may
+     // continue to be used and updates made here will not always appear.
+     // Also then run tools/search_engine_choice/generate_search_engine_icons.py.
+-    "kCurrentDataVersion": 216
++    "kCurrentDataVersion": 1216
+   },
+ 
+   // The following engines are included in country lists and are added to the
+@@ -172,6 +172,18 @@
+       "id": 114
+     },
+ 
++    // Google without the parameters Chrome adds. "google" below is
++    // ungoogled-chromium's No Search. The id leaves room for Chromium's.
++    "sora_google": {
++      "name": "Google",
++      "keyword": "google.com",
++      "favicon_url": "https://www.google.com/favicon.ico",
++      "search_url": "https://www.google.com/search?q={searchTerms}",
++      "suggest_url": "https://www.google.com/complete/search?client=chrome&q={searchTerms}",
++      "type": "SEARCH_ENGINE_OTHER",
++      "id": 900
++    },
++
+     "google": {
+       "name": "No Search",
+       "keyword": "nosearch",
+diff --git a/third_party/search_engines_data/resources/definitions/regional_settings.json b/third_party/search_engines_data/resources/definitions/regional_settings.json
+--- a/third_party/search_engines_data/resources/definitions/regional_settings.json
++++ b/third_party/search_engines_data/resources/definitions/regional_settings.json
+@@ -4,7 +4,8 @@
+ {
+   "aggregation": {
+     "export_items": false,
+-    "map_aliases": {
++    "map_aliases": {},
++    "map_aliases_ignored": {
+       "AD": "ZZ",
+       "AG": "ZZ",
+       "AI": "GB",
+@@ -129,7 +130,22 @@
+     "name": "kRegionalSettings",
+     "type": "map"
+   },
++  // Every country gets the same list, the most private first.
+   "elements": {
++    "ZZ": {
++      "search_engines": [
++        "&duckduckgo",
++        "&kagi",
++        "&startpage",
++        "&brave",
++        "&ecosia",
++        "&qwant",
++        "&sora_google",
++        "&bing"
++      ]
++    }
++  },
++  "elements_ignored": {
+     "AE": {
+       "search_engines": [
+         "&google",
