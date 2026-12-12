@@ -584,7 +584,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-@@ -44,6 +44,7 @@
+@@ -45,6 +45,7 @@
  #include "chrome/browser/ui/views/frame/safe_invoke/safe_invoke.h"
  #include "chrome/browser/ui/views/frame/shadow_frame_view.h"
  #include "chrome/browser/ui/views/frame/tab_strip_region_view.h"
@@ -592,7 +592,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h"
  #include "chrome/browser/ui/views/tabs/common/root_tab_collection_node.h"
  #include "chrome/browser/ui/views/tabs/common/tab_collection_node.h"
-@@ -495,6 +496,14 @@ void VerticalTabStripRegionView::SetToolbarHeightForLayout(int toolbar_height) {
+@@ -496,6 +497,14 @@ void VerticalTabStripRegionView::SetToolbarHeightForLayout(int toolbar_height) {
    top_button_container_->SetToolbarHeightForLayout(toolbar_height);
  }
  
@@ -607,7 +607,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  void VerticalTabStripRegionView::SetCaptionButtonWidthForLayout(
      int caption_button_width) {
    top_button_container_->SetCaptionButtonWidthForLayout(caption_button_width);
-@@ -596,6 +605,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -597,6 +606,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
  
    // There's a bit of padding at the bottom of the tabstrip.
    available.Inset(gfx::Insets::TLBR(0, 0, vertical_padding, 0));
@@ -615,7 +615,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  
    // Lay out the top button container.
    layout.child_layouts.push_back(
-@@ -1002,8 +1012,8 @@ VerticalTabStripRegionView::RegionViewFocusListener::RegionViewFocusListener(
+@@ -1003,8 +1013,8 @@ VerticalTabStripRegionView::RegionViewFocusListener::RegionViewFocusListener(
  void VerticalTabStripRegionView::RegionViewFocusListener::OnDidChangeFocus(
      views::View* focused_before,
      views::View* focused_now) {
@@ -626,7 +626,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
      region_view_->UpdateExpandOnHoverState();
    }
  }
-@@ -1127,7 +1137,7 @@ bool VerticalTabStripRegionView::IsCollapseButtonHovered() const {
+@@ -1128,7 +1138,7 @@ bool VerticalTabStripRegionView::IsCollapseButtonHovered() const {
  bool VerticalTabStripRegionView::IsSoraToolbarInSidebar() const {
    const views::Widget* const widget = GetWidget();
    return !state_controller_->IsCollapsed() &&
@@ -635,7 +635,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  }
  
  bool VerticalTabStripRegionView::IsSoraCompactMode() const {
-@@ -1175,7 +1185,8 @@ void VerticalTabStripRegionView::UpdateSoraCompactReveal(
+@@ -1176,7 +1186,8 @@ void VerticalTabStripRegionView::UpdateSoraCompactReveal(
    }
    AnimateSoraCompactReveal(
        hovered.value_or(IsSoraCompactPanelHovered()) ||
@@ -645,7 +645,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  }
  
  void VerticalTabStripRegionView::AnimateSoraCompactReveal(bool show) {
-@@ -1219,6 +1230,19 @@ bool VerticalTabStripRegionView::IsSoraCompactPanelHovered() const {
+@@ -1220,6 +1231,19 @@ bool VerticalTabStripRegionView::IsSoraCompactPanelHovered() const {
    return HitTestPoint(in_panel) && parent()->HitTestPoint(in_parent);
  }
  
@@ -665,7 +665,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  void VerticalTabStripRegionView::AnimationProgressed(
      const gfx::Animation* animation) {
    browser_view()->InvalidateLayout();
-@@ -1521,8 +1545,10 @@ void VerticalTabStripRegionView::UnregisterExpandOnHoverLock(
+@@ -1522,8 +1546,10 @@ void VerticalTabStripRegionView::UnregisterExpandOnHoverLock(
  void VerticalTabStripRegionView::OnOmniboxPopupVisibilityChanged(bool is_open) {
    if (is_open) {
      if (!omnibox_open_lock_) {

@@ -452,8 +452,8 @@ diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/
 +  if (!omnibox_popup_view_ || !omnibox_popup_view_->IsOpen()) {
 +    return;
 +  }
-+  if (auto* const presenter = omnibox_popup_view_->presenter()) {
-+    presenter->SynchronizePopupBounds();
++  if (omnibox_popup_presenter_) {
++    omnibox_popup_presenter_->SynchronizePopupBounds();
 +  } else {
 +    omnibox_popup_view_->UpdatePopupAppearance();
 +  }

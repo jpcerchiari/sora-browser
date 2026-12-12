@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-@@ -445,8 +445,10 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+@@ -446,8 +446,10 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
                base::Unretained(this))));
    bottom_button_container_->SetProperty(
        views::kFlexBehaviorKey,
@@ -14,7 +14,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
    bottom_button_container_->SetProperty(
        views::kMarginsKey,
        gfx::Insets::TLBR(
-@@ -1173,8 +1175,9 @@ void VerticalTabStripRegionView::AddTabStripView(
+@@ -1174,8 +1176,9 @@ void VerticalTabStripRegionView::AddTabStripView(
      std::unique_ptr<views::View> view) {
    view->SetProperty(
        views::kFlexBehaviorKey,

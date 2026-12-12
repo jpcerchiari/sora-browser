@@ -258,7 +258,7 @@ diff --git a/chrome/browser/ui/views/frame/browser_widget.cc b/chrome/browser/ui
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-@@ -32,6 +32,7 @@
+@@ -33,6 +33,7 @@
  #include "chrome/browser/ui/tabs/features.h"
  #include "chrome/browser/ui/tabs/hover_tab_selector.h"
  #include "chrome/browser/ui/tabs/organizer/organizer_panel_utils.h"
@@ -266,7 +266,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "chrome/browser/ui/tabs/tab_group_model.h"
  #include "chrome/browser/ui/tabs/tab_strip_model.h"
  #include "chrome/browser/ui/tabs/vertical_tab_strip_state.h"
-@@ -67,6 +68,7 @@
+@@ -68,6 +69,7 @@
  #include "chrome/common/pref_names.h"
  #include "chrome/grit/generated_resources.h"
  #include "components/prefs/pref_service.h"
@@ -274,7 +274,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "components/tabs/public/tab_group.h"
  #include "components/tabs/public/tab_interface.h"
  #include "ui/base/dragdrop/os_exchange_data.h"
-@@ -79,6 +81,7 @@
+@@ -80,6 +82,7 @@
  #include "ui/compositor/scoped_layer_animation_settings.h"
  #include "ui/display/screen.h"
  #include "ui/events/event.h"
@@ -282,7 +282,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "ui/gfx/animation/tween.h"
  #include "ui/gfx/canvas.h"
  #include "ui/gfx/font_list.h"
-@@ -146,6 +149,10 @@ constexpr gfx::Tween::Type kSoraCompactShowTween =
+@@ -147,6 +150,10 @@ constexpr gfx::Tween::Type kSoraCompactShowTween =
  constexpr gfx::Tween::Type kSoraCompactHideTween = gfx::Tween::FAST_OUT_SLOW_IN;
  constexpr base::TimeDelta kSoraCompactKeepHoverDelay = base::Milliseconds(150);
  
@@ -293,7 +293,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  constexpr int kSoraNewTabRowMargin = 2;
  constexpr int kSoraNewTabRowPadding = 8;
  constexpr int kSoraNewTabRowIconSize = 16;
-@@ -455,6 +462,10 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+@@ -456,6 +463,10 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
        sora_workspaces_->RegisterOnChanged(base::BindRepeating(
            &VerticalTabStripRegionView::OnSoraWorkspacesChanged,
            base::Unretained(this)));
@@ -304,7 +304,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  
    // Views that go into the content area above
    // --------------
-@@ -1258,6 +1269,60 @@ void VerticalTabStripRegionView::OnSoraWorkspacesChanged() {
+@@ -1259,6 +1270,60 @@ void VerticalTabStripRegionView::OnSoraWorkspacesChanged() {
        !state_controller_->IsCollapsed() &&
        sora_workspace_indicator_->HasWorkspace());
    bottom_button_container_->UpdateSoraWorkspaces();
@@ -365,7 +365,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  }
  
  bool VerticalTabStripRegionView::IsCollapseButtonHovered() const {
-@@ -1397,11 +1462,19 @@ bool VerticalTabStripRegionView::IsInSoraCompactPanel(
+@@ -1398,11 +1463,19 @@ bool VerticalTabStripRegionView::IsInSoraCompactPanel(
  
  void VerticalTabStripRegionView::AnimationProgressed(
      const gfx::Animation* animation) {

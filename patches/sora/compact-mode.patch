@@ -223,7 +223,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "chrome/browser/ui/actions/chrome_action_id.h"
  #include "chrome/browser/ui/animation/browser_animation_controller.h"
  #include "chrome/browser/ui/animation/browser_animation_types.h"
-@@ -59,7 +60,9 @@
+@@ -60,7 +61,9 @@
  #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_focus_swipe_controller.h"
  #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_top_container.h"
  #include "chrome/browser/ui/web_applications/app_browser_controller.h"
@@ -233,7 +233,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "components/tabs/public/tab_group.h"
  #include "components/tabs/public/tab_interface.h"
  #include "ui/base/dragdrop/os_exchange_data.h"
-@@ -71,6 +74,7 @@
+@@ -72,6 +75,7 @@
  #include "ui/compositor/scoped_layer_animation_settings.h"
  #include "ui/display/screen.h"
  #include "ui/events/event.h"
@@ -241,7 +241,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "ui/gfx/font_list.h"
  #include "ui/gfx/geometry/insets.h"
  #include "ui/gfx/geometry/point.h"
-@@ -126,6 +130,13 @@ constexpr double kVerticalTabsExpandOnHoverVelocityHeuristicThreshold = 0.25;
+@@ -127,6 +131,13 @@ constexpr double kVerticalTabsExpandOnHoverVelocityHeuristicThreshold = 0.25;
  constexpr base::TimeDelta kVerticalTabsExpandOnHoverVelocityHeuristicEdgeDelay =
      base::Milliseconds(200);
  
@@ -255,7 +255,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  constexpr int kSoraNewTabRowMargin = 2;
  constexpr int kSoraNewTabRowPadding = 8;
  constexpr int kSoraNewTabRowIconSize = 16;
-@@ -207,6 +218,7 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+@@ -208,6 +219,7 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
      : BaseTabStripRegionView(browser_view,
                               root_action_item,
                               TabStripOrientation::kVertical),
@@ -263,7 +263,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
        resize_area_width_(kResizeAreaWidth),
        state_controller_(state_controller) {
    // For z-ordering purposes this needs to be on a layer.
-@@ -300,6 +312,11 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+@@ -301,6 +313,11 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
        l10n_util::GetStringUTF16(IDS_VERTICAL_RESIZE_AREA));
    resize_area_->GetViewAccessibility().SetRole(ax::mojom::Role::kSlider);
  
@@ -275,7 +275,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
    state_controller_->SetDelegate(this);
    target_collapse_state_ = state_controller_->GetState();
    OnCollapseStateChanged(state_controller_->GetCollapseState());
-@@ -613,9 +630,13 @@ void VerticalTabStripRegionView::Layout(PassKey) {
+@@ -614,9 +631,13 @@ void VerticalTabStripRegionView::Layout(PassKey) {
  
    // Manually position the resize area as it overlaps views handled by the flex
    // layout.
@@ -292,7 +292,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
    resize_area_->SetVisible(ShouldShowResizeArea());
    shadow_frame_->SetBoundsRect(GetLocalBounds());
  
-@@ -729,6 +750,14 @@ bool VerticalTabStripRegionView::HasOrganizerPanelView() const {
+@@ -730,6 +751,14 @@ bool VerticalTabStripRegionView::HasOrganizerPanelView() const {
  }
  
  void VerticalTabStripRegionView::HandleMouseExited() {
@@ -307,7 +307,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
    // On Windows, we get mouse exit events when moving between the caption area
    // and client as well as when we transition between web contents area
    // underneath the expanded on hover overlay to outside it.
-@@ -1072,9 +1101,108 @@ bool VerticalTabStripRegionView::IsCollapseButtonHovered() const {
+@@ -1073,9 +1102,108 @@ bool VerticalTabStripRegionView::IsCollapseButtonHovered() const {
  bool VerticalTabStripRegionView::IsSoraToolbarInSidebar() const {
    const views::Widget* const widget = GetWidget();
    return !state_controller_->IsCollapsed() &&
@@ -416,7 +416,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  gfx::Rect VerticalTabStripRegionView::GetTabStripDraggableBounds() const {
    // Tabs should be draggable from the top of the tab strip to the bottom of the
    // tab strip's max size, saving space for the bottom button container and
-@@ -1123,6 +1251,16 @@ void VerticalTabStripRegionView::HandlePaintAsActiveChanged() {
+@@ -1124,6 +1252,16 @@ void VerticalTabStripRegionView::HandlePaintAsActiveChanged() {
  
  void VerticalTabStripRegionView::UpdateExpandOnHoverState(
      std::optional<bool> hovered) {

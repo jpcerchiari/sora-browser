@@ -1,7 +1,15 @@
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-@@ -53,6 +53,7 @@
+@@ -20,6 +20,7 @@
+ #include "chrome/browser/ui/actions/chrome_action_id.h"
+ #include "chrome/browser/ui/animation/browser_animation_controller.h"
+ #include "chrome/browser/ui/animation/browser_animation_types.h"
++#include "chrome/browser/ui/actions/actions_util.h"
+ #include "chrome/browser/ui/browser_actions.h"
+ #include "chrome/browser/ui/browser_element_identifiers.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
+@@ -53,6 +54,7 @@
  #include "chrome/browser/ui/views/tabs/common/unpinned_tab_container_view.h"
  #include "chrome/browser/ui/views/tabs/organizer/organizer_panel_view.h"
  #include "chrome/browser/ui/views/tabs/shared/drop_arrow.h"
@@ -9,7 +17,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "chrome/browser/ui/views/tabs/vertical/top_container_button.h"
  #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h"
  #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_focus_swipe_controller.h"
-@@ -65,16 +66,24 @@
+@@ -65,16 +67,24 @@
  #include "ui/base/interaction/element_tracker.h"
  #include "ui/base/l10n/l10n_util.h"
  #include "ui/base/metadata/metadata_impl_macros.h"
@@ -34,7 +42,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "ui/views/layout/flex_layout.h"
  #include "ui/views/layout/flex_layout_types.h"
  #include "ui/views/layout/flex_layout_view.h"
-@@ -83,6 +92,7 @@
+@@ -83,6 +93,7 @@
  #include "ui/views/view.h"
  #include "ui/views/view_class_properties.h"
  #include "ui/views/view_utils.h"
@@ -42,7 +50,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  
  namespace {
  constexpr int kResizeAreaWidth = 5;
-@@ -116,6 +126,75 @@ constexpr double kVerticalTabsExpandOnHoverVelocityHeuristicThreshold = 0.25;
+@@ -116,6 +127,75 @@ constexpr double kVerticalTabsExpandOnHoverVelocityHeuristicThreshold = 0.25;
  constexpr base::TimeDelta kVerticalTabsExpandOnHoverVelocityHeuristicEdgeDelay =
      base::Milliseconds(200);
  
@@ -76,8 +84,8 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
 +    label()->layer()->SetFillsBoundsOpaquely(false);
 +    label()->SetSkipSubpixelRenderingOpacityCheck(true);
 +    label()->SetSubpixelRenderingEnabled(false);
-+    SetText(BrowserActions::GetCleanTitleAndTooltipText(
-+        l10n_util::GetStringUTF16(IDS_NEW_TAB)));
++    SetText(chrome::GetCleanText(l10n_util::GetStringUTF16(IDS_NEW_TAB),
++                                 chrome::CleanTextOptions::kAll));
 +  }
 +  SoraNewTabRow(const SoraNewTabRow&) = delete;
 +  SoraNewTabRow& operator=(const SoraNewTabRow&) = delete;
@@ -118,7 +126,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  }  // namespace
  
  DEFINE_CLASS_CUSTOM_ELEMENT_EVENT_TYPE(VerticalTabStripRegionView,
-@@ -163,6 +242,22 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+@@ -163,6 +243,22 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
    const int region_horizontal_padding =
        GetLayoutConstant(LayoutConstant::kVerticalTabStripHorizontalPadding);
  
@@ -141,7 +149,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
    auto* const top_button_separator =
        content_area_view_->AddChildView(std::make_unique<FrameSeparator>());
    // The TopContainer handles the padding distance to the separator so that we
-@@ -171,6 +266,7 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+@@ -171,6 +267,7 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
        views::kMarginsKey, gfx::Insets::VH(0, region_horizontal_padding));
    top_button_separator->SetColorId(kColorTabDividerFrameActive);
    top_button_separator->SetInactiveColorId(kColorTabDividerFrameInactive);
@@ -149,7 +157,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
    top_button_separator_ = top_button_separator;
  
    bottom_button_container_ = content_area_view_->AddChildView(
-@@ -442,8 +538,11 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -442,8 +539,11 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
      button_available_size.set_width(button_available_size.width() -
                                      2 * horizontal_padding);
    }
@@ -162,7 +170,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
    const gfx::Size tab_strip_size =
        tab_strip_view() ? tab_strip_view()->GetPreferredSize() : gfx::Size();
    const gfx::Size organizer_panel_size =
-@@ -468,7 +567,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -468,7 +568,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
    // Lay out the top button container.
    layout.child_layouts.push_back(
        {.child_view = top_button_container_.get(),
@@ -171,7 +179,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
         .bounds = gfx::Rect(
             horizontal_padding, 0,
             blending_with_organizer_tray
-@@ -505,6 +604,11 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -505,6 +605,11 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
  }
  
  void VerticalTabStripRegionView::Layout(PassKey) {
@@ -183,7 +191,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
    LayoutSuperclass<BaseTabStripRegionView>(this);
  
    // Manually position the resize area as it overlaps views handled by the flex
-@@ -925,6 +1029,9 @@ void VerticalTabStripRegionView::OnCollapseStateChanged(
+@@ -925,6 +1030,9 @@ void VerticalTabStripRegionView::OnCollapseStateChanged(
      tab_strip_view()->SetCollapsedState(collapsed);
    }
  
@@ -193,7 +201,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
    if ((state == tabs::VerticalTabStripCollapseState::kCollapsing) ||
        (state == tabs::VerticalTabStripCollapseState::kExpanded &&
         IsAnimatingSize())) {
-@@ -949,12 +1056,25 @@ void VerticalTabStripRegionView::OnCollapseStateChanged(
+@@ -949,12 +1057,25 @@ void VerticalTabStripRegionView::OnCollapseStateChanged(
  }
  
  bool VerticalTabStripRegionView::IsCollapseButtonHovered() const {

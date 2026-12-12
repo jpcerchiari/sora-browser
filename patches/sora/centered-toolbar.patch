@@ -529,7 +529,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-@@ -733,7 +733,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -734,7 +734,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
      button_available_size.set_width(button_available_size.width() -
                                      2 * horizontal_padding);
    }
@@ -538,7 +538,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
    const gfx::Size button_size =
        sora_hide_top_buttons
            ? gfx::Size()
-@@ -800,7 +800,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -801,7 +801,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
  }
  
  void VerticalTabStripRegionView::Layout(PassKey) {
@@ -547,7 +547,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
        toolbar_in_sidebar != sora_toolbar_in_sidebar_) {
      sora_toolbar_in_sidebar_ = toolbar_in_sidebar;
      GetLayoutManager()->InvalidateLayout();
-@@ -1452,15 +1452,7 @@ bool VerticalTabStripRegionView::IsSoraCompactPanelHovered() const {
+@@ -1453,15 +1453,7 @@ bool VerticalTabStripRegionView::IsSoraCompactPanelHovered() const {
  
  bool VerticalTabStripRegionView::IsInSoraCompactPanel(
      const views::View* view) const {
@@ -564,7 +564,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  }
  
  void VerticalTabStripRegionView::AnimationProgressed(
-@@ -1773,10 +1765,8 @@ void VerticalTabStripRegionView::UnregisterExpandOnHoverLock(
+@@ -1774,10 +1766,8 @@ void VerticalTabStripRegionView::UnregisterExpandOnHoverLock(
  void VerticalTabStripRegionView::OnOmniboxPopupVisibilityChanged(bool is_open) {
    if (is_open) {
      if (!omnibox_open_lock_) {

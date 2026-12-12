@@ -307,7 +307,7 @@ diff --git a/chrome/browser/ui/navigator/browser_navigator.cc b/chrome/browser/u
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-@@ -408,7 +408,6 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+@@ -409,7 +409,6 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
        std::make_unique<SoraWorkspaceIndicator>(sora_workspaces_->GetWeakPtr()));
    sora_workspace_indicator_->SetProperty(
        views::kMarginsKey, gfx::Insets::VH(0, region_horizontal_padding));
@@ -315,7 +315,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  
    auto sora_new_tab_row =
        std::make_unique<SoraNewTabRow>(browser_view->browser());
-@@ -456,6 +455,23 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+@@ -457,6 +456,23 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
                LayoutConstant::kVerticalTabStripCollapsedVerticalPadding),
            region_horizontal_padding, 0, region_horizontal_padding));
  
@@ -339,7 +339,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
    gemini_button_ =
        content_area_view_->AddChildView(std::make_unique<views::View>());
  
-@@ -468,6 +484,10 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+@@ -469,6 +485,10 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
        sora_workspaces_->RegisterOnSwitched(base::BindRepeating(
            &VerticalTabStripRegionView::AnimateSoraWorkspaceSwitch,
            base::Unretained(this)));
@@ -350,7 +350,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  
    // Views that go into the content area above
    // --------------
-@@ -1240,9 +1260,10 @@ void VerticalTabStripRegionView::OnCollapseStateChanged(
+@@ -1241,9 +1261,10 @@ void VerticalTabStripRegionView::OnCollapseStateChanged(
      tab_strip_view()->SetCollapsedState(collapsed);
    }
  
@@ -364,7 +364,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
    InvalidateLayout();
  
    if ((state == tabs::VerticalTabStripCollapseState::kCollapsing) ||
-@@ -1268,11 +1289,31 @@ void VerticalTabStripRegionView::OnCollapseStateChanged(
+@@ -1269,11 +1290,31 @@ void VerticalTabStripRegionView::OnCollapseStateChanged(
    }
  }
  

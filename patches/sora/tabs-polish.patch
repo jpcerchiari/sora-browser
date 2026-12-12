@@ -9,7 +9,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "chrome/browser/profiles/profile.h"
  #include "chrome/browser/ui/actions/chrome_action_id.h"
  #include "chrome/browser/ui/animation/browser_animation_controller.h"
-@@ -74,16 +75,21 @@
+@@ -75,16 +76,21 @@
  #include "ui/base/metadata/metadata_impl_macros.h"
  #include "ui/color/color_provider.h"
  #include "ui/compositor/layer.h"
@@ -31,7 +31,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "ui/views/controls/button/label_button.h"
  #include "ui/views/controls/focus_ring.h"
  #include "ui/views/controls/resize_area.h"
-@@ -161,6 +167,7 @@ class SoraNewTabRow : public shared::NewTabButton {
+@@ -162,6 +168,7 @@ class SoraNewTabRow : public shared::NewTabButton {
              static_cast<float>(
                  GetLayoutConstant(LayoutConstant::kVerticalTabCornerRadius))) {
      SetPaintTransparent(true);
@@ -39,7 +39,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
      SetHorizontalAlignment(gfx::ALIGN_LEFT);
      SetInsets(gfx::Insets::VH(0, kSoraNewTabRowPadding));
      SetImageLabelSpacing(kSoraNewTabRowIconLabelSpacing);
-@@ -189,6 +196,23 @@ class SoraNewTabRow : public shared::NewTabButton {
+@@ -190,6 +197,23 @@ class SoraNewTabRow : public shared::NewTabButton {
                                                kSoraNewTabRowLabelOpacity))));
    }
  
@@ -63,7 +63,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
   protected:
    void StateChanged(ButtonState old_state) override {
      shared::NewTabButton::StateChanged(old_state);
-@@ -209,6 +233,120 @@ class SoraNewTabRow : public shared::NewTabButton {
+@@ -210,6 +234,120 @@ class SoraNewTabRow : public shared::NewTabButton {
  BEGIN_METADATA(SoraNewTabRow)
  END_METADATA
  
@@ -184,7 +184,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  }  // namespace
  
  DEFINE_CLASS_CUSTOM_ELEMENT_EVENT_TYPE(VerticalTabStripRegionView,
-@@ -321,7 +459,9 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+@@ -322,7 +460,9 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
    // Views that go into the content area above
    // --------------
  
@@ -195,7 +195,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
    resize_area_->SetProperty(views::kViewIgnoredByLayoutKey, true);
    resize_area_->SetFocusBehavior(views::View::FocusBehavior::ACCESSIBLE_ONLY);
    views::FocusRing::Install(resize_area_);
-@@ -1134,6 +1274,18 @@ bool VerticalTabStripRegionView::IsCollapseButtonHovered() const {
+@@ -1135,6 +1275,18 @@ bool VerticalTabStripRegionView::IsCollapseButtonHovered() const {
        .value_or(false);
  }
  

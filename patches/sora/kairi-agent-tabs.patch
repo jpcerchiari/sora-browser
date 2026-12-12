@@ -893,7 +893,7 @@ diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/fr
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-@@ -58,7 +58,14 @@
+@@ -59,7 +59,14 @@
  #include "chrome/browser/ui/views/tabs/organizer/organizer_panel_view.h"
  #include "chrome/browser/ui/views/tabs/shared/drop_arrow.h"
  #include "chrome/browser/ui/views/tabs/shared/new_tab_button.h"
@@ -908,7 +908,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h"
  #include "chrome/browser/ui/views/tabs/vertical/top_container_button.h"
  #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h"
-@@ -93,6 +100,8 @@
+@@ -94,6 +101,8 @@
  #include "ui/views/animation/animation_builder.h"
  #include "ui/views/animation/ink_drop.h"
  #include "ui/views/animation/ink_drop_host.h"
@@ -917,7 +917,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  #include "ui/views/controls/button/label_button.h"
  #include "ui/views/controls/focus_ring.h"
  #include "ui/views/controls/resize_area.h"
-@@ -111,6 +120,54 @@
+@@ -112,6 +121,54 @@
  #include "ui/views/widget/widget.h"
  
  namespace {
@@ -972,7 +972,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
  constexpr int kResizeAreaWidth = 5;
  constexpr int kCollapsedResizeAreaWidth = 2;
  constexpr int kKeyboardResizeWidth = 50;
-@@ -472,6 +529,17 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+@@ -473,6 +530,17 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
            .WithWeight(1));
    sora_workspace_creator_->SetVisible(false);
  
@@ -990,7 +990,7 @@ diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/c
    gemini_button_ =
        content_area_view_->AddChildView(std::make_unique<views::View>());
  
-@@ -1309,6 +1377,11 @@ void VerticalTabStripRegionView::UpdateSoraTabListRows(bool collapsed) {
+@@ -1310,6 +1378,11 @@ void VerticalTabStripRegionView::UpdateSoraTabListRows(bool collapsed) {
    sora_new_tab_row_->SetVisible(show_rows);
    sora_workspace_indicator_->SetVisible(
        show_rows && sora_workspace_indicator_->HasWorkspace());
