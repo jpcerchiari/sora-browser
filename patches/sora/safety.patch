@@ -168,7 +168,7 @@ diff --git a/chrome/browser/resources/sora_kairi/browser_proxy.ts b/chrome/brows
 diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
 --- a/chrome/browser/sora/BUILD.gn
 +++ b/chrome/browser/sora/BUILD.gn
-@@ -130,6 +130,7 @@ if (!is_android) {
+@@ -131,6 +131,7 @@ if (is_win) {
        "//chrome:resources",
        "//chrome:strings",
        "//chrome/browser",

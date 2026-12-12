@@ -308,7 +308,7 @@ new file mode 100644
 +  tabs_.erase(it);
 +  const GURL url = contents->GetVisibleURL();
 +  chrome::AddWebContents(browser, nullptr, std::move(contents), url,
-+                         WindowOpenDisposition::NEW_FOREGROUND_TAB,
++                         WindowOpenDisposition::kNewForegroundTab,
 +                         blink::mojom::WindowFeatures());
 +  on_changed_.Run();
 +}

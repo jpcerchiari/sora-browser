@@ -97,8 +97,8 @@ diff --git a/chrome/browser/ui/omnibox/chrome_omnibox_client.cc b/chrome/browser
    }
  
 +  if (location_bar_->SoraConsumeNewTab() &&
-+      disposition == WindowOpenDisposition::CURRENT_TAB) {
-+    disposition = WindowOpenDisposition::NEW_FOREGROUND_TAB;
++      disposition == WindowOpenDisposition::kCurrentTab) {
++    disposition = WindowOpenDisposition::kNewForegroundTab;
 +  }
 +
    // Tells Search when the query matches text the user recently copied, so it

@@ -449,7 +449,7 @@ new file mode 100644
 +    const content::OpenURLParams& params,
 +    base::OnceCallback<void(content::NavigationHandle&)>
 +        navigation_handle_callback) {
-+  if (params.disposition == WindowOpenDisposition::CURRENT_TAB) {
++  if (params.disposition == WindowOpenDisposition::kCurrentTab) {
 +    base::WeakPtr<content::NavigationHandle> handle =
 +        source->GetController().LoadURLWithParams(
 +            content::NavigationController::LoadURLParams(params));
@@ -601,8 +601,8 @@ new file mode 100644
 +  contents->SetDelegate(nullptr);
 +  const GURL url = contents->GetVisibleURL();
 +  chrome::AddWebContents(&*browser_, parent, std::move(contents), url,
-+                         split ? WindowOpenDisposition::NEW_SPLIT_VIEW
-+                               : WindowOpenDisposition::NEW_FOREGROUND_TAB,
++                         split ? WindowOpenDisposition::kNewSplitView
++                               : WindowOpenDisposition::kNewForegroundTab,
 +                         blink::mojom::WindowFeatures());
 +}
 +

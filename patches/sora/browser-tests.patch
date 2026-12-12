@@ -1,12 +1,13 @@
 diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
 --- a/chrome/browser/sora/BUILD.gn
 +++ b/chrome/browser/sora/BUILD.gn
-@@ -120,3 +120,28 @@ test("sora_unittests") {
+@@ -120,3 +120,29 @@ test("sora_unittests") {
      "//url",
    ]
  }
 +
-+if (!is_android) {
++# kAIri, which these tests cover, only runs on Windows.
++if (is_win) {
 +  test("sora_browsertests") {
 +    sources = [ "sora_browsertest.cc" ]
 +    defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
@@ -155,7 +156,7 @@ new file mode 100644
 +
 +  void AddTab(const GURL& url) {
 +    ui_test_utils::NavigateToURLWithDisposition(
-+        browser(), url, WindowOpenDisposition::NEW_FOREGROUND_TAB,
++        browser(), url, WindowOpenDisposition::kNewForegroundTab,
 +        ui_test_utils::BROWSER_TEST_WAIT_FOR_LOAD_STOP);
 +  }
 +

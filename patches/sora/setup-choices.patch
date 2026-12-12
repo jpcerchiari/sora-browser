@@ -799,7 +799,7 @@ diff --git a/chrome/browser/resources/sora_onboarding/browser_proxy.ts b/chrome/
 diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
 --- a/chrome/browser/sora/BUILD.gn
 +++ b/chrome/browser/sora/BUILD.gn
-@@ -130,14 +130,21 @@ if (!is_android) {
+@@ -131,14 +131,21 @@ if (is_win) {
        "//chrome:resources",
        "//chrome:strings",
        "//chrome/browser",
