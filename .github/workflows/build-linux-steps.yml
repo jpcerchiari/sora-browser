@@ -23,7 +23,7 @@ jobs:
     runs-on: ${{ inputs.runs-on }}
     steps:
       - name: Clone repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with: { submodules: true }
 
       - name: Set up Docker Buildx
@@ -59,7 +59,7 @@ jobs:
     outputs:
       status: ${{ steps.build.outputs.status }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { submodules: true }
       - uses: ./.github/actions/linux-build
         id: build
@@ -72,7 +72,7 @@ jobs:
     outputs:
       status: ${{ steps.build.outputs.status }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { submodules: true }
       - uses: ./.github/actions/linux-build
         id: build
@@ -85,7 +85,7 @@ jobs:
     outputs:
       status: ${{ steps.build.outputs.status }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { submodules: true }
       - uses: ./.github/actions/linux-build
         id: build
@@ -98,7 +98,7 @@ jobs:
     outputs:
       status: ${{ steps.build.outputs.status }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { submodules: true }
       - uses: ./.github/actions/linux-build
         id: build
@@ -111,7 +111,7 @@ jobs:
     outputs:
       status: ${{ steps.build.outputs.status }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { submodules: true }
       - uses: ./.github/actions/linux-build
         id: build
@@ -124,7 +124,7 @@ jobs:
     outputs:
       status: ${{ steps.build.outputs.status }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { submodules: true }
       - uses: ./.github/actions/linux-build
         id: build
@@ -137,7 +137,7 @@ jobs:
     outputs:
       status: ${{ steps.build.outputs.status }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { submodules: true }
       - uses: ./.github/actions/linux-build
         id: build
@@ -150,7 +150,7 @@ jobs:
     outputs:
       status: ${{ steps.build.outputs.status }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { submodules: true }
       - uses: ./.github/actions/linux-build
         id: build
@@ -163,7 +163,7 @@ jobs:
     outputs:
       status: ${{ steps.build.outputs.status }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { submodules: true }
       - uses: ./.github/actions/linux-build
         id: build
@@ -174,7 +174,7 @@ jobs:
     if: needs.build_part_09.outputs.status == 'running'
     needs: build_part_09
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { submodules: true }
       - uses: ./.github/actions/linux-build
         with: { use-existing-image: true, final: true }
@@ -186,6 +186,6 @@ jobs:
                         needs.build_part_10.result) }}
     needs: build_part_10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { submodules: true }
       - uses: ./.github/actions/linux-package
