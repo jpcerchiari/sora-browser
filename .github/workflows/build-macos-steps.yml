@@ -14,6 +14,11 @@ on:
       os:
         required: true
         type: string
+      ref:
+        description: Commit to build (empty for the one that started the run)
+        required: false
+        type: string
+        default: ''
 
 env:
   MACOS_CERTIFICATE: ${{ secrets.PROD_MACOS_CERTIFICATE }}
@@ -33,6 +38,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          ref: ${{ inputs.ref }}
       - name: Cleanup Android Related Stuff
         run: sudo rm -rf $ANDROID_HOME
       - name: Copy CI scripts next to the build scripts
@@ -71,6 +77,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          ref: ${{ inputs.ref }}
       - name: Log Start Timestamp
         run: date +%s > ./epoch_job_start.txt
       - name: Cleanup Android Related Stuff
@@ -135,6 +142,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          ref: ${{ inputs.ref }}
       - name: Log Start Timestamp
         run: date +%s > ./epoch_job_start.txt
       - name: Cleanup Android Related Stuff
@@ -200,6 +208,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          ref: ${{ inputs.ref }}
       - name: Log Start Timestamp
         run: date +%s > ./epoch_job_start.txt
       - name: Cleanup Android Related Stuff
@@ -265,6 +274,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          ref: ${{ inputs.ref }}
       - name: Log Start Timestamp
         run: date +%s > ./epoch_job_start.txt
       - name: Cleanup Android Related Stuff
@@ -330,6 +340,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          ref: ${{ inputs.ref }}
       - name: Log Start Timestamp
         run: date +%s > ./epoch_job_start.txt
       - name: Cleanup Android Related Stuff
@@ -395,6 +406,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          ref: ${{ inputs.ref }}
       - name: Log Start Timestamp
         run: date +%s > ./epoch_job_start.txt
       - name: Cleanup Android Related Stuff
@@ -460,6 +472,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          ref: ${{ inputs.ref }}
       - name: Log Start Timestamp
         run: date +%s > ./epoch_job_start.txt
       - name: Cleanup Android Related Stuff
@@ -525,6 +538,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          ref: ${{ inputs.ref }}
       - name: Log Start Timestamp
         run: date +%s > ./epoch_job_start.txt
       - name: Cleanup Android Related Stuff
@@ -590,6 +604,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          ref: ${{ inputs.ref }}
       - name: Log Start Timestamp
         run: date +%s > ./epoch_job_start.txt
       - name: Cleanup Android Related Stuff
@@ -655,6 +670,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          ref: ${{ inputs.ref }}
       - name: Log Start Timestamp
         run: date +%s > ./epoch_job_start.txt
       - name: Cleanup Android Related Stuff
@@ -720,6 +736,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          ref: ${{ inputs.ref }}
       - name: Log Start Timestamp
         run: date +%s > ./epoch_job_start.txt
       - name: Cleanup Android Related Stuff
@@ -785,6 +802,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          ref: ${{ inputs.ref }}
       - name: Log Start Timestamp
         run: date +%s > ./epoch_job_start.txt
       - name: Cleanup Android Related Stuff
@@ -850,6 +868,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          ref: ${{ inputs.ref }}
       - name: Log Start Timestamp
         run: date +%s > ./epoch_job_start.txt
       - name: Cleanup Android Related Stuff
@@ -915,6 +934,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          ref: ${{ inputs.ref }}
       - name: Log Start Timestamp
         run: date +%s > ./epoch_job_start.txt
       - name: Cleanup Android Related Stuff
@@ -980,6 +1000,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          ref: ${{ inputs.ref }}
       - name: Log Start Timestamp
         run: date +%s > ./epoch_job_start.txt
       - name: Cleanup Android Related Stuff
@@ -1045,6 +1066,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          ref: ${{ inputs.ref }}
       - name: Log Start Timestamp
         run: date +%s > ./epoch_job_start.txt
       - name: Cleanup Android Related Stuff
@@ -1110,6 +1132,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          ref: ${{ inputs.ref }}
       - name: Log Start Timestamp
         run: date +%s > ./epoch_job_start.txt
       - name: Cleanup Android Related Stuff
@@ -1175,6 +1198,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          ref: ${{ inputs.ref }}
       - name: Log Start Timestamp
         run: date +%s > ./epoch_job_start.txt
       - name: Cleanup Android Related Stuff
@@ -1240,6 +1264,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          ref: ${{ inputs.ref }}
       - name: Log Start Timestamp
         run: date +%s > ./epoch_job_start.txt
       - name: Cleanup Android Related Stuff
@@ -1305,6 +1330,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          ref: ${{ inputs.ref }}
       - name: Log Start Timestamp
         run: date +%s > ./epoch_job_start.txt
       - name: Cleanup Android Related Stuff

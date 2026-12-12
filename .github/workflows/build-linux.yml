@@ -6,9 +6,6 @@ on:
         description: Release tag to upload the packages to (empty for none)
         required: false
         default: ''
-  push:
-    tags:
-      - '*'
 
 permissions:
   contents: write
