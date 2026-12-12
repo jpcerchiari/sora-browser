@@ -903,7 +903,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_agent_unittest.cc b/chrome/browser/
  #include "testing/gtest/include/gtest/gtest.h"
  
  namespace kairi {
-@@ -133,6 +135,39 @@ TEST(KairiAgentTest, Args) {
+@@ -133,6 +135,40 @@ TEST(KairiAgentTest, Args) {
    EXPECT_EQ(BuildMcpConfigFile(AgentKind::kCodex, *request.mcp_server), "");
  }
  
@@ -920,6 +920,7 @@ diff --git a/chrome/browser/sora/kairi/kairi_agent_unittest.cc b/chrome/browser/
 +
 +  request.mcp_server =
 +      McpEndpoint{"sora", "http://127.0.0.1:1234/mcp", "token"};
++  request.mcp_config_path = base::FilePath(FILE_PATH_LITERAL("mcp.json"));
 +  const std::vector<std::string> args =
 +      BuildAgentArgs(AgentKind::kClaude, request);
 +  EXPECT_FALSE(has(args, "--strict-mcp-config"));
