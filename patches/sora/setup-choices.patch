@@ -1411,7 +1411,7 @@ diff --git a/chrome/browser/sora/sora_browsertest.cc b/chrome/browser/sora/sora_
 +IN_PROC_BROWSER_TEST_F(SoraStoreBrowserTest, MANUAL_FindsAnUpdate) {
 +  StoreUpdateDelegate delegate;
 +  const auto downloader =
-+      extensions::ChromeExtensionDownloaderFactory::CreateForProfile(
++      ChromeExtensionDownloaderFactory::CreateForProfile(
 +          browser()->GetProfile(), &delegate);
 +  ASSERT_TRUE(downloader->AddPendingExtension(
 +      extensions::ExtensionDownloaderTask(
@@ -1419,7 +1419,7 @@ diff --git a/chrome/browser/sora/sora_browsertest.cc b/chrome/browser/sora/sora_
 +          extensions::mojom::ManifestLocation::kInternal,
 +          /*is_corrupt_reinstall=*/false, /*request_id=*/0,
 +          extensions::DownloadFetchPriority::kForeground, base::Version("1.0"),
-+          extensions::Manifest::TYPE_EXTENSION, "")));
++          extensions::Manifest::Type::kExtension, "")));
 +  downloader->StartAllPending(nullptr);
 +  EXPECT_GT(delegate.found_.Get(), base::Version("1.0"));
 +  EXPECT_TRUE(delegate.finished_.Get());
