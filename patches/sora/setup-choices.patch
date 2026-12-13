@@ -1998,6 +1998,19 @@ diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
  #endif  // !BUILDFLAG(IS_ANDROID)
  
  #if BUILDFLAG(ENABLE_COMPOSE)
+diff --git a/components/regional_capabilities/regional_capabilities_utils.cc b/components/regional_capabilities/regional_capabilities_utils.cc
+--- a/components/regional_capabilities/regional_capabilities_utils.cc
++++ b/components/regional_capabilities/regional_capabilities_utils.cc
+@@ -48,7 +48,8 @@ GetPrepopulatedEnginesTestOverrideInternal() {
+ 
+ // The number of search engines for each country falling into the "top"
+ // category.
+-constexpr size_t kTopSearchEnginesThreshold = 5;
++// Sora offers its whole list of 8 engines.
++constexpr size_t kTopSearchEnginesThreshold = 8;
+ 
+ // Returns regional settings appropriate for the provided country. If no
+ // specific regional settings are defined, returns the default settings.
 diff --git a/components/search_engines/template_url_prepopulate_data.cc b/components/search_engines/template_url_prepopulate_data.cc
 --- a/components/search_engines/template_url_prepopulate_data.cc
 +++ b/components/search_engines/template_url_prepopulate_data.cc
