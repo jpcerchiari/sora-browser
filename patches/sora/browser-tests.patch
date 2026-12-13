@@ -736,6 +736,17 @@ diff --git a/chrome/test/data/webui/BUILD.gn b/chrome/test/data/webui/BUILD.gn
      ]
    }
  
+diff --git a/components/safe_browsing/core/browser/db/fake_database_manager.h b/components/safe_browsing/core/browser/db/fake_database_manager.h
+--- a/components/safe_browsing/core/browser/db/fake_database_manager.h
++++ b/components/safe_browsing/core/browser/db/fake_database_manager.h
+@@ -10,6 +10,7 @@
+ #include <vector>
+ 
+ #include "base/containers/flat_map.h"
++#include "base/containers/flat_set.h"
+ #include "base/task/sequenced_task_runner.h"
+ #include "components/safe_browsing/core/browser/db/test_database_manager.h"
+ #include "components/safe_browsing/core/browser/db/util.h"
 diff --git a/extensions/browser/BUILD.gn b/extensions/browser/BUILD.gn
 --- a/extensions/browser/BUILD.gn
 +++ b/extensions/browser/BUILD.gn
