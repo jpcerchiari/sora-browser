@@ -26,6 +26,11 @@ write to, such as `/Applications`, and not where macOS translocates apps left in
 mounts the new `.dmg`, copies the app next to the current one and swaps them in one rename. kAIri
 opens its installer and sign-in in Terminal.
 
+kAIri opens with Cmd+K and Control+1..0 picks a space (Option+digit types characters on a Mac).
+If Mission Control's "Switch to Desktop" shortcuts are on, macOS takes Control+1..9 first: turn
+them off in System Settings → Keyboard → Keyboard Shortcuts → Mission Control. kAIri's shortcut
+can be changed in Settings → Appearance → Keyboard shortcuts.
+
 An app signed ad hoc gets a new signature with each version, so macOS asks again for the
 permissions it had (camera, microphone and so on) after an update. A Developer ID keeps them.
 

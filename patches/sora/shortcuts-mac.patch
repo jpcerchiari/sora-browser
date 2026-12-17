@@ -1,0 +1,41 @@
+diff --git a/chrome/browser/ui/accelerator_table.cc b/chrome/browser/ui/accelerator_table.cc
+--- a/chrome/browser/ui/accelerator_table.cc
++++ b/chrome/browser/ui/accelerator_table.cc
+@@ -309,6 +309,27 @@ constexpr AcceleratorMapping kAndroidAcceleratorMap[] = {
+ };
+ #endif  // BUILDFLAG(IS_ANDROID)
+ 
++#if BUILDFLAG(IS_MAC)
++// Sora: kAIri and spaces on macOS. Not in GetShortcutsNotPresentInMainMenu():
++// the views focus manager handles these after the page, as on the other
++// platforms, so the ones changed in Settings > Appearance > Keyboard shortcuts
++// replace them. Option+digit types characters on a Mac, so spaces take
++// Control+1..0 (as in Arc) instead of Alt+1..0.
++constexpr AcceleratorMapping kSoraMacAcceleratorMap[] = {
++    {ui::VKEY_K, ui::EF_COMMAND_DOWN, IDC_SORA_KAIRI},
++    {ui::VKEY_1, ui::EF_CONTROL_DOWN, IDC_SORA_SELECT_WORKSPACE_0},
++    {ui::VKEY_2, ui::EF_CONTROL_DOWN, IDC_SORA_SELECT_WORKSPACE_1},
++    {ui::VKEY_3, ui::EF_CONTROL_DOWN, IDC_SORA_SELECT_WORKSPACE_2},
++    {ui::VKEY_4, ui::EF_CONTROL_DOWN, IDC_SORA_SELECT_WORKSPACE_3},
++    {ui::VKEY_5, ui::EF_CONTROL_DOWN, IDC_SORA_SELECT_WORKSPACE_4},
++    {ui::VKEY_6, ui::EF_CONTROL_DOWN, IDC_SORA_SELECT_WORKSPACE_5},
++    {ui::VKEY_7, ui::EF_CONTROL_DOWN, IDC_SORA_SELECT_WORKSPACE_6},
++    {ui::VKEY_8, ui::EF_CONTROL_DOWN, IDC_SORA_SELECT_WORKSPACE_7},
++    {ui::VKEY_9, ui::EF_CONTROL_DOWN, IDC_SORA_SELECT_WORKSPACE_8},
++    {ui::VKEY_0, ui::EF_CONTROL_DOWN, IDC_SORA_SELECT_WORKSPACE_9},
++};
++#endif  // BUILDFLAG(IS_MAC)
++
+ // Prevent conflicts with global_keyboard_shortcuts_mac.mm and chromeos
+ // accelerators.
+ #if !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
+@@ -415,6 +436,9 @@ std::vector<AcceleratorMapping> GetAcceleratorList() {
+ #endif
+ #if !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
+         kTabGroupAcceleratorMap,
++#endif
++#if BUILDFLAG(IS_MAC)
++        kSoraMacAcceleratorMap,
+ #endif
+     };
+ 
