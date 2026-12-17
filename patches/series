@@ -111,3 +111,4 @@ sora/shortcut-priority.patch
 sora/kairi-posix.patch
 sora/zen-import-posix.patch
 sora/workspace-keys-linux.patch
+sora/linux-policy-dir.patch

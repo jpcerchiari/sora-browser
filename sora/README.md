@@ -135,6 +135,7 @@ The Zen visual spec they follow is in [`zen-spec.md`](zen-spec.md).
 | `sora/kairi-posix.patch` | kAIri on Linux and macOS. `AgentProcess` starts the agent with pipes in its own process group (killed with the group, as the job does on Windows); the agents are looked up in `PATH`, `~/.local/bin`, `~/.claude/local`, `~/.npm-global/bin` and `/usr/local/bin` (and `/opt/homebrew/bin` on macOS); the installer (`install.sh`) and sign-in open in a terminal (`xdg-terminal-exec`, `$TERMINAL` or the first one found; Terminal on macOS). Registers the service, the WebUI and the routine digest on every desktop platform. |
 | `sora/zen-import-posix.patch` | Zen as an import source on Linux (`~/.zen`, `~/.config/zen`, the Flatpak's `~/.var/app/app.zen_browser.zen/.zen`) and macOS (`~/Library/Application Support/zen`). |
 | `sora/workspace-keys-linux.patch` | Alt+1..0 picks a space on Linux, as on Windows. Chromium's Alt+1..9 tab shortcuts on Linux go away; Ctrl+1..9 still picks a tab. |
+| `sora/linux-policy-dir.patch` | On Linux, policies are read from `/etc/sora-browser/policies` instead of `/etc/chromium/policies`, where distributions configure Chromium. Omarchy recommends `RestoreOnStartup: 5` there, which turned off "Continue where you left off" (each start opened a new tab, so a new space), and forces a theme color. |
 
 ### UI strings
 

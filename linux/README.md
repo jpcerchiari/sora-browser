@@ -23,6 +23,9 @@ kAIri runs as on Windows (`sora/kairi-posix.patch`): it looks for the agents in 
 `~/.local/bin`, and opens their installer and sign-in in `xdg-terminal-exec`, `$TERMINAL` or
 the first terminal it finds. Alt+1..0 picks a space, as on Windows; Ctrl+1..9 still picks a tab.
 
+Policies go in `/etc/sora-browser/policies/{managed,recommended}/*.json`; Sora ignores
+`/etc/chromium/policies`, which belongs to the distribution's Chromium.
+
 What does not exist on Linux yet:
 
 - **The built-in updater** (`sora/updater.patch`) only runs on Windows:
