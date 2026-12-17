@@ -1,15 +1,22 @@
 # Copyright 2026 The Sora Authors
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
-"""Signs Sora's installers for the built-in updater and writes update.json.
+"""Signs Sora's packages for the built-in updater and writes their manifests.
 
     python sora/tools/sign_update.py keygen
-    python sora/tools/sign_update.py sign <installer.exe>... [--tag <release tag>]
+    python sora/tools/sign_update.py sign <package>... [--tag <release tag>]
 
-The updater downloads
-https://github.com/jpcerchiari/sora-browser/releases/latest/download/update.json
-(update-x86.json and update-arm64.json on those builds), so the manifests and
-the installers go in the same (latest) GitHub release.
+Each package gets a manifest next to it, which the copies installed from that
+kind of package read from the latest GitHub release
+(https://github.com/jpcerchiari/sora-browser/releases/latest/download/<name>):
+
+    sora-browser_*_installer_x64.exe       update.json
+    sora-browser_*_installer_<cpu>.exe     update-<cpu>.json (x86, arm64)
+    sora-browser_*_linux_<arch>.tar.xz     update-linux-<arch>.json
+    sora-browser_*_linux_<arch>.AppImage   update-linux-<arch>-appimage.json
+    sora-browser_*_macos_<cpu>.dmg         update-macos-<cpu>.json
+
+The names are the ones FeedName() returns in chrome/browser/sora/sora_updater_*.
 The private key lives in keys/sora-update-ed25519.key, outside git; the release
 workflow takes it from the SORA_UPDATE_KEY secret.
 """
@@ -107,9 +114,16 @@ def _self_check():
     assert sign(seed, b'').hex() == (
         'e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e06522490155'
         '5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b')
-    assert manifest_name('sora-browser_1-1.1_installer_x64.exe') == 'update.json'
-    assert manifest_name(
-        'sora-browser_1-1.1_installer_arm64.exe') == 'update-arm64.json'
+    for package, manifest in [
+            ('sora-browser_1-1.1_installer_x64.exe', 'update.json'),
+            ('sora-browser_1-1.1_installer_arm64.exe', 'update-arm64.json'),
+            ('sora-browser_1-1.1_linux_x86_64.tar.xz', 'update-linux-x86_64.json'),
+            ('sora-browser_1-1.1_linux_x86_64.AppImage',
+             'update-linux-x86_64-appimage.json'),
+            ('sora-browser_1-1.1_macos_arm64.dmg', 'update-macos-arm64.json'),
+            ('sora-browser_1-1.1_macos_x64.dmg', 'update-macos-x64.json')]:
+        assert manifest_name(package) == manifest, package
+        assert release_tag(package) == '1-1.1', package
 
 
 def update_message(version, digest_hex):
@@ -126,12 +140,31 @@ def keygen(_):
     print('public key (kPublicKey in sora_updater.cc):', public_key(seed).hex())
 
 
-def manifest_name(installer_name):
-    cpu = re.fullmatch(r'sora-browser_.+_installer_(x64|x86|arm64)\.exe',
-                       installer_name)
-    if not cpu:
-        sys.exit(f'unexpected installer name: {installer_name}')
-    return 'update.json' if cpu[1] == 'x64' else f'update-{cpu[1]}.json'
+PACKAGE = re.compile(r'sora-browser_(?P<tag>.+)_(?:'
+                     r'installer_(?P<win>x64|x86|arm64)\.exe|'
+                     r'linux_(?P<linux>x86_64|arm64)\.(?P<kind>tar\.xz|AppImage)|'
+                     r'macos_(?P<mac>x64|arm64)\.dmg)')
+
+
+def _package(name):
+    match = PACKAGE.fullmatch(name)
+    if not match:
+        sys.exit(f'unexpected package name: {name}')
+    return match
+
+
+def manifest_name(package_name):
+    m = _package(package_name)
+    if m['win']:
+        return 'update.json' if m['win'] == 'x64' else f'update-{m["win"]}.json'
+    if m['linux']:
+        appimage = '-appimage' if m['kind'] == 'AppImage' else ''
+        return f'update-linux-{m["linux"]}{appimage}.json'
+    return f'update-macos-{m["mac"]}.json'
+
+
+def release_tag(package_name):
+    return _package(package_name)['tag']
 
 
 def sign_installers(args):
@@ -147,7 +180,7 @@ def sign_installer(installer, seed, tag):
     with installer.open('rb') as f:
         for chunk in iter(lambda: f.read(1 << 20), b''):
             digest.update(chunk)
-    tag = tag or re.sub(r'_installer_\w+$|^sora-browser_', '', installer.stem)
+    tag = tag or release_tag(installer.name)
     manifest = {
         'version': version,
         'url': f'https://github.com/{REPO}/releases/download/{tag}/'
@@ -171,7 +204,7 @@ def main():
     sub = parser.add_subparsers(required=True)
     sub.add_parser('keygen').set_defaults(func=keygen)
     p = sub.add_parser('sign')
-    p.add_argument('installers', nargs='+')
+    p.add_argument('installers', nargs='+', metavar='package')
     p.add_argument('--tag')
     p.set_defaults(func=sign_installers)
     args = parser.parse_args()

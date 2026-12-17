@@ -39,12 +39,28 @@ jobs:
           path: release
           merge-multiple: true
 
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          path: repo
+      # Installed copies only take updates signed with this key (sora/RELEASING.md).
+      - name: Sign the update
+        env:
+          SORA_UPDATE_KEY: ${{ secrets.SORA_UPDATE_KEY }}
+        run: |
+          if [ -z "$SORA_UPDATE_KEY" ]; then
+            echo "::warning::No SORA_UPDATE_KEY secret: installed copies won't see this build (sora/RELEASING.md)"
+            exit 0
+          fi
+          python3 repo/sora/tools/sign_update.py sign --tag "${{ inputs.release_tag || github.ref_name }}" release/release_asset/sora-browser_*_macos_*.dmg
+
       - name: Publish release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
-          fail_on_unmatched_files: true
           overwrite_files: true
+          fail_on_unmatched_files: false
           files: |
             release/release_asset/sora-browser_*_macos_*.dmg
             release/sora-browser_*_macos_*.dmg.hashes.md
+            release/release_asset/update-macos-*.json

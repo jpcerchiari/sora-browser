@@ -38,8 +38,10 @@ major, which carry most of the security fixes, seldom do.
 On the same Chromium, raise `revision.txt` (the updater only installs a higher version, which
 `sora/tools/sora_version.py` makes from it), merge, and push the tag.
 
-Every installed Sora looks for `update.json` in the **latest** release: never mark as latest one
-without it. Linux and macOS are still built and published by hand.
+Every installed Sora looks for its manifest in the **latest** release (`update.json` on Windows
+x64, `update-linux-x86_64.json`, `update-macos-arm64.json` and so on: the list is in
+`sora/tools/sign_update.py`): never mark as latest one without them. The Linux and macOS jobs sign
+their packages and upload the manifests to the same release.
 
 ### The update key
 
@@ -52,7 +54,9 @@ Actions, with the file's content). Without it nothing is published. To
 sign on your own machine instead, for a release made by hand:
 
 ```
-python sora/tools/sign_update.py sign sora-browser_<tag>_installer_x64.exe
+python sora/tools/sign_update.py sign sora-browser_<tag>_installer_x64.exe \
+    sora-browser_<tag>_linux_x86_64.tar.xz sora-browser_<tag>_linux_x86_64.AppImage \
+    sora-browser_<tag>_macos_arm64.dmg sora-browser_<tag>_macos_x64.dmg
 ```
 
 ## Windows signature (not set up)
