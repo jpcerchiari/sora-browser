@@ -113,3 +113,4 @@ sora/zen-import-posix.patch
 sora/workspace-keys-linux.patch
 sora/linux-policy-dir.patch
 sora/updater-posix.patch
+sora/shortcuts-mac.patch
