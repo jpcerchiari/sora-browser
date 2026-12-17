@@ -1,0 +1,101 @@
+diff --git a/chrome/browser/importer/importer_list.cc b/chrome/browser/importer/importer_list.cc
+--- a/chrome/browser/importer/importer_list.cc
++++ b/chrome/browser/importer/importer_list.cc
+@@ -23,13 +23,14 @@
+ #include "chrome/common/importer/safari_importer_utils.h"
+ #endif
+ 
+-#if BUILDFLAG(IS_WIN)
+ #include "base/files/file_util.h"
+ #include "base/path_service.h"
+ #include "base/strings/stringprintf.h"
+ #include "base/values.h"
+-#include "chrome/common/importer/edge_importer_utils_win.h"
+ #include "chrome/common/ini_parser.h"
++
++#if BUILDFLAG(IS_WIN)
++#include "chrome/common/importer/edge_importer_utils_win.h"
+ #endif
+ 
+ namespace {
+@@ -162,17 +163,38 @@ void DetectFirefoxProfiles(
+   }
+ }
+ 
++// Where Zen keeps profiles.ini on this platform.
++std::vector<base::FilePath> GetZenDirectories() {
++  std::vector<base::FilePath> dirs;
+ #if BUILDFLAG(IS_WIN)
+-void DetectZenProfiles(
++  base::FilePath app_data;
++  if (base::PathService::Get(base::DIR_ROAMING_APP_DATA, &app_data)) {
++    dirs.push_back(app_data.AppendASCII("zen"));
++  }
++#elif BUILDFLAG(IS_MAC)
++  base::FilePath app_support;
++  if (base::PathService::Get(base::DIR_APP_DATA, &app_support)) {
++    dirs.push_back(app_support.AppendASCII("zen"));
++  }
++#else
++  const base::FilePath home = base::GetHomeDir();
++  if (!home.empty()) {
++    dirs.push_back(home.AppendASCII(".zen"));
++    dirs.push_back(home.AppendASCII(".config").AppendASCII("zen"));
++    // The Flatpak.
++    dirs.push_back(home.AppendASCII(".var")
++                       .AppendASCII("app")
++                       .AppendASCII("app.zen_browser.zen")
++                       .AppendASCII(".zen"));
++  }
++#endif
++  return dirs;
++}
++
++void DetectZenProfilesIn(
++    const base::FilePath& zen_dir,
+     const std::string& locale,
+     std::vector<user_data_importer::SourceProfile>* profiles) {
+-  base::ScopedBlockingCall scoped_blocking_call(FROM_HERE,
+-                                                base::BlockingType::MAY_BLOCK);
+-  base::FilePath zen_dir;
+-  if (!base::PathService::Get(base::DIR_ROAMING_APP_DATA, &zen_dir)) {
+-    return;
+-  }
+-  zen_dir = zen_dir.AppendASCII("zen");
+   std::string content;
+   if (!base::ReadFileToString(zen_dir.AppendASCII("profiles.ini"), &content)) {
+     return;
+@@ -220,7 +242,16 @@ void DetectZenProfiles(
+     profiles->push_back(zen);
+   }
+ }
+-#endif  // BUILDFLAG(IS_WIN)
++
++void DetectZenProfiles(
++    const std::string& locale,
++    std::vector<user_data_importer::SourceProfile>* profiles) {
++  base::ScopedBlockingCall scoped_blocking_call(FROM_HERE,
++                                                base::BlockingType::MAY_BLOCK);
++  for (const base::FilePath& zen_dir : GetZenDirectories()) {
++    DetectZenProfilesIn(zen_dir, locale, profiles);
++  }
++}
+ 
+ std::vector<user_data_importer::SourceProfile> DetectSourceProfilesWorker(
+     const std::string& locale,
+@@ -242,6 +273,7 @@ std::vector<user_data_importer::SourceProfile> DetectSourceProfilesWorker(
+     DetectFirefoxProfiles(locale, &profiles);
+   }
+ #elif BUILDFLAG(IS_MAC)
++  DetectZenProfiles(locale, &profiles);
+   if (shell_integration::IsFirefoxDefaultBrowser()) {
+     DetectFirefoxProfiles(locale, &profiles);
+     DetectSafariProfiles(&profiles);
+@@ -250,6 +282,7 @@ std::vector<user_data_importer::SourceProfile> DetectSourceProfilesWorker(
+     DetectFirefoxProfiles(locale, &profiles);
+   }
+ #else
++  DetectZenProfiles(locale, &profiles);
+   DetectFirefoxProfiles(locale, &profiles);
+ #endif
+   if (include_interactive_profiles) {

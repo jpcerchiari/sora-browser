@@ -171,7 +171,7 @@ Yes. Linux gets a portable `.tar.xz` and an `.AppImage` for x86_64
 ([`build-linux`](.github/workflows/build-linux.yml)), and macOS gets a `.dmg` for Apple Silicon
 and one for Intel ([`build-macos`](.github/workflows/build-macos.yml)). The macOS app is not
 notarized by Apple, so the first launch needs **Open Anyway** in System Settings
-([`mac/README.md`](mac/README.md)). kAIri and the built-in updater are Windows-only for now.
+([`mac/README.md`](mac/README.md)). kAIri works on every platform; the built-in updater is Windows-only for now.
 </details>
 
 ## Contributing

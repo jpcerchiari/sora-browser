@@ -108,3 +108,6 @@ sora/browser-tests.patch
 sora/safety.patch
 sora/setup-choices.patch
 sora/shortcut-priority.patch
+sora/kairi-posix.patch
+sora/zen-import-posix.patch
+sora/workspace-keys-linux.patch

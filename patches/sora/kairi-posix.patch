@@ -1,0 +1,766 @@
+diff --git a/chrome/browser/autocomplete/BUILD.gn b/chrome/browser/autocomplete/BUILD.gn
+--- a/chrome/browser/autocomplete/BUILD.gn
++++ b/chrome/browser/autocomplete/BUILD.gn
+@@ -118,7 +118,7 @@ source_set("impl") {
+     "//content/public/browser",
+   ]
+ 
+-  if (is_win) {
++  if (!is_android) {
+     deps += [ "//chrome/browser/sora/kairi:agent" ]
+   }
+ 
+diff --git a/chrome/browser/autocomplete/chrome_autocomplete_provider_client.cc b/chrome/browser/autocomplete/chrome_autocomplete_provider_client.cc
+--- a/chrome/browser/autocomplete/chrome_autocomplete_provider_client.cc
++++ b/chrome/browser/autocomplete/chrome_autocomplete_provider_client.cc
+@@ -43,7 +43,7 @@
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/profiles/profile_key.h"
+ #include "chrome/browser/search/search.h"
+-#if BUILDFLAG(IS_WIN)
++#if !BUILDFLAG(IS_ANDROID)
+ #include "chrome/browser/sora/kairi/kairi_routines.h"
+ #endif
+ #include "chrome/browser/search_engines/ai_mode_button_service_factory.h"
+@@ -293,7 +293,7 @@ PrefService* ChromeAutocompleteProviderClient::GetLocalState() {
+ 
+ std::pair<std::u16string, std::u16string>
+ ChromeAutocompleteProviderClient::GetSoraRoutineDigest() const {
+-#if BUILDFLAG(IS_WIN)
++#if !BUILDFLAG(IS_ANDROID)
+   if (profile_->IsOffTheRecord()) {
+     return {};
+   }
+diff --git a/chrome/browser/profiles/BUILD.gn b/chrome/browser/profiles/BUILD.gn
+--- a/chrome/browser/profiles/BUILD.gn
++++ b/chrome/browser/profiles/BUILD.gn
+@@ -1051,9 +1051,12 @@ source_set("profiles_extra_parts_impl") {
+ 
+   deps += [ "//chrome/browser/sora:tab_archive" ]
+ 
++  if (!is_android) {
++    deps += [ "//chrome/browser/sora/kairi" ]
++  }
++
+   if (is_win) {
+     deps += [
+-      "//chrome/browser/sora/kairi",
+       "//chrome/browser/ui/search_promotion",
+       "//chrome/browser/win:jumplist",
+     ]
+diff --git a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc b/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
+--- a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
++++ b/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
+@@ -275,7 +275,7 @@
+ #include "chrome/browser/ui/safety_hub/revoked_permissions_service_factory.h"
+ #include "chrome/browser/ui/signin/dice_migration_service_factory.h"
+ #include "chrome/browser/ui/tabs/pinned_tab_service_factory.h"
+-#if BUILDFLAG(IS_WIN)
++#if !BUILDFLAG(IS_ANDROID)
+ #include "chrome/browser/sora/kairi/kairi_service_factory.h"
+ #endif
+ #include "chrome/browser/sora/sora_tab_archive.h"
+@@ -1295,7 +1295,7 @@ void ChromeBrowserMainExtraPartsProfiles::
+ #if !BUILDFLAG(IS_ANDROID)
+   PinnedTabServiceFactory::GetInstance();
+ #endif
+-#if BUILDFLAG(IS_WIN)
++#if !BUILDFLAG(IS_ANDROID)
+   kairi::KairiServiceFactory::GetInstance();
+ #endif
+   sora::TabArchiveServiceFactory::GetInstance();
+diff --git a/chrome/browser/sora/kairi/BUILD.gn b/chrome/browser/sora/kairi/BUILD.gn
+--- a/chrome/browser/sora/kairi/BUILD.gn
++++ b/chrome/browser/sora/kairi/BUILD.gn
+@@ -2,7 +2,7 @@
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
+ 
+-assert(is_win)
++assert(!is_android)
+ 
+ source_set("agent") {
+   sources = [
+diff --git a/chrome/browser/sora/kairi/kairi_agent.cc b/chrome/browser/sora/kairi/kairi_agent.cc
+--- a/chrome/browser/sora/kairi/kairi_agent.cc
++++ b/chrome/browser/sora/kairi/kairi_agent.cc
+@@ -138,10 +138,71 @@ std::vector<AgentEvent> ParseAntigravityLine(const base::DictValue& line) {
+   return events;
+ }
+ 
++#if BUILDFLAG(IS_WIN)
+ base::FilePath FromEnv(base::Environment& env, base::cstring_view name) {
+   const std::optional<std::string> value = env.GetVar(name);
+   return value ? base::FilePath::FromUTF8Unsafe(*value) : base::FilePath();
+ }
++#endif
++
++#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
++// The first terminal found, with the arguments that come before the command.
++// xdg-terminal-exec is the desktop's own choice.
++std::vector<std::string> FindTerminal(base::Environment& env) {
++  struct Terminal {
++    std::string_view name;
++    std::vector<std::string> args;
++  };
++  const Terminal kTerminals[] = {
++      {"xdg-terminal-exec", {}},
++      {"foot", {}},
++      {"kitty", {}},
++      {"alacritty", {"-e"}},
++      {"ghostty", {"-e"}},
++      {"wezterm", {"start", "--"}},
++      {"gnome-terminal", {"--"}},
++      {"konsole", {"-e"}},
++      {"xfce4-terminal", {"-x"}},
++      {"x-terminal-emulator", {"-e"}},
++      {"xterm", {"-e"}},
++  };
++  std::vector<base::FilePath> folders;
++  if (const std::optional<std::string> path = env.GetVar("PATH")) {
++    for (std::string_view folder : base::SplitStringPiece(
++             *path, ":", base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY)) {
++      folders.push_back(base::FilePath::FromUTF8Unsafe(folder));
++    }
++  }
++  folders.push_back(base::FilePath("/usr/bin"));
++  const auto find = [&](std::string_view name) -> base::FilePath {
++    for (const base::FilePath& folder : folders) {
++      const base::FilePath candidate = folder.Append(name);
++      if (base::PathExists(candidate) && !base::DirectoryExists(candidate)) {
++        return candidate;
++      }
++    }
++    return base::FilePath();
++  };
++  // $TERMINAL is the user's pick, when it's one whose arguments are known.
++  std::optional<std::string> preferred = env.GetVar("TERMINAL");
++  if (preferred) {
++    *preferred = base::FilePath(*preferred).BaseName().value();
++  }
++  for (int pass = 0; pass < 2; ++pass) {
++    for (const Terminal& terminal : kTerminals) {
++      if (pass == 0 && (!preferred || terminal.name != *preferred)) {
++        continue;
++      }
++      if (const base::FilePath path = find(terminal.name); !path.empty()) {
++        std::vector<std::string> argv = {path.value()};
++        argv.insert(argv.end(), terminal.args.begin(), terminal.args.end());
++        return argv;
++      }
++    }
++  }
++  return {};
++}
++#endif
+ 
+ }  // namespace
+ 
+@@ -349,13 +410,22 @@ base::FilePath FindAgentExecutable(AgentKind kind) {
+   const std::string_view name = kind == AgentKind::kClaude  ? "claude"
+                                 : kind == AgentKind::kCodex ? "codex"
+                                                             : "agy";
++#if BUILDFLAG(IS_WIN)
++  constexpr std::string_view kPathSeparator = ";";
++  constexpr std::string_view kExtensions[] = {".exe", ".cmd", ".bat"};
++#else
++  constexpr std::string_view kPathSeparator = ":";
++  constexpr std::string_view kExtensions[] = {""};
++#endif
+   std::vector<base::FilePath> folders;
+   if (const std::optional<std::string> path = env->GetVar("PATH")) {
+-    for (std::string_view folder : base::SplitStringPiece(
+-             *path, ";", base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY)) {
++    for (std::string_view folder :
++         base::SplitStringPiece(*path, kPathSeparator, base::TRIM_WHITESPACE,
++                                base::SPLIT_WANT_NONEMPTY)) {
+       folders.push_back(base::FilePath::FromUTF8Unsafe(folder));
+     }
+   }
++#if BUILDFLAG(IS_WIN)
+   const base::FilePath home = FromEnv(*env, "USERPROFILE");
+   const base::FilePath app_data = FromEnv(*env, "APPDATA");
+   const base::FilePath local_app_data = FromEnv(*env, "LOCALAPPDATA");
+@@ -368,11 +438,25 @@ base::FilePath FindAgentExecutable(AgentKind kind) {
+   if (!local_app_data.empty()) {
+     folders.push_back(local_app_data.AppendASCII("agy").AppendASCII("bin"));
+   }
++#else
++  // A browser started from the desktop often has a shorter PATH than the
++  // user's shell: add where the installers put the agents.
++  const base::FilePath home = base::GetHomeDir();
++  if (!home.empty()) {
++    folders.push_back(home.AppendASCII(".local").AppendASCII("bin"));
++    folders.push_back(home.AppendASCII(".claude").AppendASCII("local"));
++    folders.push_back(home.AppendASCII(".npm-global").AppendASCII("bin"));
++  }
++  folders.push_back(base::FilePath("/usr/local/bin"));
++#if BUILDFLAG(IS_MAC)
++  folders.push_back(base::FilePath("/opt/homebrew/bin"));
++#endif
++#endif
+   for (const base::FilePath& folder : folders) {
+-    for (std::string_view extension : {".exe", ".cmd", ".bat"}) {
++    for (std::string_view extension : kExtensions) {
+       const base::FilePath candidate =
+           folder.AppendASCII(std::string(name) + std::string(extension));
+-      if (base::PathExists(candidate)) {
++      if (base::PathExists(candidate) && !base::DirectoryExists(candidate)) {
+         return candidate;
+       }
+     }
+@@ -380,9 +464,9 @@ base::FilePath FindAgentExecutable(AgentKind kind) {
+   return base::FilePath();
+ }
+ 
+-base::CommandLine::StringType BuildCommandLine(
+-    const base::FilePath& executable,
+-    const std::vector<std::string>& args) {
++#if BUILDFLAG(IS_WIN)
++AgentCommand BuildCommandLine(const base::FilePath& executable,
++                              const std::vector<std::string>& args) {
+   base::CommandLine command(executable);
+   for (const std::string& arg : args) {
+     command.AppendArg(arg);
+@@ -397,4 +481,68 @@ base::CommandLine::StringType BuildCommandLine(
+          command.GetCommandLineString() + FILE_PATH_LITERAL("\"");
+ }
+ 
++std::string QuoteForShell(std::string_view text) {
++  return "\"" + std::string(text) + "\"";
++}
++
++AgentCommand BuildConsoleCommand(const std::string& title,
++                                 const std::string& command) {
++  return base::UTF8ToWide("cmd.exe /d /k \"title " + title + " && " +
++                          command + "\"");
++}
++#else
++AgentCommand BuildCommandLine(const base::FilePath& executable,
++                              const std::vector<std::string>& args) {
++  AgentCommand argv = {executable.value()};
++  argv.insert(argv.end(), args.begin(), args.end());
++  return argv;
++}
++
++std::string QuoteForShell(std::string_view text) {
++  std::string quoted = "'";
++  for (char c : text) {
++    if (c == '\'') {
++      quoted += "'\\''";
++    } else {
++      quoted += c;
++    }
++  }
++  return quoted + "'";
++}
++
++AgentCommand BuildConsoleCommand(const std::string& title,
++                                 const std::string& command) {
++  // Sets the title, runs the command and leaves a shell open, like cmd /k.
++  const std::string script = "printf '\\033]0;%s\\007' " +
++                             QuoteForShell(title) + "; " + command +
++                             "; exec \"${SHELL:-/bin/sh}\"";
++#if BUILDFLAG(IS_MAC)
++  std::string escaped;
++  for (char c : script) {
++    if (c == '\\' || c == '"') {
++      escaped += '\\';
++    }
++    escaped += c;
++  }
++  return {"/usr/bin/osascript",
++          "-e",
++          "tell application \"Terminal\"",
++          "-e",
++          "activate",
++          "-e",
++          "do script \"" + escaped + "\"",
++          "-e",
++          "end tell"};
++#else
++  std::unique_ptr<base::Environment> env = base::Environment::Create();
++  AgentCommand argv = FindTerminal(*env);
++  if (argv.empty()) {
++    return argv;
++  }
++  argv.insert(argv.end(), {"/bin/sh", "-c", script});
++  return argv;
++#endif
++}
++#endif
++
+ }  // namespace kairi
+diff --git a/chrome/browser/sora/kairi/kairi_agent.h b/chrome/browser/sora/kairi/kairi_agent.h
+--- a/chrome/browser/sora/kairi/kairi_agent.h
++++ b/chrome/browser/sora/kairi/kairi_agent.h
+@@ -12,6 +12,7 @@
+ 
+ #include "base/command_line.h"
+ #include "base/files/file_path.h"
++#include "build/build_config.h"
+ 
+ namespace kairi {
+ 
+@@ -83,9 +84,25 @@ std::string BuildPrompt(std::string_view question,
+ 
+ base::FilePath FindAgentExecutable(AgentKind kind);
+ 
+-base::CommandLine::StringType BuildCommandLine(
+-    const base::FilePath& executable,
+-    const std::vector<std::string>& args);
++// How a process is started: on Windows, the command line as CreateProcess takes
++// it (cmd.exe needs its own quoting); elsewhere, its argv.
++#if BUILDFLAG(IS_WIN)
++using AgentCommand = base::CommandLine::StringType;
++#else
++using AgentCommand = std::vector<std::string>;
++#endif
++
++AgentCommand BuildCommandLine(const base::FilePath& executable,
++                              const std::vector<std::string>& args);
++
++// Quotes `text` as one word for the shell that BuildConsoleCommand() runs.
++std::string QuoteForShell(std::string_view text);
++
++// A terminal window titled `title` that runs `command` in the system's shell
++// and stays open afterwards. Empty if there is no terminal to open. Blocks: it
++// looks for the terminal on disk.
++AgentCommand BuildConsoleCommand(const std::string& title,
++                                 const std::string& command);
+ 
+ inline constexpr int kMcpToolTimeoutSeconds = 300;
+ // What Claude calls before using a tool that isn't Sora's.
+diff --git a/chrome/browser/sora/kairi/kairi_agent_process.cc b/chrome/browser/sora/kairi/kairi_agent_process.cc
+--- a/chrome/browser/sora/kairi/kairi_agent_process.cc
++++ b/chrome/browser/sora/kairi/kairi_agent_process.cc
+@@ -4,25 +4,88 @@
+ 
+ #include "chrome/browser/sora/kairi/kairi_agent_process.h"
+ 
+-#include <windows.h>
+-
+ #include <utility>
+ 
+ #include "base/functional/bind.h"
+ #include "base/memory/ptr_util.h"
+ #include "base/process/launch.h"
+-#include "base/strings/utf_string_conversions.h"
+ #include "base/task/sequenced_task_runner.h"
+ #include "base/task/thread_pool.h"
+ #include "base/time/time.h"
++#include "build/build_config.h"
++
++#if BUILDFLAG(IS_WIN)
++#include <windows.h>
++
++#include "base/strings/utf_string_conversions.h"
++#else
++#include <signal.h>
++#include <unistd.h>
++
++#include "base/files/file_util.h"
++#include "base/files/scoped_file.h"
++#include "base/posix/eintr_wrapper.h"
++#endif
+ 
+ namespace kairi {
+ 
++namespace {
++#if BUILDFLAG(IS_WIN)
++using Pipe = base::win::ScopedHandle;
++
++bool WriteSome(const Pipe& pipe, const char* data, size_t size,
++               size_t* written) {
++  DWORD chunk = 0;
++  if (!::WriteFile(pipe.get(), data, static_cast<DWORD>(size), &chunk,
++                   nullptr) ||
++      chunk == 0) {
++    return false;
++  }
++  *written = chunk;
++  return true;
++}
++
++bool ReadSome(const Pipe& pipe, char* buffer, size_t size, size_t* read) {
++  DWORD chunk = 0;
++  if (!::ReadFile(pipe.get(), buffer, static_cast<DWORD>(size), &chunk,
++                  nullptr) ||
++      chunk == 0) {
++    return false;
++  }
++  *read = chunk;
++  return true;
++}
++#else
++using Pipe = base::ScopedFD;
++
++bool WriteSome(const Pipe& pipe, const char* data, size_t size,
++               size_t* written) {
++  const ssize_t chunk = HANDLE_EINTR(write(pipe.get(), data, size));
++  if (chunk <= 0) {
++    return false;
++  }
++  *written = static_cast<size_t>(chunk);
++  return true;
++}
++
++bool ReadSome(const Pipe& pipe, char* buffer, size_t size, size_t* read) {
++  const ssize_t chunk = HANDLE_EINTR(::read(pipe.get(), buffer, size));
++  if (chunk <= 0) {
++    return false;
++  }
++  *read = static_cast<size_t>(chunk);
++  return true;
++}
++#endif
++}  // namespace
++
+ struct AgentProcess::Handles {
+   base::Process process;
++#if BUILDFLAG(IS_WIN)
+   base::win::ScopedHandle job;
+-  base::win::ScopedHandle stdin_write;
+-  base::win::ScopedHandle stdout_read;
++#endif
++  Pipe stdin_write;
++  Pipe stdout_read;
+ };
+ 
+ namespace {
+@@ -30,6 +93,7 @@ namespace {
+ constexpr size_t kMaxLineLength = 4 * 1024 * 1024;
+ constexpr base::TimeDelta kExitWait = base::Seconds(10);
+ 
++#if BUILDFLAG(IS_WIN)
+ std::unique_ptr<AgentProcess::Handles> Launch(const AgentLaunch& launch) {
+   auto handles = std::make_unique<AgentProcess::Handles>();
+   handles->job.Set(::CreateJobObject(nullptr, nullptr));
+@@ -81,9 +145,47 @@ std::unique_ptr<AgentProcess::Handles> Launch(const AgentLaunch& launch) {
+   }
+   return handles;
+ }
++#else
++std::unique_ptr<AgentProcess::Handles> Launch(const AgentLaunch& launch) {
++  if (launch.command_line.empty()) {
++    return nullptr;
++  }
++  auto handles = std::make_unique<AgentProcess::Handles>();
++  base::LaunchOptions options;
++  options.current_directory = launch.working_directory;
++  for (const auto& [name, value] : launch.environment) {
++    options.environment[name] = value;
++  }
++  // The agent leads its own process group, so that ending it (see
++  // ~AgentProcess) also ends what it started, as the job does on Windows.
++  options.new_process_group = true;
++#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
++  options.kill_on_parent_death = true;
++#endif
+ 
+-void Pump(base::win::ScopedHandle stdin_write,
+-          base::win::ScopedHandle stdout_read,
++  base::ScopedFD child_stdin;
++  base::ScopedFD child_stdout;
++  if (!launch.visible) {
++    if (!base::CreatePipe(&child_stdin, &handles->stdin_write) ||
++        !base::CreatePipe(&handles->stdout_read, &child_stdout)) {
++      return nullptr;
++    }
++    options.fds_to_remap = {{child_stdin.get(), STDIN_FILENO},
++                            {child_stdout.get(), STDOUT_FILENO},
++                            {child_stdout.get(), STDERR_FILENO}};
++  }
++  handles->process = base::LaunchProcess(launch.command_line, options);
++  child_stdin.reset();
++  child_stdout.reset();
++  if (!handles->process.IsValid()) {
++    return nullptr;
++  }
++  return handles;
++}
++#endif
++
++void Pump(Pipe stdin_write,
++          Pipe stdout_read,
+           base::Process process,
+           std::string input,
+           scoped_refptr<base::SequencedTaskRunner> reply_runner,
+@@ -92,26 +194,22 @@ void Pump(base::win::ScopedHandle stdin_write,
+   if (stdin_write.is_valid()) {
+     size_t written = 0;
+     while (written < input.size()) {
+-      DWORD chunk = 0;
+-      if (!::WriteFile(stdin_write.get(), input.data() + written,
+-                       static_cast<DWORD>(input.size() - written), &chunk,
+-                       nullptr) ||
+-          chunk == 0) {
++      size_t chunk = 0;
++      if (!WriteSome(stdin_write, input.data() + written,
++                     input.size() - written, &chunk)) {
+         break;
+       }
+       written += chunk;
+     }
+-    stdin_write.Close();
++    stdin_write = Pipe();
+   }
+ 
+   if (stdout_read.is_valid()) {
+     std::string pending;
+     char buffer[16 * 1024];
+     for (;;) {
+-      DWORD read = 0;
+-      if (!::ReadFile(stdout_read.get(), buffer, sizeof(buffer), &read,
+-                      nullptr) ||
+-          read == 0) {
++      size_t read = 0;
++      if (!ReadSome(stdout_read, buffer, sizeof(buffer), &read)) {
+         break;
+       }
+       pending.append(buffer, read);
+@@ -179,7 +277,9 @@ AgentProcess::AgentProcess(std::unique_ptr<Handles> handles,
+                            LineCallback on_line,
+                            ExitCallback on_exit)
+     : process_(handles->process.Duplicate()),
++#if BUILDFLAG(IS_WIN)
+       job_(std::move(handles->job)),
++#endif
+       on_line_(std::move(on_line)),
+       on_exit_(std::move(on_exit)) {
+   base::ThreadPool::PostTask(
+@@ -196,9 +296,15 @@ AgentProcess::AgentProcess(std::unique_ptr<Handles> handles,
+ 
+ AgentProcess::~AgentProcess() {
+   if (process_.IsValid()) {
++#if BUILDFLAG(IS_POSIX)
++    // Ends the agent's whole process group (see Launch()).
++    kill(-process_.Pid(), SIGTERM);
++#endif
+     process_.Terminate(/*exit_code=*/1, /*wait=*/false);
+   }
++#if BUILDFLAG(IS_WIN)
+   job_.Close();
++#endif
+ }
+ 
+ void AgentProcess::OnLine(const std::string& line) {
+diff --git a/chrome/browser/sora/kairi/kairi_agent_process.h b/chrome/browser/sora/kairi/kairi_agent_process.h
+--- a/chrome/browser/sora/kairi/kairi_agent_process.h
++++ b/chrome/browser/sora/kairi/kairi_agent_process.h
+@@ -14,12 +14,17 @@
+ #include "base/functional/callback.h"
+ #include "base/memory/weak_ptr.h"
+ #include "base/process/process.h"
++#include "build/build_config.h"
++#include "chrome/browser/sora/kairi/kairi_agent.h"
++
++#if BUILDFLAG(IS_WIN)
+ #include "base/win/scoped_handle.h"
++#endif
+ 
+ namespace kairi {
+ 
+ struct AgentLaunch {
+-  base::CommandLine::StringType command_line;
++  AgentCommand command_line;
+   base::FilePath working_directory;
+   std::map<std::string, std::string> environment;
+   std::string input;
+@@ -53,7 +58,9 @@ class AgentProcess {
+   void OnExit(int exit_code);
+ 
+   base::Process process_;
++#if BUILDFLAG(IS_WIN)
+   base::win::ScopedHandle job_;
++#endif
+   LineCallback on_line_;
+   ExitCallback on_exit_;
+   base::WeakPtrFactory<AgentProcess> weak_ptr_factory_{this};
+diff --git a/chrome/browser/sora/kairi/kairi_agent_unittest.cc b/chrome/browser/sora/kairi/kairi_agent_unittest.cc
+--- a/chrome/browser/sora/kairi/kairi_agent_unittest.cc
++++ b/chrome/browser/sora/kairi/kairi_agent_unittest.cc
+@@ -186,6 +186,7 @@ TEST(KairiAgentTest, PromptOnStdin) {
+             "{\"event\":\"user\",\"message\":{\"content\":\"oi\"}}\n");
+ }
+ 
++#if BUILDFLAG(IS_WIN)
+ TEST(KairiAgentTest, CmdShimsRunThroughCmd) {
+   const base::CommandLine::StringType exe = BuildCommandLine(
+       base::FilePath(FILE_PATH_LITERAL("C:\\a\\claude.exe")), {"-p"});
+@@ -195,6 +196,18 @@ TEST(KairiAgentTest, CmdShimsRunThroughCmd) {
+       base::FilePath(FILE_PATH_LITERAL("C:\\a\\codex.cmd")), {"exec"});
+   EXPECT_EQ(cmd.find(FILE_PATH_LITERAL("cmd.exe /d /s /c \"")), 0u);
+ }
++#else
++TEST(KairiAgentTest, ArgvKeepsEachArgument) {
++  EXPECT_EQ(BuildCommandLine(base::FilePath("/home/a/.local/bin/claude"),
++                             {"-p", "a b"}),
++            (AgentCommand{"/home/a/.local/bin/claude", "-p", "a b"}));
++}
++
++TEST(KairiAgentTest, ShellQuotingKeepsOneWord) {
++  EXPECT_EQ(QuoteForShell("/a b/claude"), "'/a b/claude'");
++  EXPECT_EQ(QuoteForShell("it's"), "'it'\\''s'");
++}
++#endif
+ 
+ }  // namespace
+ }  // namespace kairi
+diff --git a/chrome/browser/sora/kairi/kairi_service.cc b/chrome/browser/sora/kairi/kairi_service.cc
+--- a/chrome/browser/sora/kairi/kairi_service.cc
++++ b/chrome/browser/sora/kairi/kairi_service.cc
+@@ -11,6 +11,7 @@
+ #include "base/files/file_util.h"
+ #include "base/functional/bind.h"
+ #include "base/functional/callback_helpers.h"
++#include "base/logging.h"
+ #include "base/strings/string_number_conversions.h"
+ #include "base/strings/string_util.h"
+ #include "base/strings/utf_string_conversions.h"
+@@ -100,6 +101,7 @@ base::FilePath PrepareRun(AgentKind kind,
+ 
+ std::string InstallCommand(AgentKind kind) {
+   switch (kind) {
++#if BUILDFLAG(IS_WIN)
+     case AgentKind::kClaude:
+       return "powershell -NoProfile -ExecutionPolicy Bypass -Command \"irm "
+              "https://claude.ai/install.ps1 | iex\"";
+@@ -108,6 +110,14 @@ std::string InstallCommand(AgentKind kind) {
+     case AgentKind::kAntigravity:
+       return "powershell -NoProfile -ExecutionPolicy Bypass -Command \"irm "
+              "https://antigravity.google/cli/install.ps1 | iex\"";
++#else
++    case AgentKind::kClaude:
++      return "curl -fsSL https://claude.ai/install.sh | bash";
++    case AgentKind::kCodex:
++      return "npm install -g @openai/codex";
++    case AgentKind::kAntigravity:
++      return "curl -fsSL https://antigravity.google/cli/install.sh | bash";
++#endif
+   }
+ }
+ 
+@@ -989,28 +999,41 @@ void KairiService::OpenSignIn(AgentKind kind) {
+             if (!service || executable.empty()) {
+               return;
+             }
+-            service->OpenConsole(
+-                kind, "\"" + executable.AsUTF8Unsafe() + "\" " +
+-                          SignInArgs(kind));
++            service->OpenConsole(kind,
++                                 QuoteForShell(executable.AsUTF8Unsafe()) +
++                                     " " + SignInArgs(kind));
+           },
+           weak_ptr_factory_.GetWeakPtr(), kind));
+ }
+ 
+ void KairiService::OpenConsole(AgentKind kind, const std::string& command) {
+-  AgentLaunch launch;
+-  launch.visible = true;
+-  launch.working_directory = workspace_;
+-  launch.command_line = base::UTF8ToWide(
+-      "cmd.exe /d /k \"title kAIri - " + std::string(GetAgentName(kind)) +
+-      " && " + command + "\"");
+-  AgentProcess::Start(
+-      std::move(launch), base::DoNothing(), base::DoNothing(),
++  base::ThreadPool::PostTaskAndReplyWithResult(
++      FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
++      base::BindOnce(&BuildConsoleCommand,
++                     "kAIri - " + std::string(GetAgentName(kind)), command),
+       base::BindOnce(
+-          [](base::WeakPtr<KairiService> service,
+-             std::unique_ptr<AgentProcess> process) {
+-            if (service && process) {
+-              service->consoles_.push_back(std::move(process));
++          [](base::WeakPtr<KairiService> service, AgentCommand command_line) {
++            if (!service) {
++              return;
+             }
++            if (command_line.empty()) {
++              LOG(WARNING) << "kAIri: no terminal to open";
++              return;
++            }
++            AgentLaunch launch;
++            launch.visible = true;
++            launch.working_directory = service->workspace_;
++            launch.command_line = std::move(command_line);
++            AgentProcess::Start(
++                std::move(launch), base::DoNothing(), base::DoNothing(),
++                base::BindOnce(
++                    [](base::WeakPtr<KairiService> service,
++                       std::unique_ptr<AgentProcess> process) {
++                      if (service && process) {
++                        service->consoles_.push_back(std::move(process));
++                      }
++                    },
++                    service));
+           },
+           weak_ptr_factory_.GetWeakPtr()));
+ }
+diff --git a/chrome/browser/ui/views/sora_kairi/BUILD.gn b/chrome/browser/ui/views/sora_kairi/BUILD.gn
+--- a/chrome/browser/ui/views/sora_kairi/BUILD.gn
++++ b/chrome/browser/ui/views/sora_kairi/BUILD.gn
+@@ -2,7 +2,7 @@
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
+ 
+-assert(is_win)
++assert(!is_android)
+ 
+ source_set("sora_kairi") {
+   sources = [
+diff --git a/chrome/browser/ui/webui/BUILD.gn b/chrome/browser/ui/webui/BUILD.gn
+--- a/chrome/browser/ui/webui/BUILD.gn
++++ b/chrome/browser/ui/webui/BUILD.gn
+@@ -247,12 +247,12 @@ source_set("configs") {
+     ]
+   }
+ 
+-  if (is_win) {
+-    deps += [
+-      "//chrome/browser/ui/webui/conflicts",
++  if (!is_android) {
++    deps += [ "//chrome/browser/ui/webui/sora_kairi" ]
++  }
+ 
+-      "//chrome/browser/ui/webui/sora_kairi",
+-    ]
++  if (is_win) {
++    deps += [ "//chrome/browser/ui/webui/conflicts" ]
+   }
+ 
+   if (enable_extensions_core) {
+diff --git a/chrome/browser/ui/webui/chrome_web_ui_configs.cc b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
+--- a/chrome/browser/ui/webui/chrome_web_ui_configs.cc
++++ b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
+@@ -132,7 +132,7 @@
+ #include "chrome/browser/ui/webui/profile_internals/profile_internals_ui.h"
+ #include "chrome/browser/ui/webui/search_engine_choice/search_engine_choice_ui.h"
+ #include "chrome/browser/ui/webui/sora_onboarding/sora_onboarding_ui.h"
+-#if BUILDFLAG(IS_WIN)
++#if !BUILDFLAG(IS_ANDROID)
+ #include "chrome/browser/ui/webui/sora_kairi/sora_kairi_ui.h"
+ #endif
+ #include "chrome/browser/ui/webui/settings/settings_ui.h"
+@@ -414,7 +414,7 @@ void RegisterChromeWebUIConfigs() {
+   map.AddWebUIConfig(std::make_unique<ReadingListUIConfig>());
+   map.AddWebUIConfig(std::make_unique<SearchEngineChoiceUIConfig>());
+   map.AddWebUIConfig(std::make_unique<SoraOnboardingUIConfig>());
+-#if BUILDFLAG(IS_WIN)
++#if !BUILDFLAG(IS_ANDROID)
+   map.AddWebUIConfig(std::make_unique<SoraKairiUIConfig>());
+ #endif
+   map.AddWebUIConfig(std::make_unique<settings::SettingsUIConfig>());
+diff --git a/chrome/browser/ui/webui/sora_kairi/BUILD.gn b/chrome/browser/ui/webui/sora_kairi/BUILD.gn
+--- a/chrome/browser/ui/webui/sora_kairi/BUILD.gn
++++ b/chrome/browser/ui/webui/sora_kairi/BUILD.gn
+@@ -2,7 +2,7 @@
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
+ 
+-assert(is_win)
++assert(!is_android)
+ 
+ source_set("sora_kairi") {
+   sources = [
