@@ -19,12 +19,14 @@ Steps 3 and 4, uBlock Origin (the `[ublock_origin]` section of `../downloads.ini
 and the icons are applied by [`../sora/tools/apply_sora.sh`](../sora/tools/apply_sora.sh), which
 the macOS build uses too.
 
+kAIri runs as on Windows (`sora/kairi-posix.patch`): it looks for the agents in `PATH` and
+`~/.local/bin`, and opens their installer and sign-in in `xdg-terminal-exec`, `$TERMINAL` or
+the first terminal it finds. Alt+1..0 picks a space, as on Windows; Ctrl+1..9 still picks a tab.
+
 What does not exist on Linux yet:
 
-- **kAIri.** The agent process launcher (`kairi_agent_process.cc`) and the agent lookup only
-  support Windows. `../patches/non-windows/windows-only.patch` leaves it out of the build, along
-  with the context menu items that depend on it (kAIri, Fischipedia).
-- **The built-in updater** (`sora/updater.patch`) only runs on Windows. The AppImage carries
+- **The built-in updater** (`sora/updater.patch`) only runs on Windows:
+  `../patches/non-windows/windows-only.patch` leaves it out of the build. The AppImage carries
   update information for [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate),
   which reads the latest GitHub release.
 - **arm64.** There is no prebuilt clang or rust for Linux arm64, so they would have to be built

@@ -21,8 +21,8 @@ Macs (`x86_64`).
 - Without a Developer ID certificate in the repository secrets, the CI signs the app ad hoc
   and skips notarization.
 
-What does not exist on macOS yet: kAIri and the built-in updater, as on Linux (see
-[`../linux/README.md`](../linux/README.md)).
+What does not exist on macOS yet: the built-in updater, as on Linux (see
+[`../linux/README.md`](../linux/README.md)). kAIri opens its installer and sign-in in Terminal.
 
 ## Opening an app signed ad hoc
 

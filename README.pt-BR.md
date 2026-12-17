@@ -174,8 +174,8 @@ Sim. O Linux tem um `.tar.xz` portátil e um `.AppImage` para x86_64
 ([`build-linux`](.github/workflows/build-linux.yml)), e o macOS tem um `.dmg` para Apple Silicon
 e outro para Intel ([`build-macos`](.github/workflows/build-macos.yml)). O app do macOS não é
 notarizado pela Apple, então na primeira vez é preciso clicar em **Abrir Mesmo Assim** em
-Ajustes do Sistema ([`mac/README.md`](mac/README.md)). Por enquanto, o kAIri e o atualizador
-embutido só existem no Windows.
+Ajustes do Sistema ([`mac/README.md`](mac/README.md)). O kAIri funciona em todas as
+plataformas; por enquanto, o atualizador embutido só existe no Windows.
 </details>
 
 ## Contribuição
