@@ -101,7 +101,7 @@ diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browse
    registry->RegisterBooleanPref(prefs::kFeatureNotificationsEnabled, true);
  #endif  // BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
 +  // Registered everywhere: chrome://welcome and Settings read it on every
-+  // platform, even though only the Windows updater acts on it.
++  // platform, also where this copy can't update itself (system installs).
 +  registry->RegisterBooleanPref(prefs::kSoraUpdateEnabled, true);
  #if BUILDFLAG(IS_ANDROID)
    registry->RegisterBooleanPref(prefs::kAppRatingPolicyEnabled, true);
@@ -776,15 +776,15 @@ diff --git a/chrome/browser/ui/webui/help/BUILD.gn b/chrome/browser/ui/webui/hel
        ]
      } else {
 -      sources = [ "version_updater_basic.cc" ]
-+      sources = [ "version_updater_sora_win.cc" ]
++      sources = [ "version_updater_sora.cc" ]
 +      deps += [ "//chrome/browser/sora:updater" ]
      }
    }
  
-diff --git a/chrome/browser/ui/webui/help/version_updater_sora_win.cc b/chrome/browser/ui/webui/help/version_updater_sora_win.cc
+diff --git a/chrome/browser/ui/webui/help/version_updater_sora.cc b/chrome/browser/ui/webui/help/version_updater_sora.cc
 new file mode 100644
 --- /dev/null
-+++ b/chrome/browser/ui/webui/help/version_updater_sora_win.cc
++++ b/chrome/browser/ui/webui/help/version_updater_sora.cc
 @@ -0,0 +1,74 @@
 +// Copyright 2026 The Sora Authors
 +// Use of this source code is governed by a BSD-style license that can be

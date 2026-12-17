@@ -1,55 +1,7 @@
 diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
 --- a/chrome/browser/sora/BUILD.gn
 +++ b/chrome/browser/sora/BUILD.gn
-@@ -73,35 +73,34 @@
-   ]
- }
- 
--source_set("updater") {
--  sources = [
--    "sora_updater.cc",
--    "sora_updater.h",
--  ]
--  deps = [
--    ":update_signature",
--    "//base",
--    "//chrome/app:generated_resources",
--    "//chrome/browser:browser_process",
--    "//chrome/common",
--    "//chrome/install_static:install_static_util",
--    "//chrome/installer/util:with_no_strings",
--    "//components/prefs",
--    "//crypto",
--    "//net",
--    "//services/network/public/cpp",
--    "//ui/base",
--    "//url",
--  ]
-+# Sora: the updater installs Windows packages (//chrome/install_static and
-+# //chrome/installer only exist on Windows)
-+if (is_win) {
-+  source_set("updater") {
-+    sources = [
-+      "sora_updater.cc",
-+      "sora_updater.h",
-+    ]
-+    deps = [
-+      ":update_signature",
-+      "//base",
-+      "//chrome/app:generated_resources",
-+      "//chrome/browser:browser_process",
-+      "//chrome/common",
-+      "//chrome/install_static:install_static_util",
-+      "//chrome/installer/util:with_no_strings",
-+      "//components/prefs",
-+      "//crypto",
-+      "//net",
-+      "//services/network/public/cpp",
-+      "//ui/base",
-+      "//url",
-+    ]
-+  }
- }
+@@ -97,11 +97,6 @@
  
  test("sora_unittests") {
    sources = [

@@ -178,6 +178,21 @@ jobs:
           pattern: sora-browser_*_linux_*
           path: release
           merge-multiple: true
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          ref: ${{ needs.prepare.outputs.ref }}
+          path: repo
+      # Installed copies only take updates signed with this key (sora/RELEASING.md).
+      - name: Sign the update
+        env:
+          SORA_UPDATE_KEY: ${{ secrets.SORA_UPDATE_KEY }}
+        run: |
+          if [ -z "$SORA_UPDATE_KEY" ]; then
+            echo "::error::The SORA_UPDATE_KEY secret is missing: see sora/RELEASING.md"
+            exit 1
+          fi
+          python3 repo/sora/tools/sign_update.py sign --tag "${{ needs.prepare.outputs.tag }}" release/sora-browser_*.AppImage release/sora-browser_*.tar.xz
       - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
@@ -187,6 +202,7 @@ jobs:
             release/sora-browser_*.AppImage
             release/sora-browser_*.AppImage.zsync
             release/sora-browser_*.tar.xz
+            release/update-linux-*.json
 
   macos:
     needs: prepare
@@ -213,6 +229,21 @@ jobs:
           pattern: sora-browser_*_macos_*.dmg
           path: release
           merge-multiple: true
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          ref: ${{ needs.prepare.outputs.ref }}
+          path: repo
+      # Installed copies only take updates signed with this key (sora/RELEASING.md).
+      - name: Sign the update
+        env:
+          SORA_UPDATE_KEY: ${{ secrets.SORA_UPDATE_KEY }}
+        run: |
+          if [ -z "$SORA_UPDATE_KEY" ]; then
+            echo "::error::The SORA_UPDATE_KEY secret is missing: see sora/RELEASING.md"
+            exit 1
+          fi
+          python3 repo/sora/tools/sign_update.py sign --tag "${{ needs.prepare.outputs.tag }}" release/release_asset/sora-browser_*_macos_*.dmg
       - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
@@ -221,6 +252,7 @@ jobs:
           files: |
             release/release_asset/sora-browser_*_macos_*.dmg
             release/sora-browser_*_macos_*.dmg.hashes.md
+            release/release_asset/update-macos-*.json
 
   main:
     needs: [prepare, publish-x64]

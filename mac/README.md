@@ -21,8 +21,13 @@ Macs (`x86_64`).
 - Without a Developer ID certificate in the repository secrets, the CI signs the app ad hoc
   and skips notarization.
 
-What does not exist on macOS yet: the built-in updater, as on Linux (see
-[`../linux/README.md`](../linux/README.md)). kAIri opens its installer and sign-in in Terminal.
+The built-in updater (`sora/updater-posix.patch`) works when the app sits in a folder you can
+write to, such as `/Applications`, and not where macOS translocates apps left in Downloads. It
+mounts the new `.dmg`, copies the app next to the current one and swaps them in one rename. kAIri
+opens its installer and sign-in in Terminal.
+
+An app signed ad hoc gets a new signature with each version, so macOS asks again for the
+permissions it had (camera, microphone and so on) after an update. A Developer ID keeps them.
 
 ## Opening an app signed ad hoc
 

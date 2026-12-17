@@ -26,14 +26,15 @@ the first terminal it finds. Alt+1..0 picks a space, as on Windows; Ctrl+1..9 st
 Policies go in `/etc/sora-browser/policies/{managed,recommended}/*.json`; Sora ignores
 `/etc/chromium/policies`, which belongs to the distribution's Chromium.
 
-What does not exist on Linux yet:
+The built-in updater (`sora/updater-posix.patch`) updates the `.tar.xz` in place when its
+folder and the folder above it are yours (`~/.local/opt/sora-browser`, for instance): it unpacks
+the new version next to it and swaps the two folders, keeping the old one as `<folder>.old` until
+the next start. From an AppImage, it replaces the AppImage file. Copies a package manager
+installed (folders you can't write to) are left to it. The AppImage also carries update
+information for [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate).
 
-- **The built-in updater** (`sora/updater.patch`) only runs on Windows:
-  `../patches/non-windows/windows-only.patch` leaves it out of the build. The AppImage carries
-  update information for [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate),
-  which reads the latest GitHub release.
-- **arm64.** There is no prebuilt clang or rust for Linux arm64, so they would have to be built
-  from source.
+What does not exist on Linux yet: **arm64.** There is no prebuilt clang or rust for Linux arm64,
+so they would have to be built from source.
 
 ## Building locally
 
@@ -56,7 +57,7 @@ The build stays in `linux/build`. Running `docker-build.sh` again keeps the sour
 [`build-linux`](../.github/workflows/build-linux.yml) runs on every pushed tag and on demand.
 It splits the build into chained jobs of up to 5 hours each, passing the build tree on as an
 artifact. On a tag, it adds the AppImage, its `.zsync` file and the `.tar.xz` to that tag's
-release.
+release, with their signed update manifests when the `SORA_UPDATE_KEY` secret is set.
 
 ## Updating
 

@@ -1,0 +1,783 @@
+diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
+--- a/chrome/browser/BUILD.gn
++++ b/chrome/browser/BUILD.gn
+@@ -1653,6 +1653,7 @@ source_set("core") {
+     deps += [
+       "//chrome/browser/browser_switcher",
+       "//chrome/browser/default_browser",
++      "//chrome/browser/sora:updater",
+       "//chrome/browser/ui/startup/default_browser_prompt",
+       "//chrome/browser/ui/views/scheduled_restart",
+       "//chrome/browser/ui/webui/app_settings",
+@@ -1752,7 +1753,6 @@ source_set("core") {
+       "//chrome/browser/win/conflicts:module_info",
+       "//chrome/browser/win/direct_launch",
+       "//chrome/browser/win/isolated_browser:isolated_browser_support",
+-      "//chrome/browser/sora:updater",
+       "//chrome/chrome_elf:constants",
+       "//chrome/chrome_elf:dll_hash",
+       "//chrome/chrome_elf:third_party_shared_defines",
+diff --git a/chrome/browser/chrome_browser_main.cc b/chrome/browser/chrome_browser_main.cc
+--- a/chrome/browser/chrome_browser_main.cc
++++ b/chrome/browser/chrome_browser_main.cc
+@@ -149,6 +149,10 @@
+ 
+ // Per-platform #include blocks, in alphabetical order.
+ 
++#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC)
++#include "chrome/browser/sora/sora_updater.h"
++#endif
++
+ #if BUILDFLAG(IS_ANDROID)
+ #include "base/notreached.h"
+ #include "chrome/browser/flags/android/chrome_feature_list.h"
+@@ -1795,6 +1799,10 @@ void ChromeBrowserMainParts::PostBrowserStart() {
+   webnn::SchedulePlatformRuntimeInstallationIfRequired();
+ #endif
+ 
++#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC)
++  sora::Updater::Get()->Start();
++#endif
++
+ #if !BUILDFLAG(IS_ANDROID)
+   if (base::FeatureList::IsEnabled(features::kImprovedStartupBestEffortDelay)) {
+     first_idle_ref_ = AfterStartupTaskUtils::RegisterStartupInProgressRef(
+diff --git a/chrome/browser/chrome_browser_main_win.cc b/chrome/browser/chrome_browser_main_win.cc
+--- a/chrome/browser/chrome_browser_main_win.cc
++++ b/chrome/browser/chrome_browser_main_win.cc
+@@ -87,7 +87,6 @@
+ #include "chrome/browser/win/isolated_browser/isolated_browser_support.h"
+ #include "chrome/browser/win/remove_app_compat_entries.h"
+ #include "chrome/browser/win/util_win_service.h"
+-#include "chrome/browser/sora/sora_updater.h"
+ #include "chrome/common/channel_info.h"
+ #include "chrome/common/chrome_constants.h"
+ #include "chrome/common/chrome_features.h"
+@@ -785,7 +784,6 @@ void ChromeBrowserMainPartsWin::PostBrowserStart() {
+   CHECK(__pfnDliFailureHook2, base::NotFatalUntil::M162);
+ 
+   InitializeChromeElf();
+-  sora::Updater::Get()->Start();
+ 
+ #if BUILDFLAG(USE_GOOGLE_UPDATE_INTEGRATION)
+   if constexpr (kShouldRecordActiveUse) {
+diff --git a/chrome/browser/first_run/upgrade_util_linux.cc b/chrome/browser/first_run/upgrade_util_linux.cc
+--- a/chrome/browser/first_run/upgrade_util_linux.cc
++++ b/chrome/browser/first_run/upgrade_util_linux.cc
+@@ -4,8 +4,12 @@
+ 
+ #include "chrome/browser/first_run/upgrade_util.h"
+ 
++#include <optional>
++#include <string>
++
+ #include "base/base_paths.h"
+ #include "base/command_line.h"
++#include "base/environment.h"
+ #include "base/files/file_path.h"
+ #include "base/files/file_util.h"
+ #include "base/logging.h"
+@@ -25,7 +29,15 @@ bool RelaunchChromeBrowserImpl(const base::CommandLine& command_line) {
+   base::LaunchOptions options;
+   // Don't set NO_NEW_PRIVS on the relaunched browser process.
+   options.allow_new_privs = true;
+-  return base::LaunchProcess(command_line, options).IsValid();
++  // Sora: from an AppImage, chrome lives in a mount that goes away with this
++  // process, and the updater may have replaced the AppImage: start that.
++  base::CommandLine relaunch(command_line);
++  if (const std::optional<std::string> appimage =
++          base::Environment::Create()->GetVar("APPIMAGE");
++      appimage && !appimage->empty()) {
++    relaunch.SetProgram(base::FilePath(*appimage));
++  }
++  return base::LaunchProcess(relaunch, options).IsValid();
+ }
+ 
+ bool IsUpdatePendingRestart() {
+diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
+--- a/chrome/browser/sora/BUILD.gn
++++ b/chrome/browser/sora/BUILD.gn
+@@ -77,6 +77,7 @@ source_set("updater") {
+   sources = [
+     "sora_updater.cc",
+     "sora_updater.h",
++    "sora_updater_platform.h",
+   ]
+   deps = [
+     ":update_signature",
+@@ -84,8 +85,6 @@ source_set("updater") {
+     "//chrome/app:generated_resources",
+     "//chrome/browser:browser_process",
+     "//chrome/common",
+-    "//chrome/install_static:install_static_util",
+-    "//chrome/installer/util:with_no_strings",
+     "//components/prefs",
+     "//crypto",
+     "//net",
+@@ -93,6 +92,17 @@ source_set("updater") {
+     "//ui/base",
+     "//url",
+   ]
++  if (is_win) {
++    sources += [ "sora_updater_win.cc" ]
++    deps += [
++      "//chrome/install_static:install_static_util",
++      "//chrome/installer/util:with_no_strings",
++    ]
++  } else if (is_mac) {
++    sources += [ "sora_updater_mac.mm" ]
++  } else if (is_linux) {
++    sources += [ "sora_updater_linux.cc" ]
++  }
+ }
+ 
+ test("sora_unittests") {
+diff --git a/chrome/browser/sora/sora_updater.cc b/chrome/browser/sora/sora_updater.cc
+--- a/chrome/browser/sora/sora_updater.cc
++++ b/chrome/browser/sora/sora_updater.cc
+@@ -10,15 +10,12 @@
+ #include <utility>
+ #include <vector>
+ 
+-#include "base/command_line.h"
+ #include "base/containers/span.h"
+ #include "base/files/file.h"
+ #include "base/files/file_util.h"
+ #include "base/functional/bind.h"
+ #include "base/json/json_reader.h"
+ #include "base/no_destructor.h"
+-#include "base/process/launch.h"
+-#include "base/process/process.h"
+ #include "base/strings/string_number_conversions.h"
+ #include "base/task/thread_pool.h"
+ #include "base/time/time.h"
+@@ -26,10 +23,9 @@
+ #include "base/version_info/version_info.h"
+ #include "chrome/browser/browser_process.h"
+ #include "chrome/browser/sora/sora_update_signature.h"
++#include "chrome/browser/sora/sora_updater_platform.h"
+ #include "chrome/common/pref_names.h"
+ #include "chrome/grit/generated_resources.h"
+-#include "chrome/install_static/install_util.h"
+-#include "chrome/installer/util/helper.h"
+ #include "components/prefs/pref_service.h"
+ #include "crypto/hash.h"
+ #include "net/base/load_flags.h"
+@@ -44,19 +40,13 @@ namespace sora {
+ 
+ namespace {
+ 
+-constexpr char kFeedUrl[] =
+-    "https://github.com/jpcerchiari/sora-browser/releases/latest/download/"
+-#if defined(ARCH_CPU_ARM64)
+-    "update-arm64.json";
+-#elif defined(ARCH_CPU_X86)
+-    "update-x86.json";
+-#else
+-    "update.json";
+-#endif
++// sora/tools/sign_update.py writes one manifest per platform and package
++// next to the packages, in the latest release.
++constexpr char kReleaseUrl[] =
++    "https://github.com/jpcerchiari/sora-browser/releases/latest/download/";
+ 
+ constexpr base::TimeDelta kFirstCheckDelay = base::Minutes(2);
+ constexpr base::TimeDelta kCheckInterval = base::Hours(1);
+-constexpr base::TimeDelta kInstallTimeout = base::Minutes(10);
+ constexpr size_t kMaxManifestSize = 64 * 1024;
+ 
+ constexpr net::NetworkTrafficAnnotationTag kTrafficAnnotation =
+@@ -106,39 +96,19 @@ std::optional<std::string> HashFile(const base::FilePath& path) {
+   return base::HexEncodeLower(digest);
+ }
+ 
+-// Returns the installer's new path, or an empty one if it isn't the signed
+-// build the manifest names.
+-base::FilePath VerifyDownload(base::FilePath path,
+-                              std::string version,
+-                              std::string sha256,
+-                              std::string signature) {
+-  const base::FilePath exe = path.AddExtensionASCII("exe");
++// Whether the download is the signed build the manifest names. Deletes it if
++// it isn't.
++bool VerifyDownload(base::FilePath path,
++                    std::string version,
++                    std::string sha256,
++                    std::string signature) {
+   const std::optional<std::string> digest = HashFile(path);
+   if (!digest || *digest != sha256 ||
+-      !VerifyUpdateSignature(version, *digest, signature) ||
+-      !base::Move(path, exe)) {
++      !VerifyUpdateSignature(version, *digest, signature)) {
+     base::DeleteFile(path);
+-    return base::FilePath();
++    return false;
+   }
+-  return exe;
+-}
+-
+-bool RunInstaller(base::FilePath installer, base::Version version) {
+-  base::CommandLine command(installer);
+-  command.AppendSwitch("do-not-launch-chrome");
+-  base::LaunchOptions options;
+-  options.start_hidden = true;
+-  base::Process process = base::LaunchProcess(command, options);
+-  int exit_code = -1;
+-  const bool exited =
+-      process.IsValid() &&
+-      process.WaitForExitWithTimeout(kInstallTimeout, &exit_code);
+-  if (exited) {
+-    base::DeleteFile(installer);
+-  }
+-  return exited &&
+-         !installer::FindInstallPath(/*system_install=*/false, version)
+-              .empty();
++  return true;
+ }
+ 
+ }  // namespace
+@@ -157,14 +127,9 @@ void Updater::Start() {
+     return;
+   }
+   start_requested_ = true;
+-  // shortcut: per-user installs only; a system install would need an elevated
+-  // helper at relaunch, as Helium does.
+-  if (install_static::IsSystemInstall()) {
+-    return;
+-  }
+   base::ThreadPool::PostTaskAndReplyWithResult(
+       FROM_HERE, {base::MayBlock(), base::TaskPriority::BEST_EFFORT},
+-      base::BindOnce(&installer::IsCurrentProcessInstalled),
++      base::BindOnce(&internal::CanUpdateSelf),
+       base::BindOnce(&Updater::OnInstallationChecked,
+                      weak_ptr_factory_.GetWeakPtr()));
+ }
+@@ -206,7 +171,7 @@ void Updater::CheckNow() {
+   }
+   error_.clear();
+   SetState(State::kChecking);
+-  loader_ = CreateLoader(GURL(kFeedUrl));
++  loader_ = CreateLoader(GURL(kReleaseUrl + internal::FeedName()));
+   loader_->DownloadToString(
+       g_browser_process->shared_url_loader_factory().get(),
+       base::BindOnce(&Updater::OnManifest, weak_ptr_factory_.GetWeakPtr()),
+@@ -276,13 +241,8 @@ void Updater::OnDownloaded(base::FilePath path) {
+       FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
+       base::BindOnce(&VerifyDownload, path, version_.GetString(), sha256_,
+                      signature_),
+-      base::BindOnce(
+-          [](base::WeakPtr<Updater> self, base::FilePath exe) {
+-            if (self) {
+-              self->OnVerified(exe, !exe.empty());
+-            }
+-          },
+-          weak_ptr_factory_.GetWeakPtr()));
++      base::BindOnce(&Updater::OnVerified, weak_ptr_factory_.GetWeakPtr(),
++                     path));
+ }
+ 
+ void Updater::OnVerified(base::FilePath path, bool valid) {
+@@ -295,7 +255,7 @@ void Updater::OnVerified(base::FilePath path, bool valid) {
+       FROM_HERE,
+       {base::MayBlock(), base::WithBaseSyncPrimitives(),
+        base::TaskPriority::USER_VISIBLE},
+-      base::BindOnce(&RunInstaller, path, version_),
++      base::BindOnce(&internal::InstallUpdate, path, version_),
+       base::BindOnce(&Updater::OnInstalled, weak_ptr_factory_.GetWeakPtr()));
+ }
+ 
+diff --git a/chrome/browser/sora/sora_updater_linux.cc b/chrome/browser/sora/sora_updater_linux.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/sora_updater_linux.cc
+@@ -0,0 +1,169 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++// Linux ships as a .tar.xz (unpacked wherever people like, ~/.local/opt for
++// instance) and as an AppImage. An update replaces the whole folder, or the
++// AppImage file, the way a package manager replaces files under a running
++// browser: what runs keeps its open files, and the next start is the new
++// version. Copies a package manager installed (in folders people can't write
++// to) are left to it.
++
++#include <stdio.h>
++#include <unistd.h>
++
++#include <memory>
++#include <optional>
++#include <string>
++#include <vector>
++
++#include "base/base_paths.h"
++#include "base/environment.h"
++#include "base/files/file_enumerator.h"
++#include "base/files/file_path.h"
++#include "base/files/file_util.h"
++#include "base/files/scoped_temp_dir.h"
++#include "base/path_service.h"
++#include "base/process/launch.h"
++#include "base/process/process.h"
++#include "base/time/time.h"
++#include "base/version.h"
++#include "build/build_config.h"
++#include "chrome/browser/sora/sora_updater_platform.h"
++
++namespace sora::internal {
++
++namespace {
++
++constexpr base::TimeDelta kUnpackTimeout = base::Minutes(10);
++
++#if defined(ARCH_CPU_ARM64)
++constexpr char kArch[] = "arm64";
++#else
++constexpr char kArch[] = "x86_64";
++#endif
++
++// The AppImage runtime sets APPIMAGE to the AppImage file itself.
++base::FilePath AppImagePath() {
++  const std::optional<std::string> path =
++      base::Environment::Create()->GetVar("APPIMAGE");
++  return path && !path->empty() ? base::FilePath(*path) : base::FilePath();
++}
++
++// The unpacked .tar.xz: the folder with chrome in it.
++base::FilePath InstallDir() {
++  base::FilePath exe;
++  if (!base::PathService::Get(base::FILE_EXE, &exe)) {
++    return base::FilePath();
++  }
++  return exe.DirName();
++}
++
++// Where the replaced folder waits for the browser that still runs from it.
++base::FilePath OldDir(const base::FilePath& dir) {
++  return dir.AddExtensionASCII("old");
++}
++
++base::FilePath StagedAppImage(const base::FilePath& appimage) {
++  return appimage.AddExtensionASCII("update");
++}
++
++bool IsWritable(const base::FilePath& path) {
++  return access(path.value().c_str(), W_OK) == 0;
++}
++
++bool InstallTarball(const base::FilePath& download, const base::FilePath& dir) {
++  // Unpacked next to the folder, on the same file system, so the swap below
++  // is two renames.
++  base::ScopedTempDir staging;
++  if (!staging.CreateUniqueTempDirUnderPath(dir.DirName())) {
++    return false;
++  }
++  base::LaunchOptions options;
++  base::Process tar = base::LaunchProcess(
++      std::vector<std::string>{"tar", "-xJf", download.value(), "-C",
++                               staging.GetPath().value(), "--no-same-owner"},
++      options);
++  int exit_code = -1;
++  if (!tar.IsValid() ||
++      !tar.WaitForExitWithTimeout(kUnpackTimeout, &exit_code) ||
++      exit_code != 0) {
++    return false;
++  }
++  // The archive holds one folder, sora-browser_<version>_linux_<arch>.
++  base::FilePath unpacked;
++  base::FileEnumerator folders(staging.GetPath(), /*recursive=*/false,
++                               base::FileEnumerator::DIRECTORIES);
++  for (base::FilePath folder = folders.Next(); !folder.empty();
++       folder = folders.Next()) {
++    if (base::PathExists(folder.Append("chrome"))) {
++      unpacked = folder;
++      break;
++    }
++  }
++  if (unpacked.empty()) {
++    return false;
++  }
++  const base::FilePath old = OldDir(dir);
++  if (!base::DeletePathRecursively(old) ||
++      rename(dir.value().c_str(), old.value().c_str()) != 0) {
++    return false;
++  }
++  if (rename(unpacked.value().c_str(), dir.value().c_str()) != 0) {
++    rename(old.value().c_str(), dir.value().c_str());
++    return false;
++  }
++  return true;
++}
++
++bool InstallAppImage(const base::FilePath& download,
++                     const base::FilePath& appimage) {
++  // The download may be on another file system: copied next to the AppImage
++  // first, then renamed over it, so it is never half written.
++  const base::FilePath staged = StagedAppImage(appimage);
++  if (!base::CopyFile(download, staged) ||
++      !base::SetPosixFilePermissions(staged, 0755) ||
++      rename(staged.value().c_str(), appimage.value().c_str()) != 0) {
++    base::DeleteFile(staged);
++    return false;
++  }
++  return true;
++}
++
++}  // namespace
++
++std::string FeedName() {
++  return std::string("update-linux-") + kArch +
++         (AppImagePath().empty() ? ".json" : "-appimage.json");
++}
++
++bool CanUpdateSelf() {
++  const base::FilePath appimage = AppImagePath();
++  if (!appimage.empty()) {
++    base::DeleteFile(StagedAppImage(appimage));
++    return IsWritable(appimage) && IsWritable(appimage.DirName());
++  }
++  const base::FilePath dir = InstallDir();
++  // A build folder (out/Default) isn't a release to replace.
++  if (dir.empty() || !base::PathExists(dir.Append("chrome")) ||
++      base::PathExists(dir.Append("build.ninja"))) {
++    return false;
++  }
++  if (!IsWritable(dir) || !IsWritable(dir.DirName())) {
++    return false;
++  }
++  base::DeletePathRecursively(OldDir(dir));
++  return true;
++}
++
++bool InstallUpdate(const base::FilePath& download,
++                   const base::Version& version) {
++  const base::FilePath appimage = AppImagePath();
++  const bool installed = appimage.empty()
++                             ? InstallTarball(download, InstallDir())
++                             : InstallAppImage(download, appimage);
++  base::DeleteFile(download);
++  return installed;
++}
++
++}  // namespace sora::internal
+diff --git a/chrome/browser/sora/sora_updater_mac.mm b/chrome/browser/sora/sora_updater_mac.mm
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/sora_updater_mac.mm
+@@ -0,0 +1,173 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++// macOS ships as a .dmg with the app in it. An update copies the new app next
++// to this one and swaps the two in one rename. The running browser starts its
++// helpers from its framework's version folder, so that folder is copied into
++// the new app and removed at the next start.
++
++#include <stdio.h>
++#include <unistd.h>
++
++#include <string>
++#include <vector>
++
++#include "base/apple/bundle_locations.h"
++#include "base/files/file_enumerator.h"
++#include "base/files/file_path.h"
++#include "base/files/file_util.h"
++#include "base/files/scoped_temp_dir.h"
++#include "base/process/launch.h"
++#include "base/process/process.h"
++#include "base/time/time.h"
++#include "base/version.h"
++#include "base/version_info/version_info.h"
++#include "build/build_config.h"
++#include "chrome/browser/sora/sora_updater_platform.h"
++
++namespace sora::internal {
++
++namespace {
++
++constexpr base::TimeDelta kToolTimeout = base::Minutes(10);
++
++bool Run(const std::vector<std::string>& argv) {
++  base::Process process = base::LaunchProcess(argv, base::LaunchOptions());
++  int exit_code = -1;
++  return process.IsValid() &&
++         process.WaitForExitWithTimeout(kToolTimeout, &exit_code) &&
++         exit_code == 0;
++}
++
++bool IsWritable(const base::FilePath& path) {
++  return access(path.value().c_str(), W_OK) == 0;
++}
++
++// Calls `visit` with each Contents/Frameworks/*.framework/Versions of `app`.
++template <typename Visit>
++void ForEachVersionsFolder(const base::FilePath& app, Visit visit) {
++  base::FileEnumerator frameworks(app.Append("Contents").Append("Frameworks"),
++                                  /*recursive=*/false,
++                                  base::FileEnumerator::DIRECTORIES,
++                                  FILE_PATH_LITERAL("*.framework"));
++  for (base::FilePath framework = frameworks.Next(); !framework.empty();
++       framework = frameworks.Next()) {
++    visit(framework.BaseName(), framework.Append("Versions"));
++  }
++}
++
++// Version folders that an update kept for the browser it replaced.
++void RemoveOldVersions(const base::FilePath& app) {
++  const base::FilePath::StringType current(version_info::GetVersionNumber());
++  ForEachVersionsFolder(app, [&](const base::FilePath&,
++                                 const base::FilePath& versions) {
++    base::FileEnumerator folders(versions, /*recursive=*/false,
++                                 base::FileEnumerator::DIRECTORIES);
++    for (base::FilePath folder = folders.Next(); !folder.empty();
++         folder = folders.Next()) {
++      const base::FilePath::StringType name = folder.BaseName().value();
++      if (name != current && name != "Current" && !base::IsLink(folder)) {
++        base::DeletePathRecursively(folder);
++      }
++    }
++  });
++}
++
++// The app inside the mounted disk image.
++base::FilePath FindApp(const base::FilePath& volume,
++                       const base::FilePath& name) {
++  if (base::DirectoryExists(volume.Append(name))) {
++    return volume.Append(name);
++  }
++  base::FileEnumerator apps(volume, /*recursive=*/false,
++                            base::FileEnumerator::DIRECTORIES,
++                            FILE_PATH_LITERAL("*.app"));
++  return apps.Next();
++}
++
++bool CopyAppFromImage(const base::FilePath& image,
++                      const base::FilePath& name,
++                      const base::FilePath& staged) {
++  base::ScopedTempDir volume;
++  if (!volume.CreateUniqueTempDir() ||
++      !Run({"/usr/bin/hdiutil", "attach", "-nobrowse", "-readonly",
++            "-noautoopen", "-mountpoint", volume.GetPath().value(),
++            image.value()})) {
++    return false;
++  }
++  const base::FilePath app = FindApp(volume.GetPath(), name);
++  // ditto keeps the signatures, links and attributes of the bundle.
++  const bool copied =
++      !app.empty() && Run({"/usr/bin/ditto", app.value(), staged.value()});
++  Run({"/usr/bin/hdiutil", "detach", volume.GetPath().value(), "-force"});
++  return copied;
++}
++
++}  // namespace
++
++std::string FeedName() {
++#if defined(ARCH_CPU_ARM64)
++  return "update-macos-arm64.json";
++#else
++  return "update-macos-x64.json";
++#endif
++}
++
++bool CanUpdateSelf() {
++  const base::FilePath app = base::apple::OuterBundlePath();
++  // Not when it runs from the disk image, or from where macOS translocates
++  // apps that weren't moved out of Downloads.
++  if (app.Extension() != ".app" ||
++      app.value().find("/AppTranslocation/") != std::string::npos ||
++      !IsWritable(app) || !IsWritable(app.DirName())) {
++    return false;
++  }
++  RemoveOldVersions(app);
++  return true;
++}
++
++bool InstallUpdate(const base::FilePath& download,
++                   const base::Version& version) {
++  const base::FilePath app = base::apple::OuterBundlePath();
++  const base::FilePath image = download.AddExtensionASCII("dmg");
++  if (!base::Move(download, image)) {
++    base::DeleteFile(download);
++    return false;
++  }
++  const base::FilePath staged =
++      app.DirName().Append("." + app.BaseName().value() + ".update");
++  base::DeletePathRecursively(staged);
++  const bool copied = CopyAppFromImage(image, app.BaseName(), staged);
++  base::DeleteFile(image);
++  if (!copied) {
++    base::DeletePathRecursively(staged);
++    return false;
++  }
++  // The running browser's helpers live in its version folder.
++  const std::string current(version_info::GetVersionNumber());
++  bool kept = true;
++  ForEachVersionsFolder(app, [&](const base::FilePath& framework,
++                                 const base::FilePath& versions) {
++    const base::FilePath target = staged.Append("Contents")
++                                      .Append("Frameworks")
++                                      .Append(framework)
++                                      .Append("Versions")
++                                      .Append(current);
++    if (base::DirectoryExists(versions.Append(current)) &&
++        !base::DirectoryExists(target)) {
++      kept &= Run({"/usr/bin/ditto", versions.Append(current).value(),
++                   target.value()});
++    }
++  });
++  if (!kept || renamex_np(staged.value().c_str(), app.value().c_str(),
++                          RENAME_SWAP) != 0) {
++    base::DeletePathRecursively(staged);
++    return false;
++  }
++  // `staged` now holds the old app: nothing runs from its path any more.
++  base::DeletePathRecursively(staged);
++  return true;
++}
++
++}  // namespace sora::internal
+diff --git a/chrome/browser/sora/sora_updater_platform.h b/chrome/browser/sora/sora_updater_platform.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/sora_updater_platform.h
+@@ -0,0 +1,35 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_SORA_SORA_UPDATER_PLATFORM_H_
++#define CHROME_BROWSER_SORA_SORA_UPDATER_PLATFORM_H_
++
++#include <string>
++
++namespace base {
++class FilePath;
++class Version;
++}  // namespace base
++
++// What the updater does differently on each platform: sora_updater_win.cc,
++// sora_updater_linux.cc and sora_updater_mac.mm. Everything else (the feed,
++// the download, the signature check, the About page) is shared.
++namespace sora::internal {
++
++// The manifest this copy reads in the latest release, as
++// sora/tools/sign_update.py names it.
++std::string FeedName();
++
++// Blocking. Whether this copy can replace itself: not a system install, not a
++// development build. Also removes what an earlier update left behind.
++bool CanUpdateSelf();
++
++// Blocking. Puts the verified download in place of this copy; it takes effect
++// at the next start. Deletes the download.
++bool InstallUpdate(const base::FilePath& download,
++                   const base::Version& version);
++
++}  // namespace sora::internal
++
++#endif  // CHROME_BROWSER_SORA_SORA_UPDATER_PLATFORM_H_
+diff --git a/chrome/browser/sora/sora_updater_win.cc b/chrome/browser/sora/sora_updater_win.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/sora/sora_updater_win.cc
+@@ -0,0 +1,64 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "base/command_line.h"
++#include "base/files/file_path.h"
++#include "base/files/file_util.h"
++#include "base/process/launch.h"
++#include "base/process/process.h"
++#include "base/time/time.h"
++#include "base/version.h"
++#include "build/build_config.h"
++#include "chrome/browser/sora/sora_updater_platform.h"
++#include "chrome/install_static/install_util.h"
++#include "chrome/installer/util/helper.h"
++
++namespace sora::internal {
++
++namespace {
++constexpr base::TimeDelta kInstallTimeout = base::Minutes(10);
++}  // namespace
++
++std::string FeedName() {
++#if defined(ARCH_CPU_ARM64)
++  return "update-arm64.json";
++#elif defined(ARCH_CPU_X86)
++  return "update-x86.json";
++#else
++  return "update.json";
++#endif
++}
++
++bool CanUpdateSelf() {
++  // shortcut: per-user installs only; a system install would need an elevated
++  // helper at relaunch, as Helium does.
++  return !install_static::IsSystemInstall() &&
++         installer::IsCurrentProcessInstalled();
++}
++
++bool InstallUpdate(const base::FilePath& download,
++                   const base::Version& version) {
++  const base::FilePath installer = download.AddExtensionASCII("exe");
++  if (!base::Move(download, installer)) {
++    base::DeleteFile(download);
++    return false;
++  }
++  base::CommandLine command(installer);
++  command.AppendSwitch("do-not-launch-chrome");
++  base::LaunchOptions options;
++  options.start_hidden = true;
++  base::Process process = base::LaunchProcess(command, options);
++  int exit_code = -1;
++  const bool exited =
++      process.IsValid() &&
++      process.WaitForExitWithTimeout(kInstallTimeout, &exit_code);
++  if (exited) {
++    base::DeleteFile(installer);
++  }
++  return exited &&
++         !installer::FindInstallPath(/*system_install=*/false, version)
++              .empty();
++}
++
++}  // namespace sora::internal
+diff --git a/chrome/browser/ui/webui/help/BUILD.gn b/chrome/browser/ui/webui/help/BUILD.gn
+--- a/chrome/browser/ui/webui/help/BUILD.gn
++++ b/chrome/browser/ui/webui/help/BUILD.gn
+@@ -39,17 +39,10 @@ source_set("help") {
+     ]
+   }
+ 
++  # Sora: its own updater on macOS and Linux too (chrome/browser/sora).
+   if (is_mac) {
+-    sources = [ "version_updater_mac.mm" ]
+-    deps += [
+-      "//base:i18n",
+-      "//chrome/app:branded_strings",
+-      "//chrome/app:generated_resources_grit",
+-      "//chrome/browser/updater",
+-      "//chrome/updater:browser_sources",
+-      "//ui/base",
+-    ]
+-    frameworks = [ "Foundation.framework" ]
++    sources = [ "version_updater_sora.cc" ]
++    deps += [ "//chrome/browser/sora:updater" ]
+   }
+ 
+   if (is_win) {
+@@ -72,7 +65,8 @@ source_set("help") {
+   }
+ 
+   if (is_linux) {
+-    sources = [ "version_updater_basic.cc" ]
++    sources = [ "version_updater_sora.cc" ]
++    deps += [ "//chrome/browser/sora:updater" ]
+   }
+ }
+ 
