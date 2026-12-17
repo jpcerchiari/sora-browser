@@ -107,3 +107,4 @@ sora/zap-fixes.patch
 sora/browser-tests.patch
 sora/safety.patch
 sora/setup-choices.patch
+sora/shortcut-priority.patch
