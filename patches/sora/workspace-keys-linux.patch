@@ -1,0 +1,50 @@
+diff --git a/chrome/browser/ui/accelerator_table.cc b/chrome/browser/ui/accelerator_table.cc
+--- a/chrome/browser/ui/accelerator_table.cc
++++ b/chrome/browser/ui/accelerator_table.cc
+@@ -252,7 +252,9 @@ constexpr AcceleratorMapping kLinuxAndWinAcceleratorMap[] = {
+ };
+ #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
+ 
+-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_ANDROID)
++// Sora: on Linux, Alt+1..0 picks a space, as on Windows. Ctrl+1..9 still
++// picks a tab.
++#if BUILDFLAG(IS_ANDROID)
+ constexpr AcceleratorMapping kAltTabSelectAcceleratorMap[] = {
+     {ui::VKEY_1, ui::EF_ALT_DOWN, IDC_SELECT_TAB_0},
+     {ui::VKEY_NUMPAD1, ui::EF_ALT_DOWN, IDC_SELECT_TAB_0},
+@@ -273,7 +275,7 @@ constexpr AcceleratorMapping kAltTabSelectAcceleratorMap[] = {
+     {ui::VKEY_9, ui::EF_ALT_DOWN, IDC_SELECT_LAST_TAB},
+     {ui::VKEY_NUMPAD9, ui::EF_ALT_DOWN, IDC_SELECT_LAST_TAB},
+ };
+-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_ANDROID)
++#endif  // BUILDFLAG(IS_ANDROID)
+ 
+ #if BUILDFLAG(IS_LINUX)
+ constexpr AcceleratorMapping kLinuxAcceleratorMap[] = {
+@@ -321,7 +323,7 @@ constexpr AcceleratorMapping kTabGroupAcceleratorMap[] = {
+      IDC_FOCUS_NEXT_TAB_GROUP},
+     {ui::VKEY_LEFT, ui::EF_CONTROL_DOWN | ui::EF_ALT_DOWN,
+      IDC_FOCUS_PREV_TAB_GROUP},
+-#if BUILDFLAG(IS_WIN)
++#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
+     {ui::VKEY_1, ui::EF_ALT_DOWN, IDC_SORA_SELECT_WORKSPACE_0},
+     {ui::VKEY_2, ui::EF_ALT_DOWN, IDC_SORA_SELECT_WORKSPACE_1},
+     {ui::VKEY_3, ui::EF_ALT_DOWN, IDC_SORA_SELECT_WORKSPACE_2},
+@@ -332,7 +334,7 @@ constexpr AcceleratorMapping kTabGroupAcceleratorMap[] = {
+     {ui::VKEY_8, ui::EF_ALT_DOWN, IDC_SORA_SELECT_WORKSPACE_7},
+     {ui::VKEY_9, ui::EF_ALT_DOWN, IDC_SORA_SELECT_WORKSPACE_8},
+     {ui::VKEY_0, ui::EF_ALT_DOWN, IDC_SORA_SELECT_WORKSPACE_9},
+-#endif  // BUILDFLAG(IS_WIN)
++#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
+ };
+ #endif  // !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_CHROMEOS) &&
+         // !BUILDFLAG(IS_ANDROID)
+@@ -405,7 +407,7 @@ std::vector<AcceleratorMapping> GetAcceleratorList() {
+ #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
+         kLinuxAndWinAcceleratorMap,
+ #endif
+-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_ANDROID)
++#if BUILDFLAG(IS_ANDROID)
+         kAltTabSelectAcceleratorMap,
+ #endif
+ #if BUILDFLAG(IS_LINUX)
