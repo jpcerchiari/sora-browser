@@ -100,9 +100,9 @@ diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browse
  #if BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
    registry->RegisterBooleanPref(prefs::kFeatureNotificationsEnabled, true);
  #endif  // BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
-+#if BUILDFLAG(IS_WIN)
++  // Registered everywhere: chrome://welcome and Settings read it on every
++  // platform, even though only the Windows updater acts on it.
 +  registry->RegisterBooleanPref(prefs::kSoraUpdateEnabled, true);
-+#endif
  #if BUILDFLAG(IS_ANDROID)
    registry->RegisterBooleanPref(prefs::kAppRatingPolicyEnabled, true);
    registry->RegisterBooleanPref(policy::policy_prefs::kBackForwardCacheEnabled,

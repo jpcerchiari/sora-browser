@@ -73,11 +73,12 @@ diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chro
 diff --git a/chrome/browser/profiles/BUILD.gn b/chrome/browser/profiles/BUILD.gn
 --- a/chrome/browser/profiles/BUILD.gn
 +++ b/chrome/browser/profiles/BUILD.gn
-@@ -1051,6 +1051,7 @@ source_set("profiles_extra_parts_impl") {
- 
+@@ -1051,6 +1051,8 @@ source_set("profiles_extra_parts_impl") {
+
++  deps += [ "//chrome/browser/sora:tab_archive" ]
++
    if (is_win) {
      deps += [
-+      "//chrome/browser/sora:tab_archive",
        "//chrome/browser/sora/kairi",
        "//chrome/browser/ui/search_promotion",
        "//chrome/browser/win:jumplist",
@@ -88,16 +89,16 @@ diff --git a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
  #include "chrome/browser/ui/tabs/pinned_tab_service_factory.h"
  #if BUILDFLAG(IS_WIN)
  #include "chrome/browser/sora/kairi/kairi_service_factory.h"
-+#include "chrome/browser/sora/sora_tab_archive.h"
  #endif
++#include "chrome/browser/sora/sora_tab_archive.h"
  #include "chrome/browser/ui/toolbar/pinned_toolbar/pinned_toolbar_actions_model_factory.h"
  #include "chrome/browser/ui/toolbar/toolbar_actions_model_factory.h"
 @@ -1296,6 +1297,7 @@ void ChromeBrowserMainExtraPartsProfiles::
  #endif
  #if BUILDFLAG(IS_WIN)
    kairi::KairiServiceFactory::GetInstance();
-+  sora::TabArchiveServiceFactory::GetInstance();
  #endif
++  sora::TabArchiveServiceFactory::GetInstance();
  #if !BUILDFLAG(IS_ANDROID)
    PinnedToolbarActionsModelFactory::GetInstance();
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
