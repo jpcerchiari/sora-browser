@@ -785,7 +785,7 @@ diff --git a/chrome/browser/ui/webui/help/version_updater_sora.cc b/chrome/brows
 new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/ui/webui/help/version_updater_sora.cc
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,80 @@
 +// Copyright 2026 The Sora Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -795,6 +795,7 @@ new file mode 100644
 +
 +#include "base/callback_list.h"
 +#include "base/functional/bind.h"
++#include "build/build_config.h"
 +#include "chrome/browser/sora/sora_updater.h"
 +#include "chrome/browser/ui/webui/help/version_updater.h"
 +#include "chrome/browser/upgrade_detector/upgrade_detector.h"
@@ -816,6 +817,11 @@ new file mode 100644
 +    updater->CheckNow();
 +    Report();
 +  }
++
++#if BUILDFLAG(IS_MAC)
++  // Sora installs its own updates: there is no system updater to promote.
++  void PromoteUpdater() override {}
++#endif
 +
 + private:
 +  void Report() {
