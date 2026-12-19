@@ -414,4 +414,5 @@ jobs:
           python sora/tools/smoke_test.py \
             --driver "$(find new -name chromedriver.exe)" \
             --installer "$(find new -name "*_installer_$CPU.exe")" \
+            --cpu "$CPU" \
             ${previous:+--previous "$previous"}

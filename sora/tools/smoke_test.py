@@ -31,7 +31,10 @@ import sora_version
 APP = Path(os.environ.get('LOCALAPPDATA', '')) / 'Sora' / 'Application'
 # Google's own ad scripts don't do: uBlock Origin swaps them for empty ones that load.
 ADS = 'https://static.criteo.net/js/ld/ld.js'
-FEED = 'https://github.com/jpcerchiari/sora-browser/releases/latest/download/update.json'
+# What copies of each CPU look for in the latest release (FeedName() in
+# chrome/browser/sora/sora_updater_win.cc).
+FEED = 'https://github.com/jpcerchiari/sora-browser/releases/latest/download/{}'
+FEED_NAMES = {'x64': 'update.json', 'x86': 'update-x86.json', 'arm64': 'update-arm64.json'}
 # Each page of Sora's own, and what it has only when its script ran.
 PAGES = {
     'chrome://welcome/': ('sora-onboarding-app', 'section button'),
@@ -125,12 +128,15 @@ def check_browser(call, site, kept):
                     e.textContent.includes('$i18n{{'))'''))
 
 
-def check_updater(call):
+def check_updater(call, cpu):
     """A build that can't look for updates would leave people on it forever."""
+    name = FEED_NAMES[cpu]
     try:
-        urllib.request.urlopen(FEED, timeout=60).close()
+        urllib.request.urlopen(FEED.format(name), timeout=60).close()
     except urllib.error.HTTPError:
-        print('skipped the update check: the latest release has no update.json')
+        # The first build of a new CPU, or one published before the x64 build made
+        # its release the latest, has nothing to look at yet.
+        print(f'skipped the update check: the latest release has no {name}')
         return
     call('POST', '/url', {'url': 'chrome://settings/help'})
     wait_for('Sora can look for updates', lambda: 'up to date' in (run(
@@ -147,6 +153,8 @@ def main():
     parser.add_argument('--version', default=sora_version.current())
     parser.add_argument('--previous')
     parser.add_argument('--headless', action='store_true')
+    parser.add_argument('--cpu', choices=FEED_NAMES, default='x64',
+                        help='the CPU the build is for: it picks the update feed')
     what = parser.add_mutually_exclusive_group(required=True)
     what.add_argument('--exe')
     what.add_argument('--installer')
@@ -174,7 +182,7 @@ def main():
             print(f'ok      version {version}')
             check_browser(call, site, bool(args.installer and args.previous))
             if args.installer:
-                check_updater(call)
+                check_updater(call, args.cpu)
     if args.installer:
         # setup.exe returns before the files are gone, with a code of its own.
         subprocess.run([next(APP.glob('*/Installer/setup.exe')), '--uninstall',
