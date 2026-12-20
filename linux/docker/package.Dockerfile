@@ -7,10 +7,10 @@ RUN apt -y update && apt -y upgrade
 ## Install system dependencies
 RUN apt -y install binutils desktop-file-utils dpkg file imagemagick wget xz-utils pv curl jq zsync
 
-RUN curl -s https://api.github.com/repos/AppImage/appimagetool/releases/tags/1.9.0 \
-    | jq -r '.assets[].browser_download_url' \
-    | grep $(uname -m) \
-    | xargs curl -Lo /usr/bin/appimagetool-$(uname -m).AppImage
+## Straight from the release: the GitHub API refuses anonymous calls when the runner's
+## shared address has made too many
+RUN curl -fL --retry 5 --retry-all-errors -o /usr/bin/appimagetool-$(uname -m).AppImage \
+    https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-$(uname -m).AppImage
 
 RUN cat <<EOF | (cd /usr/bin; sha256sum -c --strict --ignore-missing)
     46fdd785094c7f6e545b61afcfb0f3d98d8eab243f644b4b17698c01d06083d1  appimagetool-x86_64.AppImage

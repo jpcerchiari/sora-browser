@@ -26,12 +26,13 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import sign_update
 import sora_version
 
 APP = Path(os.environ.get('LOCALAPPDATA', '')) / 'Sora' / 'Application'
 # Google's own ad scripts don't do: uBlock Origin swaps them for empty ones that load.
 ADS = 'https://static.criteo.net/js/ld/ld.js'
-FEED = 'https://github.com/jpcerchiari/sora-browser/releases/latest/download/update.json'
+FEED = 'https://github.com/jpcerchiari/sora-browser/releases/latest/download/'
 # Each page of Sora's own, and what it has only when its script ran.
 PAGES = {
     'chrome://welcome/': ('sora-onboarding-app', 'section button'),
@@ -125,12 +126,14 @@ def check_browser(call, site, kept):
                     e.textContent.includes('$i18n{{'))'''))
 
 
-def check_updater(call):
+def check_updater(call, installer):
     """A build that can't look for updates would leave people on it forever."""
+    # Each CPU reads its own: the first release for one has nothing to look at yet.
+    manifest = sign_update.manifest_name(Path(installer).name)
     try:
-        urllib.request.urlopen(FEED, timeout=60).close()
+        urllib.request.urlopen(FEED + manifest, timeout=60).close()
     except urllib.error.HTTPError:
-        print('skipped the update check: the latest release has no update.json')
+        print(f'skipped the update check: the latest release has no {manifest}')
         return
     call('POST', '/url', {'url': 'chrome://settings/help'})
     wait_for('Sora can look for updates', lambda: 'up to date' in (run(
@@ -174,7 +177,7 @@ def main():
             print(f'ok      version {version}')
             check_browser(call, site, bool(args.installer and args.previous))
             if args.installer:
-                check_updater(call)
+                check_updater(call, args.installer)
     if args.installer:
         # setup.exe returns before the files are gone, with a code of its own.
         subprocess.run([next(APP.glob('*/Installer/setup.exe')), '--uninstall',
