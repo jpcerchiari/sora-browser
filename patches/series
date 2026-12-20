@@ -113,4 +113,7 @@ sora/zen-import-posix.patch
 sora/workspace-keys-linux.patch
 sora/linux-policy-dir.patch
 sora/updater-posix.patch
+sora/child-widget-focus.patch
+sora/welcome-after-crash.patch
+sora/top-toolbar-linux.patch
 sora/shortcuts-mac.patch
