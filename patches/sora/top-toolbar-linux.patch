@@ -1,0 +1,366 @@
+diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
+--- a/chrome/browser/ui/views/frame/BUILD.gn
++++ b/chrome/browser/ui/views/frame/BUILD.gn
+@@ -761,7 +761,11 @@ source_set("browser_view_header") {
+ }
+ 
+ source_set("browser_view") {
+-  sources = [ "browser_view.cc" ]
++  sources = [
++    "browser_view.cc",
++    "sora_top_toolbar_reveal.cc",
++    "sora_top_toolbar_reveal.h",
++  ]
+   public_deps = [ ":browser_view_header" ]
+   deps = [
+     "//chrome/browser/ui:sora_keyboard_shortcuts",
+@@ -785,6 +789,7 @@ source_set("browser_view") {
+     ":scrim_view",
+     ":shadow_overlay_view",
+     ":tab_modal_dialog_host",
++    ":toolbar_button_provider",
+     ":top_container_view",
+     ":top_controls_slide_controller",
+     ":vertical_tab_strip_background_blur_backdrop",
+diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
+--- a/chrome/browser/ui/views/frame/browser_view.cc
++++ b/chrome/browser/ui/views/frame/browser_view.cc
+@@ -182,6 +182,7 @@
+ #include "chrome/browser/ui/views/frame/safe_invoke/safe_invoke.h"
+ #include "chrome/browser/ui/views/frame/scrim_view.h"
+ #include "chrome/browser/ui/views/frame/shadow_overlay_view.h"
++#include "chrome/browser/ui/views/frame/sora_top_toolbar_reveal.h"
+ #include "chrome/browser/ui/views/frame/tab_modal_dialog_host.h"
+ #include "chrome/browser/ui/views/frame/tab_strip_region_view.h"
+ #include "chrome/browser/ui/views/frame/top_container_view.h"
+@@ -1522,6 +1523,13 @@ gfx::Rect BrowserView::GetSoraWindowControlsStrip() const {
+                              top_container_->bounds().bottom()}));
+ }
+ 
++#if BUILDFLAG(IS_LINUX)
++std::optional<double> BrowserView::GetSoraTopToolbarReveal() const {
++  return sora_top_toolbar_reveal_ ? sora_top_toolbar_reveal_->GetAmount()
++                                  : std::nullopt;
++}
++#endif
++
+ void BrowserView::UpdateSoraCompactTopContainer() {
+   if (top_container_->parent() != this) {
+     return;
+@@ -5038,6 +5046,14 @@ void BrowserView::Layout(PassKey) {
+   }
+ 
+   UpdateSoraCompactTopContainer();
++#if BUILDFLAG(IS_LINUX)
++  if (GetWidget()) {
++    if (!sora_top_toolbar_reveal_) {
++      sora_top_toolbar_reveal_ = std::make_unique<SoraTopToolbarReveal>(this);
++    }
++    sora_top_toolbar_reveal_->Update();
++  }
++#endif
+ 
+   LayoutSuperclass<views::View>(this);
+ 
+@@ -5352,6 +5368,9 @@ void BrowserView::RemovedFromWidget() {
+ #endif
+ 
+   focus_manager_observation_.Reset();
++#if BUILDFLAG(IS_LINUX)
++  sora_top_toolbar_reveal_.reset();
++#endif
+ }
+ 
+ void BrowserView::PaintChildren(const views::PaintInfo& paint_info) {
+@@ -6240,6 +6259,11 @@ void BrowserView::OnWillChangeFocus(View* focused_before, View* focused_now) {
+ }
+ void BrowserView::OnDidChangeFocus(View* focused_before, View* focused_now) {
+   UpdateAccessibleNameForRootView();
++#if BUILDFLAG(IS_LINUX)
++  if (sora_top_toolbar_reveal_) {
++    sora_top_toolbar_reveal_->OnFocusChanged();
++  }
++#endif
+ }
+ 
+ WebAppFrameToolbarView* BrowserView::web_app_frame_toolbar() {
+diff --git a/chrome/browser/ui/views/frame/browser_view.h b/chrome/browser/ui/views/frame/browser_view.h
+--- a/chrome/browser/ui/views/frame/browser_view.h
++++ b/chrome/browser/ui/views/frame/browser_view.h
+@@ -93,6 +93,7 @@ class OrganizerTrayView;
+ class ScrimView;
+ class SidePanel;
+ class SidePanelAnimationContentView;
++class SoraTopToolbarReveal;
+ class TabDragTarget;
+ class TabSearchBubbleHost;
+ class TabStrip;
+@@ -351,6 +352,11 @@ class BrowserView : public BrowserWindow,
+ 
+   gfx::Rect GetSoraWindowControlsStrip() const;
+ 
++#if BUILDFLAG(IS_LINUX)
++  // How much of the toolbar shows over the page, when it hides there.
++  std::optional<double> GetSoraTopToolbarReveal() const;
++#endif
++
+   // Returns whether the webapp frame toolbar should be drawn.
+   bool ShouldDrawWebAppFrameToolbar() const;
+ 
+@@ -1165,6 +1171,9 @@ class BrowserView : public BrowserWindow,
+   // fullscreen mode. See BrowserView::ReparentTopContainerForEndOfImmersive.
+   std::optional<size_t> top_container_insertion_index_;
+   bool sora_top_container_floating_ = false;
++#if BUILDFLAG(IS_LINUX)
++  std::unique_ptr<SoraTopToolbarReveal> sora_top_toolbar_reveal_;
++#endif
+ 
+   // Optional offset applied to background painted by ThemedBackground w.r.t to
+   // the browswe_view. (See `ThemedBackground::PaintThemeAlignedImage()` for
+diff --git a/chrome/browser/ui/views/frame/layout/browser_view_layout_delegate_impl.cc b/chrome/browser/ui/views/frame/layout/browser_view_layout_delegate_impl.cc
+--- a/chrome/browser/ui/views/frame/layout/browser_view_layout_delegate_impl.cc
++++ b/chrome/browser/ui/views/frame/layout/browser_view_layout_delegate_impl.cc
+@@ -96,11 +96,14 @@ bool BrowserViewLayoutDelegateImpl::GetUnframedModeEnabled() const {
+ BrowserLayoutParams BrowserViewLayoutDelegateImpl::GetBrowserLayoutParams(
+     bool use_browser_bounds) const {
+   if (auto* const frame = GetFrameView()) {
+-    const auto params = frame->GetBrowserLayoutParams();
++    auto params = frame->GetBrowserLayoutParams();
+     if (params.IsEmpty()) {
+       // This can happen sometimes right after a browser is created.
+       return params;
+     }
++#if BUILDFLAG(IS_LINUX)
++    params.sora_top_toolbar_reveal = browser_view_->GetSoraTopToolbarReveal();
++#endif
+     const gfx::Rect browser_bounds = browser_view_->bounds();
+ #if BUILDFLAG(IS_CHROMEOS)
+     // Sometimes in kiosk mode the browser bounds briefly fail to line up with
+diff --git a/chrome/browser/ui/views/frame/sora_top_toolbar_reveal.cc b/chrome/browser/ui/views/frame/sora_top_toolbar_reveal.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/views/frame/sora_top_toolbar_reveal.cc
+@@ -0,0 +1,151 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/views/frame/sora_top_toolbar_reveal.h"
++
++#include "base/functional/bind.h"
++#include "base/location.h"
++#include "base/time/time.h"
++#include "chrome/browser/ui/views/frame/browser_frame_view.h"
++#include "chrome/browser/ui/views/frame/browser_view.h"
++#include "chrome/browser/ui/views/frame/browser_widget.h"
++#include "chrome/browser/ui/views/frame/layout/browser_view_layout_params.h"
++#include "chrome/browser/ui/views/frame/toolbar_button_provider.h"
++#include "chrome/browser/ui/views/frame/top_container_view.h"
++#include "chrome/browser/ui/views/toolbar/app_menu_control.h"
++#include "ui/compositor/layer.h"
++#include "ui/display/screen.h"
++#include "ui/events/event.h"
++#include "ui/gfx/animation/tween.h"
++#include "ui/gfx/geometry/point.h"
++#include "ui/gfx/geometry/rect.h"
++#include "ui/views/event_monitor.h"
++#include "ui/views/focus/focus_manager.h"
++#include "ui/views/view.h"
++#include "ui/views/widget/widget.h"
++
++namespace {
++
++// As in BrowserFrameViewWin.
++constexpr base::TimeDelta kDelay = base::Milliseconds(200);
++constexpr base::TimeDelta kDuration = base::Milliseconds(150);
++
++}  // namespace
++
++SoraTopToolbarReveal::SoraTopToolbarReveal(BrowserView* browser_view)
++    : browser_view_(browser_view) {
++  reveal_.SetSlideDuration(kDuration);
++  reveal_.SetTweenType(gfx::Tween::EASE_IN_OUT);
++}
++
++SoraTopToolbarReveal::~SoraTopToolbarReveal() = default;
++
++std::optional<double> SoraTopToolbarReveal::GetAmount() const {
++  return active_ ? std::make_optional(reveal_.GetCurrentValue()) : std::nullopt;
++}
++
++void SoraTopToolbarReveal::Update() {
++  active_ = ShouldHideToolbar();
++  if (active_) {
++    if (!mouse_monitor_) {
++      mouse_monitor_ = views::EventMonitor::CreateWindowMonitor(
++          this, browser_view_->GetWidget()->GetNativeWindow(),
++          {ui::EventType::kMouseMoved, ui::EventType::kMouseDragged,
++           ui::EventType::kMouseEntered, ui::EventType::kMouseExited});
++    }
++  } else {
++    mouse_monitor_.reset();
++    delay_.Stop();
++    wanted_ = false;
++    reveal_.Reset(0.0);
++  }
++  ApplyToTopContainer();
++}
++
++void SoraTopToolbarReveal::OnFocusChanged() {
++  if (active_) {
++    SetWanted(IsToolbarInUse() || IsMouseOverStrip());
++  }
++}
++
++void SoraTopToolbarReveal::OnEvent(const ui::Event& event) {
++  // On Wayland nothing comes after the mouse leaves the window, and the cursor
++  // may still be reported where it was. Leaving one part of the window for
++  // another also ends up here, but a move follows before the delay is over.
++  const bool over_strip =
++      event.type() != ui::EventType::kMouseExited && IsMouseOverStrip();
++  SetWanted(over_strip || IsToolbarInUse());
++}
++
++void SoraTopToolbarReveal::AnimationProgressed(
++    const gfx::Animation* animation) {
++  ApplyToTopContainer();
++  browser_view_->InvalidateLayout();
++}
++
++void SoraTopToolbarReveal::AnimationEnded(const gfx::Animation* animation) {
++  AnimationProgressed(animation);
++}
++
++bool SoraTopToolbarReveal::ShouldHideToolbar() const {
++  if (!browser_view_->GetWidget() || !browser_view_->IsSoraTopToolbar()) {
++    return false;
++  }
++  const BrowserFrameView* const frame =
++      browser_view_->browser_widget()->GetFrameView();
++  if (!frame) {
++    return false;
++  }
++  const BrowserLayoutParams params = frame->GetBrowserLayoutParams();
++  return params.leading_exclusion.IsEmpty() &&
++         params.trailing_exclusion.IsEmpty();
++}
++
++bool SoraTopToolbarReveal::IsToolbarInUse() const {
++  const views::FocusManager* const focus_manager =
++      browser_view_->GetFocusManager();
++  const views::View* const focused =
++      focus_manager ? focus_manager->GetFocusedView() : nullptr;
++  if (focused && browser_view_->top_container()->Contains(focused)) {
++    return true;
++  }
++  ToolbarButtonProvider* const buttons =
++      browser_view_->toolbar_button_provider();
++  const AppMenuControl* const app_menu =
++      buttons ? buttons->GetAppMenuControl() : nullptr;
++  return app_menu && app_menu->IsMenuShowing();
++}
++
++bool SoraTopToolbarReveal::IsMouseOverStrip() const {
++  gfx::Point point = display::Screen::Get()->GetCursorScreenPoint();
++  views::View::ConvertPointFromScreen(browser_view_, &point);
++  return browser_view_->GetSoraWindowControlsStrip().Contains(point);
++}
++
++void SoraTopToolbarReveal::SetWanted(bool wanted) {
++  if (wanted == wanted_) {
++    return;
++  }
++  wanted_ = wanted;
++  delay_.Start(FROM_HERE, kDelay,
++               base::BindOnce(&SoraTopToolbarReveal::Animate,
++                              base::Unretained(this)));
++}
++
++void SoraTopToolbarReveal::Animate() {
++  if (wanted_) {
++    reveal_.Show();
++  } else {
++    reveal_.Hide();
++  }
++}
++
++void SoraTopToolbarReveal::ApplyToTopContainer() {
++  views::View* const top_container = browser_view_->top_container();
++  const double amount = GetAmount().value_or(1.0);
++  top_container->SetCanProcessEventsWithinSubtree(amount > 0.0);
++  if (ui::Layer* const layer = top_container->layer()) {
++    layer->SetOpacity(static_cast<float>(amount));
++  }
++}
+diff --git a/chrome/browser/ui/views/frame/sora_top_toolbar_reveal.h b/chrome/browser/ui/views/frame/sora_top_toolbar_reveal.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/views/frame/sora_top_toolbar_reveal.h
+@@ -0,0 +1,67 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_VIEWS_FRAME_SORA_TOP_TOOLBAR_REVEAL_H_
++#define CHROME_BROWSER_UI_VIEWS_FRAME_SORA_TOP_TOOLBAR_REVEAL_H_
++
++#include <memory>
++#include <optional>
++
++#include "base/memory/raw_ptr.h"
++#include "base/timer/timer.h"
++#include "ui/events/event_observer.h"
++#include "ui/gfx/animation/animation_delegate.h"
++#include "ui/gfx/animation/slide_animation.h"
++
++class BrowserView;
++
++namespace views {
++class EventMonitor;
++}
++
++// Hides the toolbar over the page until the mouse reaches the top of the window
++// or the toolbar has focus. On Windows, BrowserFrameViewWin does this together
++// with the window buttons. Here it only works while the frame draws no buttons
++// or icon over the page, as with the system's title bar or a tiling window
++// manager: they would stay behind, over the page.
++class SoraTopToolbarReveal : public ui::EventObserver,
++                             public gfx::AnimationDelegate {
++ public:
++  explicit SoraTopToolbarReveal(BrowserView* browser_view);
++  SoraTopToolbarReveal(const SoraTopToolbarReveal&) = delete;
++  SoraTopToolbarReveal& operator=(const SoraTopToolbarReveal&) = delete;
++  ~SoraTopToolbarReveal() override;
++
++  // How much of the toolbar shows, from 0 to 1. Nothing when it doesn't hide.
++  std::optional<double> GetAmount() const;
++
++  // Called before each layout of the browser view.
++  void Update();
++
++  void OnFocusChanged();
++
++  // ui::EventObserver:
++  void OnEvent(const ui::Event& event) override;
++
++  // gfx::AnimationDelegate:
++  void AnimationProgressed(const gfx::Animation* animation) override;
++  void AnimationEnded(const gfx::Animation* animation) override;
++
++ private:
++  bool ShouldHideToolbar() const;
++  bool IsToolbarInUse() const;
++  bool IsMouseOverStrip() const;
++  void SetWanted(bool wanted);
++  void Animate();
++  void ApplyToTopContainer();
++
++  const raw_ptr<BrowserView> browser_view_;
++  std::unique_ptr<views::EventMonitor> mouse_monitor_;
++  bool active_ = false;
++  bool wanted_ = false;
++  base::OneShotTimer delay_;
++  gfx::SlideAnimation reveal_{this};
++};
++
++#endif  // CHROME_BROWSER_UI_VIEWS_FRAME_SORA_TOP_TOOLBAR_REVEAL_H_

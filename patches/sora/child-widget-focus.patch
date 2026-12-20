@@ -1,0 +1,59 @@
+diff --git a/chrome/browser/sora/sora_browsertest.cc b/chrome/browser/sora/sora_browsertest.cc
+--- a/chrome/browser/sora/sora_browsertest.cc
++++ b/chrome/browser/sora/sora_browsertest.cc
+@@ -644,6 +644,8 @@ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, ControlKOpensKairi) {
+   ASSERT_TRUE(
+       base::test::RunUntil([&] { return WidgetContents("SoraKairi"); }));
+   EXPECT_TRUE(content::WaitForLoadStop(WidgetContents("SoraKairi")));
++  // Without this the page can't take focus, so there is no typing in it.
++  EXPECT_TRUE(ChildWidget("SoraKairi")->CanActivate());
+ }
+ 
+ // KAI-06: the context menu item, with text selected in a field.
+diff --git a/chrome/browser/ui/views/glance/glance_controller.cc b/chrome/browser/ui/views/glance/glance_controller.cc
+--- a/chrome/browser/ui/views/glance/glance_controller.cc
++++ b/chrome/browser/ui/views/glance/glance_controller.cc
+@@ -857,7 +857,9 @@ void GlanceController::Open(base::WeakPtr<content::WebContents> parent,
+   params.name = "SoraGlance";
+   params.parent = browser_view->GetWidget()->GetNativeView();
+   params.opacity = views::Widget::InitParams::WindowOpacity::kTranslucent;
+-  params.activatable = views::Widget::InitParams::Activatable::kNo;
++  // Activatable, or aura refuses focus to the page inside and the keys go
++  // nowhere. A child of the browser's window, it never becomes the active one.
++  params.activatable = views::Widget::InitParams::Activatable::kYes;
+   widget->Init(std::move(params));
+   GlanceView* view = widget->SetContentsView(
+       std::make_unique<GlanceView>(this, contents_.get()));
+@@ -993,7 +995,7 @@ void GlanceController::Update() {
+   widget_->SetBounds(
+       container_->ConvertRectToWidget(container_->GetLocalBounds()));
+   if (!widget_->IsVisible()) {
+-    widget_->Show();
++    widget_->ShowInactive();
+   }
+   widget_->StackAtTop();
+ }
+diff --git a/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.cc b/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.cc
+--- a/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.cc
++++ b/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.cc
+@@ -225,7 +225,9 @@ void SoraKairiBar::Open() {
+     params.name = "SoraKairi";
+     params.parent = browser_view_->GetWidget()->GetNativeView();
+     params.opacity = views::Widget::InitParams::WindowOpacity::kTranslucent;
+-    params.activatable = views::Widget::InitParams::Activatable::kNo;
++    // Activatable, or aura refuses focus to the page inside and the keys go
++    // nowhere. A child of the browser's window, it never becomes the active one.
++    params.activatable = views::Widget::InitParams::Activatable::kYes;
+     widget->Init(std::move(params));
+     frame_ = widget->SetContentsView(std::make_unique<SoraKairiFrame>(profile));
+     frame_->SetChat(chat_);
+@@ -287,7 +289,8 @@ void SoraKairiBar::Update() {
+   bounds.Inset(-frame_->GetShadowInsets());
+   widget_->SetBounds(container_->ConvertRectToWidget(bounds));
+   if (!widget_->IsVisible()) {
+-    widget_->Show();
++    // Open() gives it focus. Coming back to a tab doesn't take it.
++    widget_->ShowInactive();
+   }
+   widget_->StackAtTop();
+ }
