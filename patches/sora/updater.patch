@@ -514,7 +514,7 @@ new file mode 100644
 +    return;
 +  }
 +  base::ThreadPool::PostTaskAndReplyWithResult(
-+      FROM_HERE, {base::MayBlock(), base::TaskPriority::BEST_EFFORT},
++      FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
 +      base::BindOnce(&installer::IsCurrentProcessInstalled),
 +      base::BindOnce(&Updater::OnInstallationChecked,
 +                     weak_ptr_factory_.GetWeakPtr()));

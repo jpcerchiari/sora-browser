@@ -246,7 +246,7 @@ diff --git a/chrome/browser/sora/sora_updater.cc b/chrome/browser/sora/sora_upda
 -    return;
 -  }
    base::ThreadPool::PostTaskAndReplyWithResult(
-       FROM_HERE, {base::MayBlock(), base::TaskPriority::BEST_EFFORT},
+       FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
 -      base::BindOnce(&installer::IsCurrentProcessInstalled),
 +      base::BindOnce(&internal::CanUpdateSelf),
        base::BindOnce(&Updater::OnInstallationChecked,
@@ -781,3 +781,26 @@ diff --git a/chrome/browser/ui/webui/help/BUILD.gn b/chrome/browser/ui/webui/hel
    }
  }
  
+diff --git a/chrome/browser/ui/webui/help/version_updater_sora.cc b/chrome/browser/ui/webui/help/version_updater_sora.cc
+--- a/chrome/browser/ui/webui/help/version_updater_sora.cc
++++ b/chrome/browser/ui/webui/help/version_updater_sora.cc
+@@ -7,6 +7,7 @@
+ 
+ #include "base/callback_list.h"
+ #include "base/functional/bind.h"
++#include "build/build_config.h"
+ #include "chrome/browser/sora/sora_updater.h"
+ #include "chrome/browser/ui/webui/help/version_updater.h"
+ #include "chrome/browser/upgrade_detector/upgrade_detector.h"
+@@ -28,6 +29,11 @@
+     updater->CheckNow();
+     Report();
+   }
++
++#if BUILDFLAG(IS_MAC)
++  // Only Google's updater has system-wide updates to promote to.
++  void PromoteUpdater() override {}
++#endif
+ 
+  private:
+   void Report() {
