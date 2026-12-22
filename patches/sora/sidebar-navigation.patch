@@ -1,0 +1,269 @@
+diff --git a/chrome/browser/sora/sora_browsertest.cc b/chrome/browser/sora/sora_browsertest.cc
+--- a/chrome/browser/sora/sora_browsertest.cc
++++ b/chrome/browser/sora/sora_browsertest.cc
+@@ -40,6 +40,7 @@
+ #include "chrome/browser/ui/toolbar/sora_archive_menu_model.h"
+ #include "chrome/browser/ui/views/frame/browser_view.h"
+ #include "chrome/browser/ui/views/frame/browser_widget.h"
++#include "chrome/browser/ui/views/frame/toolbar_button_provider.h"
+ #include "chrome/browser/ui/views/frame/top_container_view.h"
+ #include "chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h"
+ #include "chrome/browser/ui/views/location_bar/location_bar_view.h"
+@@ -325,7 +326,7 @@ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, GlanceBecomesATabWithControlO) {
+ // CMP-01
+ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, CompactModeButton) {
+   views::View* const button =
+-      FindView(browser_view()->toolbar(), [](views::View* view) {
++      FindView(browser_view(), [](views::View* view) {
+         return views::IsViewClass<views::Button>(view) &&
+                static_cast<views::Button*>(view)->GetTooltipText() ==
+                    l10n_util::GetStringUTF16(IDS_SORA_COMPACT_MODE);
+@@ -340,6 +341,26 @@ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, CompactModeButton) {
+   }
+ }
+ 
++// VIS-09: back, forward and reload are in the sidebar, or in the toolbar while
++// only the icons of the sidebar show.
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, NavigationButtonsFollowTheSidebar) {
++  ToolbarView* const toolbar = browser_view()->toolbar();
++  views::View* const sidebar =
++      browser_view()->vertical_tab_strip_region_view_for_testing();
++  const auto are_in = [&](views::View* parent) {
++    return parent->Contains(
++               browser_view()->toolbar_button_provider()->GetBackButton()) &&
++           parent->Contains(toolbar->forward_button()) &&
++           parent->Contains(toolbar->reload_button());
++  };
++  EXPECT_TRUE(are_in(sidebar));
++  auto* const state = tabs::VerticalTabStripStateController::From(browser());
++  state->RequestCollapse(true);
++  EXPECT_TRUE(base::test::RunUntil([&] { return are_in(toolbar); }));
++  state->RequestCollapse(false);
++  EXPECT_TRUE(base::test::RunUntil([&] { return are_in(sidebar); }));
++}
++
+ // VIS-08
+ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, SidebarCollapsesAndComesBack) {
+   views::View* const sidebar =
+diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
+--- a/chrome/browser/ui/views/frame/browser_view.cc
++++ b/chrome/browser/ui/views/frame/browser_view.cc
+@@ -1513,6 +1513,12 @@ bool BrowserView::IsSoraTopToolbar() const {
+          IsToolbarVisible() && !IsFullscreen();
+ }
+ 
++views::View* BrowserView::GetSoraNavigationRow() const {
++  return vertical_tab_strip_region_view_
++             ? vertical_tab_strip_region_view_->sora_navigation_row()
++             : nullptr;
++}
++
+ gfx::Rect BrowserView::GetSoraWindowControlsStrip() const {
+   if (!IsSoraTopToolbar() || !main_shadow_overlay_) {
+     return gfx::Rect();
+diff --git a/chrome/browser/ui/views/frame/browser_view.h b/chrome/browser/ui/views/frame/browser_view.h
+--- a/chrome/browser/ui/views/frame/browser_view.h
++++ b/chrome/browser/ui/views/frame/browser_view.h
+@@ -350,6 +350,9 @@ class BrowserView : public BrowserWindow,
+ 
+   bool IsSoraTopToolbar() const;
+ 
++  // Where the navigation buttons go while the sidebar is expanded.
++  views::View* GetSoraNavigationRow() const;
++
+   gfx::Rect GetSoraWindowControlsStrip() const;
+ 
+ #if BUILDFLAG(IS_LINUX)
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+@@ -5,6 +5,7 @@
+ #include "chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h"
+ 
+ #include <algorithm>
++#include <limits>
+ #include <optional>
+ #include <utility>
+ 
+@@ -211,6 +212,7 @@ constexpr base::TimeDelta kSoraWorkspaceSwitchDuration =
+     base::Milliseconds(250);
+ constexpr gfx::Tween::Type kSoraWorkspaceSwitchTween = gfx::Tween::EASE_OUT_3;
+ 
++constexpr int kSoraNavigationRowTop = 4;
+ constexpr int kSoraNewTabRowMargin = 2;
+ constexpr int kSoraNewTabRowPadding = 8;
+ constexpr int kSoraNewTabRowIconSize = 16;
+@@ -460,6 +462,24 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+   const int region_horizontal_padding =
+       GetLayoutConstant(LayoutConstant::kVerticalTabStripHorizontalPadding);
+ 
++  auto sora_navigation_row = std::make_unique<views::FlexLayoutView>();
++  sora_navigation_row->SetOrientation(views::LayoutOrientation::kHorizontal);
++  sora_navigation_row->SetCrossAxisAlignment(views::LayoutAlignment::kCenter);
++  // Last in order: the buttons that ToolbarView made flexible come first.
++  sora_navigation_row->AddChildView(std::make_unique<views::View>())
++      ->SetProperty(
++          views::kFlexBehaviorKey,
++          views::FlexSpecification(views::MinimumFlexSizeRule::kScaleToZero,
++                                   views::MaximumFlexSizeRule::kUnbounded)
++              .WithOrder(std::numeric_limits<int>::max()));
++  sora_navigation_row_top_ = kSoraNavigationRowTop;
++  sora_navigation_row->SetProperty(
++      views::kMarginsKey,
++      gfx::Insets::TLBR(sora_navigation_row_top_, region_horizontal_padding, 0,
++                        region_horizontal_padding));
++  sora_navigation_row_ =
++      content_area_view_->AddChildView(std::move(sora_navigation_row));
++
+   sora_workspaces_ = std::make_unique<SoraWorkspacesController>(
+       browser_view->browser(), state_controller_);
+   sora_workspace_indicator_ = content_area_view_->AddChildView(
+@@ -723,6 +743,16 @@ bool VerticalTabStripRegionView::IsPositionInWindowCaption(
+     }
+     if (child == content_area_view_) {
+       for (views::View* grandchild : child->children()) {
++        if (grandchild == sora_navigation_row_) {
++          // The window is dragged by the room between the buttons.
++          for (views::View* button : grandchild->children()) {
++            if (views::IsViewClass<views::Button>(button) &&
++                button->GetVisible() && IsHitInView(button, point)) {
++              return false;
++            }
++          }
++          continue;
++        }
+         if (grandchild->GetVisible() && IsHitInView(grandchild, point)) {
+           return false;
+         }
+@@ -738,6 +768,7 @@ bool VerticalTabStripRegionView::IsPositionInWindowCaption(
+ 
+ void VerticalTabStripRegionView::SetToolbarHeightForLayout(int toolbar_height) {
+   top_button_container_->SetToolbarHeightForLayout(toolbar_height);
++  sora_toolbar_height_ = toolbar_height;
+ }
+ 
+ void VerticalTabStripRegionView::SetSoraToolbarInsetForLayout(int inset) {
+@@ -751,6 +782,20 @@ void VerticalTabStripRegionView::SetSoraToolbarInsetForLayout(int inset) {
+ void VerticalTabStripRegionView::SetCaptionButtonWidthForLayout(
+     int caption_button_width) {
+   top_button_container_->SetCaptionButtonWidthForLayout(caption_button_width);
++
++  // With window buttons in this corner, as on macOS, the row goes below them.
++  const int row_top =
++      caption_button_width > 0
++          ? std::max(kSoraNavigationRowTop, sora_toolbar_height_)
++          : kSoraNavigationRowTop;
++  if (row_top != sora_navigation_row_top_) {
++    sora_navigation_row_top_ = row_top;
++    gfx::Insets margins =
++        *sora_navigation_row_->GetProperty(views::kMarginsKey);
++    margins.set_top(row_top);
++    sora_navigation_row_->SetProperty(views::kMarginsKey, margins);
++    content_area_view_->InvalidateLayout();
++  }
+ }
+ 
+ void VerticalTabStripRegionView::SetIsExitingExpandOnHoverForLayout(
+@@ -1376,6 +1421,7 @@ void VerticalTabStripRegionView::SetSoraWorkspaceCreatorOpen(bool open) {
+ 
+ void VerticalTabStripRegionView::UpdateSoraTabListRows(bool collapsed) {
+   const bool show_rows = !collapsed && !sora_workspace_creator_->GetVisible();
++  sora_navigation_row_->SetVisible(!collapsed);
+   sora_new_tab_row_->SetVisible(show_rows);
+   sora_workspace_indicator_->SetVisible(
+       show_rows && sora_workspace_indicator_->HasWorkspace());
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
+@@ -155,6 +155,10 @@ class VerticalTabStripRegionView final
+ 
+   void SetSoraToolbarInsetForLayout(int inset);
+ 
++  // The first row of the expanded sidebar. ToolbarView moves its compact mode
++  // and navigation buttons here and back: see UpdateSoraNavigationPlace().
++  views::View* sora_navigation_row() { return sora_navigation_row_; }
++
+   ShadowFrameView* shadow_frame() { return shadow_frame_; }
+   int uncollapsed_width() const {
+     return target_collapse_state_.uncollapsed_width;
+@@ -274,6 +278,9 @@ class VerticalTabStripRegionView final
+   std::unique_ptr<SoraWorkspacesController> sora_workspaces_;
+   base::CallbackListSubscription sora_workspaces_subscription_;
+   base::CallbackListSubscription sora_workspace_switch_subscription_;
++  raw_ptr<views::View> sora_navigation_row_ = nullptr;
++  int sora_navigation_row_top_ = 0;
++  int sora_toolbar_height_ = 0;
+   raw_ptr<SoraWorkspaceIndicator> sora_workspace_indicator_ = nullptr;
+   raw_ptr<SoraWorkspaceCreator> sora_workspace_creator_ = nullptr;
+   raw_ptr<views::View> sora_kairi_tabs_row_ = nullptr;
+diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
+--- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
++++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
+@@ -1585,7 +1585,39 @@ void ToolbarView::UpdateSoraSidebarMode() {
+   if (sora_compact_mode_button_) {
+     sora_compact_mode_button_->SetVisible(vertical_tabs);
+   }
++  UpdateSoraNavigationPlace(
++      vertical_tabs && controller->GetCollapseState() ==
++                           tabs::VerticalTabStripCollapseState::kExpanded);
++}
+ 
++void ToolbarView::UpdateSoraNavigationPlace(bool in_sidebar) {
++  views::View* const row = browser_view_->GetSoraNavigationRow();
++  // InitLayout() has to see the buttons here first, to set up their overflow.
++  if (in_sidebar == sora_navigation_in_sidebar_ || !row || !layout_manager_ ||
++      !back_ || !forward_ || !reload_ || !sora_compact_mode_button_) {
++    return;
++  }
++  sora_navigation_in_sidebar_ = in_sidebar;
++
++  // The buttons themselves move, so that their state and menus go with them.
++  if (in_sidebar) {
++    row->AddChildViewAt(sora_compact_mode_button_.get(), 0);
++    row->AddChildView(back_.get());
++    row->AddChildView(forward_.get());
++    row->AddChildView(reload_.get());
++  } else {
++    AddChildViewAt(back_.get(), 0);
++    AddChildViewAt(forward_.get(), 1);
++    AddChildViewAt(reload_.get(), 2);
++    const std::optional<size_t> app_menu =
++        app_menu_button_ ? GetIndexOf(app_menu_button_.get()) : std::nullopt;
++    AddChildViewAt(sora_compact_mode_button_.get(),
++                   app_menu ? *app_menu + 1 : children().size());
++  }
++  // A narrow toolbar may have hidden it.
++  SetForwardButtonVisibility(show_forward_button_.GetValue());
++  row->InvalidateLayout();
++  InvalidateLayout();
+ }
+ 
+ void ToolbarView::ToggleSoraCompactMode() {
+@@ -1870,7 +1902,7 @@ void ToolbarView::LayoutCommon() {
+     }
+   } else {
+     if (back_) {
+-      back_->SetLeadingMargin(margin);
++      back_->SetLeadingMargin(sora_navigation_in_sidebar_ ? 0 : margin);
+     }
+   }
+ 
+diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/views/toolbar/toolbar_view.h
+--- a/chrome/browser/ui/views/toolbar/toolbar_view.h
++++ b/chrome/browser/ui/views/toolbar/toolbar_view.h
+@@ -356,6 +356,7 @@ class ToolbarView : public views::AccessiblePaneView,
+       tabs::VerticalTabStripStateController* controller);
+ 
+   void UpdateSoraSidebarMode();
++  void UpdateSoraNavigationPlace(bool in_sidebar);
+ 
+   void ToggleSoraCompactMode();
+   void OnSoraCompactModeChanged();
+@@ -487,6 +488,7 @@ class ToolbarView : public views::AccessiblePaneView,
+ 
+   base::CallbackListSubscription sora_collapse_subscription_;
+ 
++  bool sora_navigation_in_sidebar_ = false;
+   raw_ptr<ToolbarButton> sora_compact_mode_button_ = nullptr;
+   BooleanPrefMember sora_compact_mode_;
+ 
