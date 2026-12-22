@@ -14,7 +14,7 @@ kind of package read from the latest GitHub release
     sora-browser_*_installer_<cpu>.exe     update-<cpu>.json (x86, arm64)
     sora-browser_*_linux_<arch>.tar.xz     update-linux-<arch>.json
     sora-browser_*_linux_<arch>.AppImage   update-linux-<arch>-appimage.json
-    sora-browser_*_macos_<cpu>.dmg         update-macos-<cpu>.json
+    sora-browser_*_macos_<cpu>.dmg         update-macos-<cpu>.json (x86_64: x64)
 
 The names are the ones FeedName() returns in chrome/browser/sora/sora_updater_*.
 The private key lives in keys/sora-update-ed25519.key, outside git; the release
@@ -121,7 +121,8 @@ def _self_check():
             ('sora-browser_1-1.1_linux_x86_64.AppImage',
              'update-linux-x86_64-appimage.json'),
             ('sora-browser_1-1.1_macos_arm64.dmg', 'update-macos-arm64.json'),
-            ('sora-browser_1-1.1_macos_x64.dmg', 'update-macos-x64.json')]:
+            ('sora-browser_1-1.1_macos_x64.dmg', 'update-macos-x64.json'),
+            ('sora-browser_1-1.1_macos_x86_64.dmg', 'update-macos-x64.json')]:
         assert manifest_name(package) == manifest, package
         assert release_tag(package) == '1-1.1', package
 
@@ -143,7 +144,7 @@ def keygen(_):
 PACKAGE = re.compile(r'sora-browser_(?P<tag>.+)_(?:'
                      r'installer_(?P<win>x64|x86|arm64)\.exe|'
                      r'linux_(?P<linux>x86_64|arm64)\.(?P<kind>tar\.xz|AppImage)|'
-                     r'macos_(?P<mac>x64|arm64)\.dmg)')
+                     r'macos_(?P<mac>x86_64|x64|arm64)\.dmg)')
 
 
 def _package(name):
@@ -160,7 +161,9 @@ def manifest_name(package_name):
     if m['linux']:
         appimage = '-appimage' if m['kind'] == 'AppImage' else ''
         return f'update-linux-{m["linux"]}{appimage}.json'
-    return f'update-macos-{m["mac"]}.json'
+    # The macOS build names its package x86_64; FeedName() asks for x64.
+    cpu = 'x64' if m['mac'] == 'x86_64' else m['mac']
+    return f'update-macos-{cpu}.json'
 
 
 def release_tag(package_name):

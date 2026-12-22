@@ -33,6 +33,9 @@ major, which carry most of the security fixes, seldom do.
 `release` tries each version once. To repeat one that failed for another reason, delete its
 `auto/<tag>` branch and run the workflow again.
 
+If only the macOS upload failed, the packages are still in that run. Run `build-macos` with the
+release's tag and the run's id: it signs and uploads them without building again.
+
 ## Releasing a change of Sora's
 
 On the same Chromium, raise `revision.txt` (the updater only installs a higher version, which
@@ -56,7 +59,7 @@ sign on your own machine instead, for a release made by hand:
 ```
 python sora/tools/sign_update.py sign sora-browser_<tag>_installer_x64.exe \
     sora-browser_<tag>_linux_x86_64.tar.xz sora-browser_<tag>_linux_x86_64.AppImage \
-    sora-browser_<tag>_macos_arm64.dmg sora-browser_<tag>_macos_x64.dmg
+    sora-browser_<tag>_macos_arm64.dmg sora-browser_<tag>_macos_x86_64.dmg
 ```
 
 ## Windows signature (not set up)
