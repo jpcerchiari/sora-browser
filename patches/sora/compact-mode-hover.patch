@@ -1,0 +1,624 @@
+diff --git a/chrome/app/chrome_command_ids.h b/chrome/app/chrome_command_ids.h
+--- a/chrome/app/chrome_command_ids.h
++++ b/chrome/app/chrome_command_ids.h
+@@ -131,6 +131,8 @@
+ #define IDC_SORA_SELECT_WORKSPACE_8   34118
+ #define IDC_SORA_SELECT_WORKSPACE_9   34119
+ #define IDC_SORA_KAIRI                34120
++// 34121 is the archived tabs submenu (app_menu_model.cc).
++#define IDC_SORA_TOGGLE_COMPACT_MODE  34122
+ 
+ // Page-related commands
+ #define IDC_BOOKMARK_THIS_TAB           35000
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -9815,4 +9815,5 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+ <translation id="6843058214952645264">usar</translation>
+ <translation id="845624849860423008">Apps conectados ao Claude no kAIri</translation>
+ <translation id="9172757014939383258">Deixa o kAIri usar o que você conectou ao Claude, como Gmail e Google Agenda, e ler arquivos do seu computador. Uma página pode tentar enganá-lo, então o kAIri mostra cada uso antes e espera seu sim. Precisa do kAIri ligado, com o Claude.</translation>
++<translation id="879895567090077598">Ligar ou desligar o modo compacto</translation>
+ </translationbundle>
+\ No newline at end of file
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -756,4 +756,7 @@
+   <message name="IDS_SORA_SETTINGS_BACKUP_ERROR" desc="Shown when a Sora settings file could not be saved or read.">
+     That didn't work. Check that it is a Sora settings file and try again.
+   </message>
++  <message name="IDS_SORA_SHORTCUT_COMPACT_MODE" desc="Keyboard shortcut list: turn compact mode (sidebar hidden until hovered) on or off.">
++    Turn compact mode on or off
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/ui/accelerator_table.cc b/chrome/browser/ui/accelerator_table.cc
+--- a/chrome/browser/ui/accelerator_table.cc
++++ b/chrome/browser/ui/accelerator_table.cc
+@@ -317,6 +317,9 @@ constexpr AcceleratorMapping kAndroidAcceleratorMap[] = {
+ // Control+1..0 (as in Arc) instead of Alt+1..0.
+ constexpr AcceleratorMapping kSoraMacAcceleratorMap[] = {
+     {ui::VKEY_K, ui::EF_COMMAND_DOWN, IDC_SORA_KAIRI},
++    // Command+Option+C inspects an element.
++    {ui::VKEY_C, ui::EF_COMMAND_DOWN | ui::EF_CONTROL_DOWN,
++     IDC_SORA_TOGGLE_COMPACT_MODE},
+     {ui::VKEY_1, ui::EF_CONTROL_DOWN, IDC_SORA_SELECT_WORKSPACE_0},
+     {ui::VKEY_2, ui::EF_CONTROL_DOWN, IDC_SORA_SELECT_WORKSPACE_1},
+     {ui::VKEY_3, ui::EF_CONTROL_DOWN, IDC_SORA_SELECT_WORKSPACE_2},
+@@ -345,6 +348,8 @@ constexpr AcceleratorMapping kTabGroupAcceleratorMap[] = {
+     {ui::VKEY_LEFT, ui::EF_CONTROL_DOWN | ui::EF_ALT_DOWN,
+      IDC_FOCUS_PREV_TAB_GROUP},
+ #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
++    {ui::VKEY_C, ui::EF_CONTROL_DOWN | ui::EF_ALT_DOWN,
++     IDC_SORA_TOGGLE_COMPACT_MODE},
+     {ui::VKEY_1, ui::EF_ALT_DOWN, IDC_SORA_SELECT_WORKSPACE_0},
+     {ui::VKEY_2, ui::EF_ALT_DOWN, IDC_SORA_SELECT_WORKSPACE_1},
+     {ui::VKEY_3, ui::EF_ALT_DOWN, IDC_SORA_SELECT_WORKSPACE_2},
+diff --git a/chrome/browser/ui/actions/chrome_action_id.h b/chrome/browser/ui/actions/chrome_action_id.h
+--- a/chrome/browser/ui/actions/chrome_action_id.h
++++ b/chrome/browser/ui/actions/chrome_action_id.h
+@@ -402,6 +402,7 @@
+   E(kActionTtcToolbar) \
+   E(kActionSoraRestoreZapped) \
+   E(kActionSoraKairi, IDC_SORA_KAIRI) \
++  E(kActionSoraToggleCompactMode, IDC_SORA_TOGGLE_COMPACT_MODE) \
+   E(kActionSoraSelectWorkspace0, IDC_SORA_SELECT_WORKSPACE_0) \
+   E(kActionSoraSelectWorkspace1, IDC_SORA_SELECT_WORKSPACE_1) \
+   E(kActionSoraSelectWorkspace2, IDC_SORA_SELECT_WORKSPACE_2) \
+diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_actions.cc
+--- a/chrome/browser/ui/browser_actions.cc
++++ b/chrome/browser/ui/browser_actions.cc
+@@ -1700,6 +1700,17 @@ void BrowserActions::InitializeChromeMenuActions() {
+           .SetActionId(kActionSoraKairi)
+           .Build());
+ 
++  root_action_item_->AddChild(
++      actions::ActionItem::Builder(
++          base::BindRepeating(
++              [](BrowserWindowInterface* bwi, actions::ActionItem* item,
++                 actions::ActionInvocationContext context) {
++                chrome::ToggleSoraCompactMode(bwi);
++              },
++              bwi))
++          .SetActionId(kActionSoraToggleCompactMode)
++          .Build());
++
+   for (int i = 0; i < 10; ++i) {
+     root_action_item_->AddChild(
+         actions::ActionItem::Builder(
+diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui/browser_command_controller.cc
+--- a/chrome/browser/ui/browser_command_controller.cc
++++ b/chrome/browser/ui/browser_command_controller.cc
+@@ -1485,6 +1485,9 @@ void BrowserCommandController::HandleCommandWithDisposition(
+     case IDC_SORA_KAIRI:
+       sora::ToggleKairi(browser_);
+       break;
++    case IDC_SORA_TOGGLE_COMPACT_MODE:
++      ToggleSoraCompactMode(browser_);
++      break;
+     case IDC_CLOSE_TAB_GROUP:
+       CloseTabGroup(browser_);
+       base::UmaHistogramEnumeration("TabGroups.Shortcuts",
+@@ -1852,6 +1855,9 @@ void BrowserCommandController::InitCommandState() {
+        ++id) {
+     command_updater_->UpdateCommandEnabled(id, true);
+   }
++  command_updater_->UpdateCommandEnabled(
++      IDC_SORA_TOGGLE_COMPACT_MODE,
++      browser_->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL);
+   command_updater_->UpdateCommandEnabled(
+       IDC_SORA_KAIRI,
+       browser_->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL &&
+diff --git a/chrome/browser/ui/browser_commands.cc b/chrome/browser/ui/browser_commands.cc
+--- a/chrome/browser/ui/browser_commands.cc
++++ b/chrome/browser/ui/browser_commands.cc
+@@ -1926,6 +1926,12 @@ void FocusPreviousTabGroup(BrowserWindowInterface* browser) {
+   }
+ }
+ 
++void ToggleSoraCompactMode(BrowserWindowInterface* browser) {
++  PrefService* const prefs = browser->GetProfile()->GetPrefs();
++  prefs->SetBoolean(prefs::kSoraCompactModeEnabled,
++                    !prefs->GetBoolean(prefs::kSoraCompactModeEnabled));
++}
++
+ void SelectSoraWorkspace(BrowserWindowInterface* browser, int index) {
+   TabStripModel* const tab_strip_model = browser->GetTabStripModel();
+   TabGroupModel* const group_model = tab_strip_model->group_model();
+diff --git a/chrome/browser/ui/browser_commands.h b/chrome/browser/ui/browser_commands.h
+--- a/chrome/browser/ui/browser_commands.h
++++ b/chrome/browser/ui/browser_commands.h
+@@ -235,6 +235,7 @@ void FocusNextTabGroup(BrowserWindowInterface* browser);
+ // activates the first tab in the group.
+ void FocusPreviousTabGroup(BrowserWindowInterface* browser);
+ void SelectSoraWorkspace(BrowserWindowInterface* browser, int index);
++void ToggleSoraCompactMode(BrowserWindowInterface* browser);
+ // Takes all ungrouped tabs and places them in a new group.
+ // Returns true if a group was made, and false otherwise.
+ bool GroupAllUngroupedTabs(BrowserWindowInterface* browser);
+diff --git a/chrome/browser/ui/sora_keyboard_shortcuts.cc b/chrome/browser/ui/sora_keyboard_shortcuts.cc
+--- a/chrome/browser/ui/sora_keyboard_shortcuts.cc
++++ b/chrome/browser/ui/sora_keyboard_shortcuts.cc
+@@ -31,6 +31,7 @@ constexpr CustomizableCommand kCommands[] = {
+     {IDC_FOCUS_NEXT_TAB_GROUP, IDS_SORA_SHORTCUT_NEXT_SPACE},
+     {IDC_FOCUS_PREV_TAB_GROUP, IDS_SORA_SHORTCUT_PREVIOUS_SPACE},
+     {IDC_TOGGLE_VERTICAL_TABS_COLLAPSE, IDS_SORA_SHORTCUT_TOGGLE_SIDEBAR},
++    {IDC_SORA_TOGGLE_COMPACT_MODE, IDS_SORA_SHORTCUT_COMPACT_MODE},
+     {IDC_FOCUS_LOCATION, IDS_SORA_SHORTCUT_FOCUS_LOCATION},
+     {IDC_COPY_URL, IDS_SORA_SHORTCUT_COPY_URL},
+     {IDC_RELOAD, IDS_SORA_SHORTCUT_RELOAD},
+diff --git a/chrome/browser/ui/tabs/tab_strip_prefs.cc b/chrome/browser/ui/tabs/tab_strip_prefs.cc
+--- a/chrome/browser/ui/tabs/tab_strip_prefs.cc
++++ b/chrome/browser/ui/tabs/tab_strip_prefs.cc
+@@ -37,6 +37,7 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
+   registry->RegisterTimePref(prefs::kVerticalTabsEverythingMenuLastPressed,
+                              base::Time());
+   registry->RegisterBooleanPref(prefs::kSoraCompactModeEnabled, false);
++  registry->RegisterBooleanPref(prefs::kSoraCompactModeCollapseAfter, false);
+   registry->RegisterBooleanPref(kSoraNewTabNextToActive, false);
+   sora::RegisterWorkspaceRoutesPref(registry);
+ }
+diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
+--- a/chrome/browser/ui/views/frame/BUILD.gn
++++ b/chrome/browser/ui/views/frame/BUILD.gn
+@@ -526,6 +526,14 @@ source_set("horizontal_tab_strip_region_view") {
+   ]
+ }
+ 
++source_set("sora_chrome_in_use") {
++  sources = [
++    "sora_chrome_in_use.cc",
++    "sora_chrome_in_use.h",
++  ]
++  deps = [ "//ui/views" ]
++}
++
+ source_set("vertical_tab_strip_region_view") {
+   public = [ "vertical_tab_strip_region_view.h" ]
+   sources = [ "vertical_tab_strip_region_view.cc" ]
+@@ -555,6 +563,7 @@ source_set("vertical_tab_strip_region_view") {
+     ":frame_separator",
+     ":safe_invoke",
+     ":shadow",
++    ":sora_chrome_in_use",
+ 
+     ":top_container_view",
+     "//chrome/app:generated_resources",
+@@ -770,6 +779,7 @@ source_set("browser_view") {
+   deps = [
+     "//chrome/browser/ui:sora_keyboard_shortcuts",
+     ":app_menu_button",
++    ":sora_chrome_in_use",
+     ":browser_frame_view",
+     ":browser_native_widget",
+     ":browser_view_layout",
+@@ -1800,6 +1810,7 @@ if (is_win) {
+     public_deps = [ ":browser_frame_view_win" ]
+ 
+     deps = [
++      ":sora_chrome_in_use",
+       ":browser_caption_button_container_win",
+       ":browser_view_header",
+       ":frame",
+diff --git a/chrome/browser/ui/views/frame/browser_frame_view_win.cc b/chrome/browser/ui/views/frame/browser_frame_view_win.cc
+--- a/chrome/browser/ui/views/frame/browser_frame_view_win.cc
++++ b/chrome/browser/ui/views/frame/browser_frame_view_win.cc
+@@ -30,6 +30,7 @@
+ #include "chrome/browser/ui/views/frame/safe_invoke/safe_invoke.h"
+ #include "chrome/browser/ui/views/frame/tab_strip_region_view.h"
+ #include "chrome/browser/ui/views/frame/top_container_view.h"
++#include "chrome/browser/ui/views/frame/sora_chrome_in_use.h"
+ #include "chrome/browser/ui/views/frame/toolbar_button_provider.h"
+ #include "chrome/browser/ui/views/toolbar/app_menu_control.h"
+ #include "chrome/browser/ui/views/tabs/new_tab_button.h"
+@@ -852,7 +853,11 @@ bool BrowserFrameViewWin::IsSoraTopToolbarInUse() {
+       GetBrowserView()->toolbar_button_provider();
+   const AppMenuControl* const app_menu =
+       buttons ? buttons->GetAppMenuControl() : nullptr;
+-  return app_menu && app_menu->IsMenuShowing();
++  if (app_menu && app_menu->IsMenuShowing()) {
++    return true;
++  }
++  return sora_window_controls_hovered_ &&
++         sora::HasOpenMenuOrBubble(GetBrowserView()->top_container());
+ }
+ 
+ bool BrowserFrameViewWin::WasSoraMouseLeavingThroughTop() const {
+diff --git a/chrome/browser/ui/views/frame/sora_chrome_in_use.cc b/chrome/browser/ui/views/frame/sora_chrome_in_use.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/views/frame/sora_chrome_in_use.cc
+@@ -0,0 +1,43 @@
++// Copyright 2026 The Sora Browser Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/views/frame/sora_chrome_in_use.h"
++
++#include "ui/views/bubble/bubble_dialog_delegate_view.h"
++#include "ui/views/controls/menu/menu_controller.h"
++#include "ui/views/view.h"
++#include "ui/views/widget/widget.h"
++#include "ui/views/widget/widget_delegate.h"
++
++namespace sora {
++
++bool HasOpenMenuOrBubble(const views::View* container) {
++  const views::Widget* const widget = container->GetWidget();
++  if (!widget) {
++    return false;
++  }
++  views::MenuController* const menu =
++      views::MenuController::GetActiveInstance();
++  if (menu && menu->owner() &&
++      menu->owner()->GetTopLevelWidget() == widget->GetTopLevelWidget()) {
++    return true;
++  }
++  for (views::Widget* const owned :
++       views::Widget::GetAllOwnedWidgets(widget->GetNativeView())) {
++    // Tab hover cards and toasts are bubbles too, but can't be activated.
++    if (owned == widget || !owned->IsVisible() || !owned->CanActivate() ||
++        !owned->widget_delegate()) {
++      continue;
++    }
++    const views::BubbleDialogDelegate* const bubble =
++        owned->widget_delegate()->AsBubbleDialogDelegate();
++    const views::View* const anchor = bubble ? bubble->GetAnchorView() : nullptr;
++    if (anchor && container->Contains(anchor)) {
++      return true;
++    }
++  }
++  return false;
++}
++
++}  // namespace sora
+diff --git a/chrome/browser/ui/views/frame/sora_chrome_in_use.h b/chrome/browser/ui/views/frame/sora_chrome_in_use.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/ui/views/frame/sora_chrome_in_use.h
+@@ -0,0 +1,21 @@
++// Copyright 2026 The Sora Browser Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_VIEWS_FRAME_SORA_CHROME_IN_USE_H_
++#define CHROME_BROWSER_UI_VIEWS_FRAME_SORA_CHROME_IN_USE_H_
++
++namespace views {
++class View;
++}
++
++namespace sora {
++
++// Whether a menu is open in the window of `container`, or a bubble anchored to
++// something inside it. Chrome that hides by itself must stay while it is, or
++// the menu is left over nothing.
++bool HasOpenMenuOrBubble(const views::View* container);
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_UI_VIEWS_FRAME_SORA_CHROME_IN_USE_H_
+diff --git a/chrome/browser/ui/views/frame/sora_top_toolbar_reveal.cc b/chrome/browser/ui/views/frame/sora_top_toolbar_reveal.cc
+--- a/chrome/browser/ui/views/frame/sora_top_toolbar_reveal.cc
++++ b/chrome/browser/ui/views/frame/sora_top_toolbar_reveal.cc
+@@ -11,6 +11,7 @@
+ #include "chrome/browser/ui/views/frame/browser_view.h"
+ #include "chrome/browser/ui/views/frame/browser_widget.h"
+ #include "chrome/browser/ui/views/frame/layout/browser_view_layout_params.h"
++#include "chrome/browser/ui/views/frame/sora_chrome_in_use.h"
+ #include "chrome/browser/ui/views/frame/toolbar_button_provider.h"
+ #include "chrome/browser/ui/views/frame/top_container_view.h"
+ #include "chrome/browser/ui/views/toolbar/app_menu_control.h"
+@@ -149,7 +150,10 @@ bool SoraTopToolbarReveal::IsToolbarInUse() const {
+       browser_view_->toolbar_button_provider();
+   const AppMenuControl* const app_menu =
+       buttons ? buttons->GetAppMenuControl() : nullptr;
+-  return app_menu && app_menu->IsMenuShowing();
++  if (app_menu && app_menu->IsMenuShowing()) {
++    return true;
++  }
++  return wanted_ && sora::HasOpenMenuOrBubble(browser_view_->top_container());
+ }
+ 
+ gfx::Point SoraTopToolbarReveal::GetMousePosition() const {
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+@@ -47,6 +47,7 @@
+ #include "chrome/browser/ui/views/frame/frame_separator.h"
+ #include "chrome/browser/ui/views/frame/safe_invoke/safe_invoke.h"
+ #include "chrome/browser/ui/views/frame/shadow_frame_view.h"
++#include "chrome/browser/ui/views/frame/sora_chrome_in_use.h"
+ #include "chrome/browser/ui/views/frame/tab_strip_region_view.h"
+ #include "chrome/browser/ui/views/frame/top_container_view.h"
+ #include "chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h"
+@@ -90,6 +91,7 @@
+ #include "ui/compositor/scoped_layer_animation_settings.h"
+ #include "ui/display/screen.h"
+ #include "ui/events/event.h"
++#include "ui/events/event_observer.h"
+ #include "ui/gfx/animation/animation.h"
+ #include "ui/gfx/animation/tween.h"
+ #include "ui/gfx/canvas.h"
+@@ -107,6 +109,7 @@
+ #include "ui/views/controls/button/label_button.h"
+ #include "ui/views/controls/focus_ring.h"
+ #include "ui/views/controls/resize_area.h"
++#include "ui/views/event_monitor.h"
+ #include "ui/views/focus/focus_manager.h"
+ #include "ui/views/interaction/element_tracker_views.h"
+ #include "ui/views/layout/delegating_layout_manager.h"
+@@ -207,6 +210,11 @@ constexpr gfx::Tween::Type kSoraCompactShowTween =
+     gfx::Tween::ACCEL_LIN_DECEL_100_3;
+ constexpr gfx::Tween::Type kSoraCompactHideTween = gfx::Tween::FAST_OUT_SLOW_IN;
+ constexpr base::TimeDelta kSoraCompactKeepHoverDelay = base::Milliseconds(150);
++// As the hidden top toolbar (SoraTopToolbarReveal): a mouse that overshoots
++// the side of the window still shows the sidebar, which waits for it.
++constexpr int kSoraCompactEdge = 5;
++constexpr base::TimeDelta kSoraLeaveCheckDelay = base::Milliseconds(50);
++constexpr base::TimeDelta kSoraHideAfterLeavingDelay = base::Seconds(1);
+ 
+ constexpr base::TimeDelta kSoraWorkspaceSwitchDuration =
+     base::Milliseconds(250);
+@@ -416,6 +424,29 @@ END_METADATA
+ 
+ }  // namespace
+ 
++// Watches the mouse in the whole window: over the page the sidebar gets nothing.
++class VerticalTabStripRegionView::SoraEdgeObserver : public ui::EventObserver {
++ public:
++  explicit SoraEdgeObserver(VerticalTabStripRegionView* region_view)
++      : region_view_(region_view),
++        monitor_(views::EventMonitor::CreateWindowMonitor(
++            this,
++            region_view->GetWidget()->GetNativeWindow(),
++            {ui::EventType::kMouseMoved, ui::EventType::kMouseDragged,
++             ui::EventType::kMouseEntered, ui::EventType::kMouseExited})) {}
++  SoraEdgeObserver(const SoraEdgeObserver&) = delete;
++  SoraEdgeObserver& operator=(const SoraEdgeObserver&) = delete;
++  ~SoraEdgeObserver() override = default;
++
++  void OnEvent(const ui::Event& event) override {
++    region_view_->OnSoraWindowMouseEvent(event.type());
++  }
++
++ private:
++  const raw_ptr<VerticalTabStripRegionView> region_view_;
++  const std::unique_ptr<views::EventMonitor> monitor_;
++};
++
+ DEFINE_CLASS_CUSTOM_ELEMENT_EVENT_TYPE(VerticalTabStripRegionView,
+                                        kAnimationCompletedEvent);
+ 
+@@ -593,7 +624,7 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+ 
+   sora_compact_mode_.Init(
+       prefs::kSoraCompactModeEnabled, browser_view->GetProfile()->GetPrefs(),
+-      base::BindRepeating(&VerticalTabStripRegionView::OnSoraCompactModeChanged,
++      base::BindRepeating(&VerticalTabStripRegionView::OnSoraCompactPrefChanged,
+                           base::Unretained(this)));
+ 
+   state_controller_->SetDelegate(this);
+@@ -834,9 +865,13 @@ void VerticalTabStripRegionView::AddedToWidget() {
+   if (GetFocusManager()) {
+     GetFocusManager()->AddFocusChangeListener(&focus_listener_);
+   }
++  UpdateSoraEdgeObserver();
+ }
+ 
+ void VerticalTabStripRegionView::RemovedFromWidget() {
++  sora_edge_observer_.reset();
++  sora_leave_check_timer_.Stop();
++  sora_edge_hold_timer_.Stop();
+   paint_as_active_timer_.Stop();
+   paint_as_active_subscription_ = {};
+   if (GetFocusManager()) {
+@@ -1535,6 +1570,114 @@ double VerticalTabStripRegionView::GetSoraCompactRevealAmount() const {
+   return sora_compact_reveal_.GetCurrentValue();
+ }
+ 
++void VerticalTabStripRegionView::OnSoraCompactPrefChanged() {
++  // Over the page there is room for the whole sidebar, so it isn't left as
++  // icons there; without compact mode it goes back to them.
++  PrefService* const prefs = browser_view()->GetProfile()->GetPrefs();
++  if (state_controller_->ShouldDisplayVerticalTabs()) {
++    if (sora_compact_mode_.GetValue()) {
++      const bool collapsed = target_collapse_state_.collapsed;
++      sora_collapse_after_compact_ = collapsed;
++      prefs->SetBoolean(prefs::kSoraCompactModeCollapseAfter, collapsed);
++      if (collapsed) {
++        state_controller_->RequestCollapse(false);
++      }
++    } else if (sora_collapse_after_compact_.value_or(
++                   prefs->GetBoolean(prefs::kSoraCompactModeCollapseAfter)) &&
++               !target_collapse_state_.collapsed) {
++      state_controller_->RequestCollapse(true);
++    }
++  }
++  if (!sora_compact_mode_.GetValue()) {
++    sora_collapse_after_compact_.reset();
++  }
++  UpdateSoraEdgeObserver();
++  OnSoraCompactModeChanged();
++}
++
++void VerticalTabStripRegionView::UpdateSoraEdgeObserver() {
++  if (GetWidget() && sora_compact_mode_.GetValue()) {
++    if (!sora_edge_observer_) {
++      sora_edge_observer_ = std::make_unique<SoraEdgeObserver>(this);
++    }
++    return;
++  }
++  sora_edge_observer_.reset();
++  sora_leave_check_timer_.Stop();
++  sora_edge_hold_timer_.Stop();
++  sora_mouse_outside_ = false;
++  sora_edge_hold_ = false;
++}
++
++void VerticalTabStripRegionView::OnSoraWindowMouseEvent(ui::EventType type) {
++  if (type == ui::EventType::kMouseExited) {
++    // Leaving one part of the window for another also ends up here, but a move
++    // follows before the delay is over.
++    sora_leave_check_timer_.Start(
++        FROM_HERE, kSoraLeaveCheckDelay,
++        base::BindOnce(&VerticalTabStripRegionView::OnSoraMouseLeftWindow,
++                       base::Unretained(this),
++                       WasSoraMouseLeavingThroughSide()));
++    return;
++  }
++  sora_leave_check_timer_.Stop();
++  sora_mouse_outside_ = false;
++  if (sora_edge_hold_) {
++    // Back in time: from here on the panel's own hover counts.
++    sora_edge_hold_ = false;
++    sora_edge_hold_timer_.Stop();
++    HandleMouseExited();
++  }
++  gfx::Point mouse = display::Screen::Get()->GetCursorScreenPoint();
++  views::View::ConvertPointFromScreen(browser_view(), &mouse);
++  sora_previous_mouse_ =
++      type == ui::EventType::kMouseEntered ? mouse : sora_last_mouse_;
++  sora_last_mouse_ = mouse;
++}
++
++int VerticalTabStripRegionView::GetSoraMouseDistanceFromSide(
++    const gfx::Point& mouse) const {
++  return base::i18n::IsRTL() ? browser_view()->width() - 1 - mouse.x()
++                             : mouse.x();
++}
++
++bool VerticalTabStripRegionView::WasSoraMouseLeavingThroughSide() const {
++  if (sora_last_mouse_.y() < 0 ||
++      sora_last_mouse_.y() >= browser_view()->height()) {
++    return false;
++  }
++  // A fast mouse goes over the edge between two events: would the next step, or
++  // a somewhat longer one, have reached it?
++  const int distance = GetSoraMouseDistanceFromSide(sora_last_mouse_);
++  const int step =
++      distance - GetSoraMouseDistanceFromSide(sora_previous_mouse_);
++  return distance < kSoraCompactEdge ||
++         (step < 0 && distance + 2 * step <= 0);
++}
++
++void VerticalTabStripRegionView::OnSoraMouseLeftWindow(bool through_side) {
++  // On Wayland the cursor may still be reported where it left.
++  sora_mouse_outside_ = true;
++  if (!IsSoraCompactMode()) {
++    return;
++  }
++  if (through_side) {
++    sora_edge_hold_ = true;
++    sora_edge_hold_timer_.Start(
++        FROM_HERE, kSoraHideAfterLeavingDelay,
++        base::BindOnce(&VerticalTabStripRegionView::OnSoraEdgeHoldElapsed,
++                       base::Unretained(this)));
++  }
++  UpdateExpandOnHoverState(/*hovered=*/false);
++}
++
++void VerticalTabStripRegionView::OnSoraEdgeHoldElapsed() {
++  sora_edge_hold_ = false;
++  if (IsSoraCompactMode()) {
++    UpdateExpandOnHoverState(/*hovered=*/false);
++  }
++}
++
+ void VerticalTabStripRegionView::OnSoraCompactModeChanged() {
+   mouse_exit_timer_.Stop();
+   sora_compact_revealed_ = false;
+@@ -1600,13 +1743,23 @@ void VerticalTabStripRegionView::UpdateSoraCompactReveal(
+     AnimateSoraCompactReveal(false);
+     return;
+   }
++  const bool show =
++      sora_edge_hold_ || hovered.value_or(IsSoraCompactPanelHovered()) ||
++      (GetFocusManager() &&
++       IsInSoraCompactPanel(GetFocusManager()->GetFocusedView()));
++  if (!show && sora_compact_revealed_ && sora::HasOpenMenuOrBubble(this)) {
++    // Nothing says when it closes, so look again until it does.
++    mouse_exit_timer_.Start(
++        FROM_HERE, kSoraCompactKeepHoverDelay,
++        base::BindOnce(
++            &VerticalTabStripRegionView::OnSoraCompactExitDelayElapsed,
++            base::Unretained(this)));
++    return;
++  }
+   if (!widget->IsActive()) {
+     return;
+   }
+-  AnimateSoraCompactReveal(
+-      hovered.value_or(IsSoraCompactPanelHovered()) ||
+-      (GetFocusManager() &&
+-       IsInSoraCompactPanel(GetFocusManager()->GetFocusedView())));
++  AnimateSoraCompactReveal(show);
+ }
+ 
+ void VerticalTabStripRegionView::AnimateSoraCompactReveal(bool show) {
+@@ -1639,7 +1792,7 @@ void VerticalTabStripRegionView::OnSoraCompactExitDelayElapsed() {
+ }
+ 
+ bool VerticalTabStripRegionView::IsSoraCompactPanelHovered() const {
+-  if (!GetWidget() || !parent()) {
++  if (!GetWidget() || !parent() || sora_mouse_outside_) {
+     return false;
+   }
+   const gfx::Point cursor = display::Screen::Get()->GetCursorScreenPoint();
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
+@@ -30,6 +30,7 @@
+ #include "ui/base/interaction/element_tracker.h"
+ #include "ui/base/metadata/metadata_header_macros.h"
+ #include "ui/events/event_handler.h"
++#include "ui/events/types/event_type.h"
+ #include "ui/gfx/animation/slide_animation.h"
+ #include "ui/gfx/geometry/point.h"
+ #include "ui/views/accessible_pane_view.h"
+@@ -238,7 +239,16 @@ class VerticalTabStripRegionView final
+   void UpdateSoraWorkspaceSlide();
+   void EndSoraWorkspaceSlide();
+   void ResetSoraWidth();
++  void OnSoraCompactPrefChanged();
+   void OnSoraCompactModeChanged();
++  void UpdateSoraEdgeObserver();
++  void OnSoraWindowMouseEvent(ui::EventType type);
++  int GetSoraMouseDistanceFromSide(const gfx::Point& mouse) const;
++  // Whether the mouse was at the sidebar's side of the window, or about to
++  // cross it, when last seen.
++  bool WasSoraMouseLeavingThroughSide() const;
++  void OnSoraMouseLeftWindow(bool through_side);
++  void OnSoraEdgeHoldElapsed();
+   void OnAssemblyStageChanged() override;
+   void SoraUpdateAssembly();
+   void UpdateSoraCompactReveal(std::optional<bool> hovered);
+@@ -355,6 +365,16 @@ class VerticalTabStripRegionView final
+   base::OneShotTimer paint_as_active_timer_;
+   BooleanPrefMember sora_compact_mode_;
+   bool sora_compact_revealed_ = false;
++  // Whether leaving compact mode collapses the sidebar again.
++  std::optional<bool> sora_collapse_after_compact_;
++  class SoraEdgeObserver;
++  std::unique_ptr<SoraEdgeObserver> sora_edge_observer_;
++  gfx::Point sora_previous_mouse_;
++  gfx::Point sora_last_mouse_;
++  bool sora_mouse_outside_ = false;
++  bool sora_edge_hold_ = false;
++  base::OneShotTimer sora_leave_check_timer_;
++  base::OneShotTimer sora_edge_hold_timer_;
+   std::optional<bool> sora_assembly_;
+   int sora_toolbar_inset_ = 0;
+   gfx::SlideAnimation sora_compact_reveal_{this};
+diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
+--- a/chrome/common/pref_names.h
++++ b/chrome/common/pref_names.h
+@@ -1151,6 +1151,9 @@ inline constexpr char kVerticalTabsEverythingMenuLastPressed[] =
+     "vertical_tabs.everything_menu_last_pressed";
+ 
+ inline constexpr char kSoraCompactModeEnabled[] = "sora.compact_mode.enabled";
++// Whether the sidebar was collapsed when compact mode expanded it.
++inline constexpr char kSoraCompactModeCollapseAfter[] =
++    "sora.compact_mode.collapse_after";
+ inline constexpr char kSoraZappedElements[] = "sora.zapped_elements";
+ inline constexpr char kSoraSiteBoosts[] = "sora.site_boosts";
+ inline constexpr char kSoraTabArchiveAfterHours[] =

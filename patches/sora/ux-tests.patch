@@ -1,0 +1,86 @@
+diff --git a/chrome/browser/sora/sora_browsertest.cc b/chrome/browser/sora/sora_browsertest.cc
+--- a/chrome/browser/sora/sora_browsertest.cc
++++ b/chrome/browser/sora/sora_browsertest.cc
+@@ -83,6 +83,7 @@
+ #include "ui/base/clipboard/test/clipboard_test_util.h"
+ #include "ui/base/clipboard/test/test_clipboard.h"
+ #include "ui/base/l10n/l10n_util.h"
++#include "ui/events/event.h"
+ #include "ui/events/keycodes/dom/dom_code.h"
+ #include "ui/events/keycodes/dom/dom_key.h"
+ #include "ui/events/keycodes/dom/keycode_converter.h"
+@@ -341,6 +342,47 @@ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, CompactModeButton) {
+   }
+ }
+ 
++// CMP-02: over the page the sidebar is whole, and goes back to icons after.
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, CompactModeExpandsTheSidebar) {
++  auto* const state = tabs::VerticalTabStripStateController::From(browser());
++  state->RequestCollapse(true);
++  ASSERT_TRUE(base::test::RunUntil([&] { return state->IsCollapsed(); }));
++  EXPECT_TRUE(
++      chrome::ExecuteCommand(browser(), IDC_SORA_TOGGLE_COMPACT_MODE));
++  EXPECT_TRUE(prefs()->GetBoolean(prefs::kSoraCompactModeEnabled));
++  EXPECT_TRUE(base::test::RunUntil([&] { return !state->IsCollapsed(); }));
++  EXPECT_TRUE(
++      chrome::ExecuteCommand(browser(), IDC_SORA_TOGGLE_COMPACT_MODE));
++  EXPECT_FALSE(prefs()->GetBoolean(prefs::kSoraCompactModeEnabled));
++  EXPECT_TRUE(base::test::RunUntil([&] { return state->IsCollapsed(); }));
++}
++
++// ESP: moving a space, and the wheel over them.
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, SpacesMoveAndFollowTheWheel) {
++  ASSERT_TRUE(base::test::RunUntil(
++      [&] { return workspaces()->GetActiveWorkspace().has_value(); }));
++  const tab_groups::TabGroupId first = *workspaces()->GetActiveWorkspace();
++  workspaces()->CreateWorkspace(u"Second", std::u16string(),
++                                /*isolated=*/false);
++  ASSERT_TRUE(base::test::RunUntil([&] {
++    const auto active = workspaces()->GetActiveWorkspace();
++    return active && active != first;
++  }));
++  const tab_groups::TabGroupId second = *workspaces()->GetActiveWorkspace();
++  EXPECT_THAT(workspaces()->GetWorkspaces(),
++              testing::ElementsAre(first, second));
++  workspaces()->MoveTo(second, 0);
++  EXPECT_THAT(workspaces()->GetWorkspaces(),
++              testing::ElementsAre(second, first));
++  EXPECT_EQ(second, workspaces()->GetActiveWorkspace());
++  workspaces()->MoveTo(second, 1);
++  EXPECT_THAT(workspaces()->GetWorkspaces(),
++              testing::ElementsAre(first, second));
++  EXPECT_TRUE(
++      workspaces()->SwitchByWheel(ui::MouseWheelEvent::kWheelDelta));
++  EXPECT_EQ(first, workspaces()->GetActiveWorkspace());
++}
++
+ // VIS-09: back, forward and reload are in the sidebar, or in the toolbar while
+ // only the icons of the sidebar show.
+ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, NavigationButtonsFollowTheSidebar) {
+@@ -548,6 +590,26 @@ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, ArchivedTabReopensInItsIsolatedSpace) {
+   EXPECT_TRUE(prefs()->GetList(prefs::kSoraArchivedTabs).empty());
+ }
+ 
++// ARQ-05: the button of the message brings back what was archived last, without
++// leaving the tab in view.
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, UndoReopensTheLastArchivedTabs) {
++  content::WebContents* const before = active();
++  const int tabs = model()->count();
++  {
++    ScopedListPrefUpdate archived(prefs(), prefs::kSoraArchivedTabs);
++    for (const char* const page :
++         {"/title3.html", "/title2.html", "/title1.html"}) {
++      archived->Append(base::DictValue()
++                           .Set("url", Page("a.test", page).spec())
++                           .Set("title", page));
++    }
++  }
++  sora::ReopenLastArchivedTabs(browser(), 2);
++  EXPECT_EQ(tabs + 2, model()->count());
++  EXPECT_EQ(before, active());
++  EXPECT_EQ(1u, prefs()->GetList(prefs::kSoraArchivedTabs).size());
++}
++
+ // ATU-05: the update restarts the browser with its session.
+ class SoraRestartBrowserTest : public SoraBrowserTest {
+  public:
