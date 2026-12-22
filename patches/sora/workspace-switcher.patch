@@ -1,0 +1,593 @@
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -9816,4 +9816,5 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+ <translation id="845624849860423008">Apps conectados ao Claude no kAIri</translation>
+ <translation id="9172757014939383258">Deixa o kAIri usar o que você conectou ao Claude, como Gmail e Google Agenda, e ler arquivos do seu computador. Uma página pode tentar enganá-lo, então o kAIri mostra cada uso antes e espera seu sim. Precisa do kAIri ligado, com o Claude.</translation>
+ <translation id="879895567090077598">Ligar ou desligar o modo compacto</translation>
++<translation id="4386017911756345471">Todos os espaços</translation>
+ </translationbundle>
+\ No newline at end of file
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -759,4 +759,7 @@
+   <message name="IDS_SORA_SHORTCUT_COMPACT_MODE" desc="Keyboard shortcut list: turn compact mode (sidebar hidden until hovered) on or off.">
+     Turn compact mode on or off
+   </message>
++  <message name="IDS_SORA_WORKSPACE_ALL" desc="Tooltip of the button after the spaces that fit in the sidebar: opens a menu with all of them.">
++    All spaces
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc b/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc
+--- a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc
++++ b/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.cc
+@@ -25,6 +25,7 @@
+ #include "ui/base/accelerators/accelerator.h"
+ #include "ui/base/l10n/l10n_util.h"
+ #include "ui/base/metadata/metadata_impl_macros.h"
++#include "ui/base/mojom/menu_source_type.mojom-shared.h"
+ #include "ui/base/ui_base_types.h"
+ #include "ui/color/color_id.h"
+ #include "ui/color/color_provider.h"
+@@ -46,6 +47,8 @@
+ #include "ui/views/controls/focus_ring.h"
+ #include "ui/views/controls/highlight_path_generator.h"
+ #include "ui/views/controls/label.h"
++#include "ui/views/controls/menu/menu_runner.h"
++#include "ui/views/controls/menu/menu_types.h"
+ #include "ui/views/controls/button/md_text_button.h"
+ #include "ui/views/controls/textfield/textfield.h"
+ #include "ui/views/layout/box_layout.h"
+@@ -68,6 +71,9 @@ constexpr float kSoraIndicatorBackplateRadius = 6.0f;
+ constexpr int kSoraWorkspaceButtonSize = 30;
+ constexpr float kSoraWorkspaceButtonRadius = 6.0f;
+ constexpr int kSoraWorkspaceButtonGap = 4;
++constexpr size_t kSoraMaxVerticalButtons = 5;
++constexpr float kSoraAllWorkspacesDotRadius = 1.5f;
++constexpr float kSoraAllWorkspacesDotSpacing = 5.0f;
+ constexpr float kSoraWorkspaceDotDiameter = 8.0f;
+ constexpr float kSoraInactiveWorkspaceOpacity = 0.7f;
+ constexpr int kSoraWorkspaceEmojiFontSize = 14;
+@@ -176,6 +182,46 @@ class SoraWorkspaceButton : public views::Button {
+   SoraWorkspaceButton& operator=(const SoraWorkspaceButton&) = delete;
+   ~SoraWorkspaceButton() override = default;
+ 
++  const tab_groups::TabGroupId& workspace() const { return workspace_; }
++
++  bool OnMousePressed(const ui::MouseEvent& event) override {
++    dragged_ = false;
++    press_point_ = views::View::ConvertPointToTarget(this, parent(),
++                                                     event.location());
++    return views::Button::OnMousePressed(event);
++  }
++
++  bool OnMouseDragged(const ui::MouseEvent& event) override {
++    const gfx::Point point =
++        views::View::ConvertPointToTarget(this, parent(), event.location());
++    if (!event.IsOnlyLeftMouseButton() ||
++        (!dragged_ && !ExceededDragThreshold(point - press_point_))) {
++      return views::Button::OnMouseDragged(event);
++    }
++    dragged_ = true;
++    SetState(STATE_PRESSED);
++    if (auto* const switcher =
++            views::AsViewClass<SoraWorkspaceSwitcher>(parent())) {
++      switcher->OnButtonDragged(workspace_, point);
++    }
++    return true;
++  }
++
++  void OnMouseReleased(const ui::MouseEvent& event) override {
++    if (dragged_) {
++      // The end of a drag is no click.
++      dragged_ = false;
++      SetState(HitTestPoint(event.location()) ? STATE_HOVERED : STATE_NORMAL);
++      return;
++    }
++    views::Button::OnMouseReleased(event);
++  }
++
++  void OnMouseCaptureLost() override {
++    dragged_ = false;
++    views::Button::OnMouseCaptureLost();
++  }
++
+   void SetData(const std::u16string& name,
+                const std::u16string& icon,
+                tab_groups::TabGroupColorId color,
+@@ -245,11 +291,57 @@ class SoraWorkspaceButton : public views::Button {
+   std::u16string icon_;
+   tab_groups::TabGroupColorId color_ = tab_groups::TabGroupColorId::kGrey;
+   bool active_ = false;
++  bool dragged_ = false;
++  gfx::Point press_point_;
+ };
+ 
+ BEGIN_METADATA(SoraWorkspaceButton)
+ END_METADATA
+ 
++// Three dots, looking like the buttons of the spaces.
++class SoraAllWorkspacesButton : public views::Button {
++  METADATA_HEADER(SoraAllWorkspacesButton, views::Button)
++
++ public:
++  explicit SoraAllWorkspacesButton(PressedCallback callback)
++      : views::Button(std::move(callback)) {
++    const std::u16string name =
++        l10n_util::GetStringUTF16(IDS_SORA_WORKSPACE_ALL);
++    SetTooltipText(name);
++    GetViewAccessibility().SetName(name);
++    GetViewAccessibility().SetHasPopup(ax::mojom::HasPopup::kMenu);
++    views::InstallRoundRectHighlightPathGenerator(
++        this, gfx::Insets(), static_cast<int>(kSoraWorkspaceButtonRadius));
++    views::FocusRing::Install(this);
++  }
++  SoraAllWorkspacesButton(const SoraAllWorkspacesButton&) = delete;
++  SoraAllWorkspacesButton& operator=(const SoraAllWorkspacesButton&) = delete;
++  ~SoraAllWorkspacesButton() override = default;
++
++ protected:
++  void PaintButtonContents(gfx::Canvas* canvas) override {
++    cc::PaintFlags flags;
++    flags.setAntiAlias(true);
++    if (GetState() == STATE_HOVERED || GetState() == STATE_PRESSED) {
++      flags.setColor(GetColorProvider()->GetColor(
++          kColorToolbarBackgroundSubtleEmphasis));
++      canvas->DrawRoundRect(gfx::RectF(GetLocalBounds()),
++                            kSoraWorkspaceButtonRadius, flags);
++    }
++    flags.setColor(GetColorProvider()->GetColor(kColorToolbarButtonIcon));
++    const gfx::PointF center = gfx::RectF(GetLocalBounds()).CenterPoint();
++    for (const int i : {-1, 0, 1}) {
++      canvas->DrawCircle(
++          gfx::PointF(center.x() + i * kSoraAllWorkspacesDotSpacing,
++                      center.y()),
++          kSoraAllWorkspacesDotRadius, flags);
++    }
++  }
++};
++
++BEGIN_METADATA(SoraAllWorkspacesButton)
++END_METADATA
++
+ }  // namespace
+ 
+ 
+@@ -375,6 +467,12 @@ bool SoraWorkspaceIndicator::OnMousePressed(const ui::MouseEvent& event) {
+   return views::Button::OnMousePressed(event);
+ }
+ 
++bool SoraWorkspaceIndicator::OnMouseWheel(const ui::MouseWheelEvent& event) {
++  return controller_ && controller_->SwitchByWheel(
++                            event.y_offset() ? event.y_offset()
++                                             : event.x_offset());
++}
++
+ bool SoraWorkspaceIndicator::HandleKeyEvent(views::Textfield* sender,
+                                             const ui::KeyEvent& key_event) {
+   if (key_event.type() != ui::EventType::kKeyPressed) {
+@@ -495,9 +593,9 @@ END_METADATA
+ SoraWorkspaceSwitcher::SoraWorkspaceSwitcher(
+     base::WeakPtr<SoraWorkspacesController> controller)
+     : controller_(std::move(controller)) {
+-  SetLayoutManager(std::make_unique<views::BoxLayout>(
+-      views::BoxLayout::Orientation::kHorizontal, gfx::Insets(),
+-      kSoraWorkspaceButtonGap));
++  all_button_ = AddChildView(
++      std::make_unique<SoraAllWorkspacesButton>(base::BindRepeating(
++          &SoraWorkspaceSwitcher::ShowAllWorkspaces, base::Unretained(this))));
+   Update();
+ }
+ 
+@@ -522,17 +620,38 @@ void SoraWorkspaceSwitcher::Update() {
+   if (entries == entries_) {
+     return;
+   }
+-  const bool same_workspaces = std::ranges::equal(
+-      entries, entries_, {}, &Entry::id, &Entry::id);
++  const bool same_workspaces =
++      entries.size() == entries_.size() &&
++      std::ranges::is_permutation(entries, entries_, {}, &Entry::id,
++                                  &Entry::id);
+   entries_ = std::move(entries);
+-  if (!same_workspaces) {
+-    RemoveAllChildViews();
+-    for (const Entry& entry : entries_) {
+-      AddChildView(
+-          std::make_unique<SoraWorkspaceButton>(controller_, entry.id));
++  if (same_workspaces) {
++    // Moved, not made again: one of them may be under a drag.
++    for (size_t i = 0; i < entries_.size(); ++i) {
++      for (size_t j = i; j < entries_.size(); ++j) {
++        auto* const button =
++            views::AsViewClass<SoraWorkspaceButton>(children()[j].get());
++        if (button && button->workspace() == entries_[i].id) {
++          if (i != j) {
++            ReorderChildView(button, i);
++          }
++          break;
++        }
++      }
++    }
++  } else {
++    while (children().size() > 1) {
++      RemoveChildViewT(children().front().get());
++    }
++    for (size_t i = 0; i < entries_.size(); ++i) {
++      AddChildViewAt(
++          std::make_unique<SoraWorkspaceButton>(controller_, entries_[i].id),
++          i);
+     }
+     PreferredSizeChanged();
+   }
++  // Which ones show depends on the active one.
++  InvalidateLayout();
+   for (size_t i = 0; i < entries_.size(); ++i) {
+     auto* const button =
+         views::AsViewClass<SoraWorkspaceButton>(children()[i]);
+@@ -543,6 +662,118 @@ void SoraWorkspaceSwitcher::Update() {
+   }
+ }
+ 
++void SoraWorkspaceSwitcher::SetVertical(bool vertical) {
++  if (vertical == vertical_) {
++    return;
++  }
++  vertical_ = vertical;
++  PreferredSizeChanged();
++  InvalidateLayout();
++}
++
++gfx::Size SoraWorkspaceSwitcher::GetSizeFor(size_t buttons) const {
++  if (buttons == 0) {
++    return gfx::Size();
++  }
++  const int length = static_cast<int>(buttons) *
++                         (kSoraWorkspaceButtonSize + kSoraWorkspaceButtonGap) -
++                     kSoraWorkspaceButtonGap;
++  return vertical_ ? gfx::Size(kSoraWorkspaceButtonSize, length)
++                   : gfx::Size(length, kSoraWorkspaceButtonSize);
++}
++
++gfx::Size SoraWorkspaceSwitcher::CalculatePreferredSize(
++    const views::SizeBounds& available_size) const {
++  return GetSizeFor(vertical_
++                        ? std::min(entries_.size(), kSoraMaxVerticalButtons)
++                        : entries_.size());
++}
++
++gfx::Size SoraWorkspaceSwitcher::GetMinimumSize() const {
++  return GetSizeFor(std::min<size_t>(entries_.size(), 2));
++}
++
++void SoraWorkspaceSwitcher::Layout(PassKey) {
++  const int step = kSoraWorkspaceButtonSize + kSoraWorkspaceButtonGap;
++  const int length = vertical_ ? height() : width();
++  const size_t places = static_cast<size_t>(
++      std::max(1, (length + kSoraWorkspaceButtonGap) / step));
++  const size_t count = entries_.size();
++  const bool all_fit = count <= places;
++  const size_t shown =
++      all_fit ? count : std::max<size_t>(1, places - 1);
++  size_t first = 0;
++  if (!all_fit) {
++    const auto active = std::ranges::find(entries_, true, &Entry::active);
++    const size_t index =
++        active == entries_.end() ? 0 : active - entries_.begin();
++    first = std::min(index - std::min(index, shown / 2), count - shown);
++  }
++  int position = 0;
++  const auto place = [&](views::View* button, bool visible) {
++    button->SetVisible(visible);
++    if (!visible) {
++      return;
++    }
++    button->SetBoundsRect(gfx::Rect(
++        vertical_ ? 0 : position, vertical_ ? position : 0,
++        kSoraWorkspaceButtonSize, kSoraWorkspaceButtonSize));
++    position += step;
++  };
++  for (size_t i = 0; i < count; ++i) {
++    place(children()[i].get(), i >= first && i < first + shown);
++  }
++  place(all_button_.get(), !all_fit && places > 1);
++}
++
++bool SoraWorkspaceSwitcher::OnMouseWheel(const ui::MouseWheelEvent& event) {
++  return controller_ && controller_->SwitchByWheel(
++                            event.y_offset() ? event.y_offset()
++                                             : event.x_offset());
++}
++
++void SoraWorkspaceSwitcher::OnButtonDragged(
++    const tab_groups::TabGroupId& workspace,
++    const gfx::Point& point) {
++  for (size_t i = 0; controller_ && i < entries_.size(); ++i) {
++    const views::View* const button = children()[i].get();
++    if (button->GetVisible() && entries_[i].id != workspace &&
++        button->GetMirroredBounds().Contains(point)) {
++      controller_->MoveTo(workspace, i);
++      return;
++    }
++  }
++}
++
++void SoraWorkspaceSwitcher::ShowAllWorkspaces() {
++  menu_runner_.reset();
++  menu_model_ = std::make_unique<ui::SimpleMenuModel>(this);
++  menu_workspaces_.clear();
++  for (const Entry& entry : entries_) {
++    menu_model_->AddCheckItem(
++        static_cast<int>(menu_workspaces_.size()),
++        entry.icon.empty() ? entry.name : entry.icon + u" " + entry.name);
++    menu_workspaces_.push_back(entry.id);
++  }
++  menu_runner_ = std::make_unique<views::MenuRunner>(
++      menu_model_.get(), views::MenuRunner::NO_FLAGS);
++  menu_runner_->RunMenuAt(GetWidget(), nullptr,
++                          all_button_->GetAnchorBoundsInScreen(),
++                          views::MenuAnchorPosition::kTopLeft,
++                          ui::mojom::MenuSourceType::kNone);
++}
++
++bool SoraWorkspaceSwitcher::IsCommandIdChecked(int command_id) const {
++  return controller_ &&
++         controller_->GetActiveWorkspace() == menu_workspaces_[command_id];
++}
++
++void SoraWorkspaceSwitcher::ExecuteCommand(int command_id, int event_flags) {
++  if (controller_) {
++    controller_->SwitchTo(menu_workspaces_[command_id]);
++  }
++}
++
+ bool SoraWorkspaceSwitcher::IsPointOnButton(const gfx::Point& point) const {
+   for (const views::View* child : children()) {
+     gfx::Point point_in_child = point;
+diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h b/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h
+--- a/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h
++++ b/chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h
+@@ -5,6 +5,7 @@
+ #ifndef CHROME_BROWSER_UI_VIEWS_TABS_VERTICAL_SORA_WORKSPACE_VIEWS_H_
+ #define CHROME_BROWSER_UI_VIEWS_TABS_VERTICAL_SORA_WORKSPACE_VIEWS_H_
+ 
++#include <memory>
+ #include <optional>
+ #include <string>
+ #include <vector>
+@@ -16,6 +17,7 @@
+ #include "components/tab_groups/tab_group_id.h"
+ #include "ui/base/metadata/metadata_header_macros.h"
+ #include "ui/gfx/geometry/rect.h"
++#include "ui/menus/simple_menu_model.h"
+ #include "ui/views/controls/button/button.h"
+ #include "ui/views/controls/textfield/textfield_controller.h"
+ #include "ui/views/view.h"
+@@ -25,6 +27,7 @@ class SoraWorkspacesController;
+ namespace views {
+ class Label;
+ class MdTextButton;
++class MenuRunner;
+ class Textfield;
+ }  // namespace views
+ 
+@@ -50,6 +53,7 @@ class SoraWorkspaceIndicator : public views::Button,
+   void AddedToWidget() override;
+   void RemovedFromWidget() override;
+   bool OnMousePressed(const ui::MouseEvent& event) override;
++  bool OnMouseWheel(const ui::MouseWheelEvent& event) override;
+ 
+   bool HandleKeyEvent(views::Textfield* sender,
+                       const ui::KeyEvent& key_event) override;
+@@ -75,7 +79,11 @@ class SoraWorkspaceIndicator : public views::Button,
+   base::CallbackListSubscription paint_as_active_subscription_;
+ };
+ 
+-class SoraWorkspaceSwitcher : public views::View {
++// The spaces as buttons, in a row or, in the collapsed sidebar, in a column.
++// When they don't all fit, the ones around the active one show, and a last
++// button lists them all.
++class SoraWorkspaceSwitcher : public views::View,
++                              public ui::SimpleMenuModel::Delegate {
+   METADATA_HEADER(SoraWorkspaceSwitcher, views::View)
+ 
+  public:
+@@ -86,9 +94,25 @@ class SoraWorkspaceSwitcher : public views::View {
+   ~SoraWorkspaceSwitcher() override;
+ 
+   void Update();
++  void SetVertical(bool vertical);
+ 
+   bool IsPointOnButton(const gfx::Point& point) const;
+ 
++  // `point`, in this view, is where the button of `workspace` is dragged to.
++  void OnButtonDragged(const tab_groups::TabGroupId& workspace,
++                       const gfx::Point& point);
++
++  // views::View:
++  gfx::Size CalculatePreferredSize(
++      const views::SizeBounds& available_size) const override;
++  gfx::Size GetMinimumSize() const override;
++  void Layout(PassKey) override;
++  bool OnMouseWheel(const ui::MouseWheelEvent& event) override;
++
++  // ui::SimpleMenuModel::Delegate:
++  bool IsCommandIdChecked(int command_id) const override;
++  void ExecuteCommand(int command_id, int event_flags) override;
++
+  private:
+   struct Entry {
+     tab_groups::TabGroupId id;
+@@ -101,7 +125,15 @@ class SoraWorkspaceSwitcher : public views::View {
+   };
+ 
+   base::WeakPtr<SoraWorkspacesController> controller_;
++  gfx::Size GetSizeFor(size_t buttons) const;
++  void ShowAllWorkspaces();
++
+   std::vector<Entry> entries_;
++  bool vertical_ = false;
++  raw_ptr<views::Button> all_button_ = nullptr;
++  std::vector<tab_groups::TabGroupId> menu_workspaces_;
++  std::unique_ptr<ui::SimpleMenuModel> menu_model_;
++  std::unique_ptr<views::MenuRunner> menu_runner_;
+ };
+ 
+ class SoraWorkspaceCreator : public views::View,
+diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
+--- a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
++++ b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.cc
+@@ -5,6 +5,7 @@
+ #include "chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h"
+ 
+ #include <algorithm>
++#include <cstdlib>
+ #include <utility>
+ 
+ #include "base/feature_list.h"
+@@ -38,6 +39,7 @@
+ #include "third_party/icu/source/common/unicode/uchar.h"
+ #include "third_party/icu/source/common/unicode/utf16.h"
+ #include "ui/base/l10n/l10n_util.h"
++#include "ui/events/event.h"
+ #include "ui/views/view.h"
+ #include "ui/views/widget/widget.h"
+ #include "url/gurl.h"
+@@ -50,6 +52,11 @@ std::u16string DefaultWorkspaceName() {
+ 
+ constexpr base::TimeDelta kSoraRetryDelay = base::Milliseconds(250);
+ 
++// A touchpad sends many small steps: they add up to one of a mouse wheel, and
++// one gesture doesn't run through all the spaces.
++constexpr base::TimeDelta kSoraWheelGestureGap = base::Milliseconds(300);
++constexpr base::TimeDelta kSoraWheelSwitchInterval = base::Milliseconds(200);
++
+ constexpr char16_t kSoraIconSeparator = u' ';
+ 
+ bool IsEmojiGrapheme(std::u16string_view grapheme) {
+@@ -193,6 +200,55 @@ void SoraWorkspacesController::SwitchTo(
+   }
+ }
+ 
++bool SoraWorkspacesController::SwitchByWheel(int offset) {
++  const std::vector<tab_groups::TabGroupId> workspaces = GetWorkspaces();
++  const std::optional<tab_groups::TabGroupId> active = GetActiveWorkspace();
++  const auto it = active ? std::ranges::find(workspaces, *active)
++                         : workspaces.end();
++  if (workspaces.size() < 2 || it == workspaces.end()) {
++    return false;
++  }
++  const base::TimeTicks now = base::TimeTicks::Now();
++  if (now - last_wheel_ > kSoraWheelGestureGap) {
++    wheel_offset_ = 0;
++  }
++  last_wheel_ = now;
++  if (now - last_wheel_switch_ < kSoraWheelSwitchInterval) {
++    return true;
++  }
++  wheel_offset_ += offset;
++  if (std::abs(wheel_offset_) < ui::MouseWheelEvent::kWheelDelta) {
++    return true;
++  }
++  const bool previous = wheel_offset_ > 0;
++  wheel_offset_ = 0;
++  if (previous ? it == workspaces.begin() : it + 1 == workspaces.end()) {
++    return true;
++  }
++  last_wheel_switch_ = now;
++  SwitchTo(previous ? *(it - 1) : *(it + 1));
++  return true;
++}
++
++void SoraWorkspacesController::MoveTo(const tab_groups::TabGroupId& workspace,
++                                      size_t index) {
++  const std::vector<tab_groups::TabGroupId> workspaces = GetWorkspaces();
++  const std::optional<size_t> from = GetWorkspaceIndex(workspace);
++  if (!from || index >= workspaces.size() || *from == index ||
++      !model_->delegate()->IsTabStripEditable()) {
++    return;
++  }
++  TabGroupModel* const group_model = model_->group_model();
++  const gfx::Range moved = group_model->GetTabGroup(workspace)->ListTabs();
++  const gfx::Range target =
++      group_model->GetTabGroup(workspaces[index])->ListTabs();
++  // Where its first tab ends up, once its tabs are out of the way.
++  model_->MoveGroupTo(workspace,
++                      static_cast<int>(index < *from
++                                           ? target.start()
++                                           : target.end() - moved.length()));
++}
++
+ void SoraWorkspacesController::RequestCreateWorkspace() {
+   if (!IsEnabled()) {
+     return;
+diff --git a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
+--- a/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
++++ b/chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h
+@@ -63,6 +63,11 @@ class SoraWorkspacesController : public TabStripModelObserver {
+   std::u16string GetIcon(const tab_groups::TabGroupId& workspace) const;
+ 
+   void SwitchTo(const tab_groups::TabGroupId& workspace);
++  // Switches to the space before or after, for a mouse wheel over the spaces.
++  // Returns whether there is more than one.
++  bool SwitchByWheel(int offset);
++  // Moves the space to the place that another one has in GetWorkspaces().
++  void MoveTo(const tab_groups::TabGroupId& workspace, size_t index);
+   void RequestCreateWorkspace();
+   base::CallbackListSubscription RegisterOnCreateRequested(
+       base::RepeatingClosure callback);
+@@ -145,6 +150,10 @@ class SoraWorkspacesController : public TabStripModelObserver {
+ 
+   std::map<tabs::TabHandle, std::string> deleted_space_tabs_;
+ 
++  int wheel_offset_ = 0;
++  base::TimeTicks last_wheel_;
++  base::TimeTicks last_wheel_switch_;
++
+   bool update_pending_ = false;
+   std::vector<tabs::TabHandle> tabs_to_route_;
+   base::RepeatingClosureList on_changed_callbacks_;
+diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
+--- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
++++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
+@@ -179,8 +179,12 @@ void VerticalTabStripBottomContainer::UpdateButtonStyles(bool collapsed) {
+   if (sora_footer_mode_) {
+     SetCrossAxisAlignment(views::LayoutAlignment::kEnd);
+   }
+-  // Collapsed, the footer is a column with Downloads over the collapse button.
++  // Collapsed, the footer is a column, with the spaces between Downloads and
++  // the collapse button.
+   sora_footer_->SetOrientation(orientation);
++  if (sora_workspace_switcher_) {
++    sora_workspace_switcher_->SetVertical(collapsed);
++  }
+   sora_footer_->SetProperty(
+       views::kFlexBehaviorKey,
+       collapsed ? views::FlexSpecification()
+@@ -221,9 +225,10 @@ void VerticalTabStripBottomContainer::SetSoraWorkspaces(
+     index = sora_footer_->GetIndexOf(sora_collapse_button_).value_or(index);
+   }
+   auto switcher = std::make_unique<SoraWorkspaceSwitcher>(workspaces);
++  switcher->SetVertical(!sora_footer_mode_);
+   switcher->SetProperty(
+       views::kFlexBehaviorKey,
+-      views::FlexSpecification(views::MinimumFlexSizeRule::kScaleToZero,
++      views::FlexSpecification(views::MinimumFlexSizeRule::kScaleToMinimum,
+                                views::MaximumFlexSizeRule::kPreferred));
+   sora_workspace_switcher_ =
+       sora_footer_->AddChildViewAt(std::move(switcher), index++);
+@@ -267,13 +272,6 @@ void VerticalTabStripBottomContainer::UpdateSoraWorkspaces() {
+ }
+ 
+ void VerticalTabStripBottomContainer::UpdateSoraFooterVisibility() {
+-  for (views::View* view :
+-       {static_cast<views::View*>(sora_workspace_switcher_.get()),
+-        static_cast<views::View*>(sora_new_workspace_button_.get())}) {
+-    if (view) {
+-      view->SetVisible(sora_footer_mode_);
+-    }
+-  }
+   new_tab_button_->SetVisible(
+       !sora_footer_mode_ &&
+       (!sora_new_tab_action_ || sora_new_tab_action_->GetVisible()));

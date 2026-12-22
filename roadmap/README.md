@@ -77,13 +77,12 @@ the feature: extending what exists costs far less than reimplementing it.
 Zen's own features come to Sora too, not just the look. Whatever in Zen is just the Firefox
 default stays with the Chromium default.
 
-- [ ] Compact mode, what is missing: spring with overshoot, reveal when leaving the window near
-  the edge, Ctrl+Alt+C shortcut.
+- [ ] Compact mode, what is missing: spring with overshoot.
 - [ ] Essentials, what is missing: limit of 12, 6/2px grid padding, 0.3s transition, unread dot, favicon instead of the audio indicator.
 - [ ] Workspaces, what is missing: theme cross-fade on switch (needs a snapshot of the frame or
   interpolating the `ColorProvider` colors), the outgoing list moving together with the incoming
   one in the switch animation, picking the icon from a picker (today the emoji is typed into the
-  name, Win+.), "+" menu (folder, empty split, new tab), drag to reorder, Ctrl + mouse wheel,
+  name, Win+.), "+" menu (folder, empty split, new tab), Ctrl + mouse wheel over the whole sidebar,
   workspace list in the context menu, the same workspaces in every window, the same group (not a
   new one) when reopening the workspace of the last closed tab.
 - [ ] Split view, what is missing: 2px outline in the Zen color on the active pane only (today

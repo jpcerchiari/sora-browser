@@ -1,0 +1,375 @@
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -9817,4 +9817,5 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+ <translation id="9172757014939383258">Deixa o kAIri usar o que você conectou ao Claude, como Gmail e Google Agenda, e ler arquivos do seu computador. Uma página pode tentar enganá-lo, então o kAIri mostra cada uso antes e espera seu sim. Precisa do kAIri ligado, com o Claude.</translation>
+ <translation id="879895567090077598">Ligar ou desligar o modo compacto</translation>
+ <translation id="4386017911756345471">Todos os espaços</translation>
++<translation id="4444796848831504670">{COUNT, plural, =1 {Aba parada arquivada} one {# aba parada arquivada} other {# abas paradas arquivadas}}</translation>
+ </translationbundle>
+\ No newline at end of file
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -762,4 +762,10 @@
+   <message name="IDS_SORA_WORKSPACE_ALL" desc="Tooltip of the button after the spaces that fit in the sidebar: opens a menu with all of them.">
+     All spaces
+   </message>
++  <message name="IDS_SORA_ARCHIVE_TOAST" desc="Message shown after Sora closed tabs that went unused and kept them in the archive. The button next to it undoes it.">
++    {COUNT, plural, =1 {Unused tab archived} other {# unused tabs archived}}
++  </message>
++  <message name="IDS_SORA_ARCHIVE_UNDO" desc="Button of the message shown after Sora archived unused tabs: opens them again.">
++    Undo
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/sora/sora_tab_archive.cc b/chrome/browser/sora/sora_tab_archive.cc
+--- a/chrome/browser/sora/sora_tab_archive.cc
++++ b/chrome/browser/sora/sora_tab_archive.cc
+@@ -5,6 +5,7 @@
+ #include "chrome/browser/sora/sora_tab_archive.h"
+ 
+ #include <map>
++#include <utility>
+ #include <vector>
+ 
+ #include "base/strings/utf_string_conversions.h"
+@@ -29,10 +30,19 @@ namespace sora {
+ namespace {
+ 
+ constexpr base::TimeDelta kSweepInterval = base::Minutes(10);
+-constexpr int kDefaultArchiveAfterHours = 12;
++constexpr int kDefaultArchiveAfterHours = 7 * 24;
++
++TabsArchivedCallback& GetTabsArchivedCallback() {
++  static base::NoDestructor<TabsArchivedCallback> callback;
++  return *callback;
++}
+ 
+ }  // namespace
+ 
++void SetTabsArchivedCallback(TabsArchivedCallback callback) {
++  GetTabsArchivedCallback() = std::move(callback);
++}
++
+ TabArchiveService::TabArchiveService(Profile* profile) : profile_(profile) {
+   timer_.Start(FROM_HERE, kSweepInterval, this, &TabArchiveService::Sweep);
+ }
+@@ -49,11 +59,15 @@ void TabArchiveService::Sweep() {
+   const base::Time cutoff = now - base::Hours(hours);
+ 
+   std::vector<tabs::TabHandle> idle;
++  BrowserWindowInterface* active_browser = nullptr;
+   ProfileBrowserCollection::GetForProfile(profile_)->ForEach(
+-      [&idle, cutoff](BrowserWindowInterface* browser) {
++      [&idle, &active_browser, cutoff](BrowserWindowInterface* browser) {
+         if (browser->GetType() != BrowserWindowInterface::Type::TYPE_NORMAL) {
+           return true;
+         }
++        if (browser->IsActive()) {
++          active_browser = browser;
++        }
+         TabStripModel* const model = browser->GetTabStripModel();
+         std::map<tab_groups::TabGroupId, int> left_in_space;
+         for (int i = 0; i < model->count(); ++i) {
+@@ -79,10 +93,12 @@ void TabArchiveService::Sweep() {
+         }
+         return true;
+       });
+-  if (idle.empty()) {
++  // Not behind the user's back: without a window to say it in, they wait.
++  if (idle.empty() || !active_browser) {
+     return;
+   }
+ 
++  int archived = 0;
+   ScopedListPrefUpdate update(prefs, prefs::kSoraArchivedTabs);
+   for (const tabs::TabHandle& handle : idle) {
+     tabs::TabInterface* const tab = handle.Get();
+@@ -105,6 +121,7 @@ void TabArchiveService::Sweep() {
+                                       ->title()));
+     }
+     update->Insert(update->begin(), base::Value(std::move(entry)));
++    ++archived;
+     const int index = model->GetIndexOfTab(tab);
+     if (index != TabStripModel::kNoTab) {
+       model->CloseWebContentsAt(index, TabCloseTypes::CLOSE_NONE);
+@@ -113,6 +130,9 @@ void TabArchiveService::Sweep() {
+   while (update->size() > kMaxArchivedTabs) {
+     update->erase(update->end() - 1);
+   }
++  if (archived > 0 && GetTabsArchivedCallback()) {
++    GetTabsArchivedCallback().Run(active_browser, archived);
++  }
+ }
+ 
+ // static
+diff --git a/chrome/browser/sora/sora_tab_archive.h b/chrome/browser/sora/sora_tab_archive.h
+--- a/chrome/browser/sora/sora_tab_archive.h
++++ b/chrome/browser/sora/sora_tab_archive.h
+@@ -7,6 +7,7 @@
+ 
+ #include <memory>
+ 
++#include "base/functional/callback.h"
+ #include "base/memory/raw_ptr.h"
+ #include "base/no_destructor.h"
+ #include "base/time/time.h"
+@@ -14,12 +15,19 @@
+ #include "chrome/browser/profiles/profile_keyed_service_factory.h"
+ #include "components/keyed_service/core/keyed_service.h"
+ 
++class BrowserWindowInterface;
+ class Profile;
+ 
+ namespace sora {
+ 
+ inline constexpr size_t kMaxArchivedTabs = 50;
+ 
++// Runs with the active window after tabs were archived, and how many. Set by
++// ToastService, which shows it: this target can't depend on the toasts.
++using TabsArchivedCallback =
++    base::RepeatingCallback<void(BrowserWindowInterface*, int)>;
++void SetTabsArchivedCallback(TabsArchivedCallback callback);
++
+ class TabArchiveService : public KeyedService {
+  public:
+   explicit TabArchiveService(Profile* profile);
+diff --git a/chrome/browser/ui/toasts/api/toast_id.cc b/chrome/browser/ui/toasts/api/toast_id.cc
+--- a/chrome/browser/ui/toasts/api/toast_id.cc
++++ b/chrome/browser/ui/toasts/api/toast_id.cc
+@@ -11,6 +11,8 @@
+ 
+ std::string_view GetToastName(ToastId toast_id) {
+   switch (toast_id) {
++    case ToastId::kSoraTabsArchived:
++      return "SoraTabsArchived";
+     case ToastId::kLinkCopied:
+       return "LinkCopied";
+     case ToastId::kImageCopied:
+diff --git a/chrome/browser/ui/toasts/api/toast_id.h b/chrome/browser/ui/toasts/api/toast_id.h
+--- a/chrome/browser/ui/toasts/api/toast_id.h
++++ b/chrome/browser/ui/toasts/api/toast_id.h
+@@ -88,7 +88,8 @@ enum class ToastId {
+   kTtcInactivityTimeout = 65,
+   kGlic = 66,
+   kIndigoWebAndAppActivityOff = 73,
+-  kMaxValue = kIndigoWebAndAppActivityOff,
++  kSoraTabsArchived = 74,
++  kMaxValue = kSoraTabsArchived,
+ };
+ // LINT.ThenChange(/tools/metrics/histograms/metadata/toasts/enums.xml:ToastId)
+ 
+diff --git a/chrome/browser/ui/toasts/toast_service.cc b/chrome/browser/ui/toasts/toast_service.cc
+--- a/chrome/browser/ui/toasts/toast_service.cc
++++ b/chrome/browser/ui/toasts/toast_service.cc
+@@ -8,6 +8,7 @@
+ 
+ #include "base/feature_list.h"
+ #include "base/functional/bind.h"
++#include "base/values.h"
+ #include "build/branding_buildflags.h"
+ #include "chrome/app/vector_icons/vector_icons.h"
+ #include "chrome/browser/autofill/personal_context_entity_metadata_manager_factory.h"
+@@ -20,6 +21,7 @@
+ #include "chrome/browser/send_tab_to_self/send_tab_to_self_client_service.h"
+ #include "chrome/browser/send_tab_to_self/send_tab_to_self_client_service_factory.h"
+ #include "chrome/browser/skills/skills_ui_window_controller.h"
++#include "chrome/browser/sora/sora_tab_archive.h"
+ #include "chrome/browser/translate/chrome_translate_client.h"
+ #include "chrome/browser/ttc/core/features.h"
+ #include "chrome/browser/ui/browser_commands.h"
+@@ -39,6 +41,7 @@
+ #include "chrome/browser/ui/toasts/api/toast_specification.h"
+ #include "chrome/browser/ui/toasts/toast_controller.h"
+ #include "chrome/browser/ui/toasts/toast_features.h"
++#include "chrome/browser/ui/toolbar/sora_archive_menu_model.h"
+ #include "chrome/common/chrome_features.h"
+ #include "chrome/common/webui_url_constants.h"
+ #include "chrome/grit/branded_strings.h"
+@@ -801,4 +804,28 @@ void ToastService::RegisterToasts() {
+                                   IDS_TAB_GROUP_FOCUS_EXITED_TOAST_BODY)
+           .AddGlobalScoped()
+           .Build());
++
++  toast_registry_->RegisterToast(
++      ToastId::kSoraTabsArchived,
++      ToastSpecification::Builder(IDS_SORA_ARCHIVE_TOAST)
++          .AddActionButton(
++              IDS_SORA_ARCHIVE_UNDO,
++              base::BindRepeating(
++                  [](BrowserWindowInterface* window, const base::Value& count) {
++                    sora::ReopenLastArchivedTabs(window, count.GetInt());
++                  }))
++          .AddCloseButton()
++          .AddGlobalScoped()
++          .Build());
++  sora::SetTabsArchivedCallback(
++      base::BindRepeating([](BrowserWindowInterface* window, int count) {
++        ToastController* const toasts = ToastController::From(window);
++        if (!toasts) {
++          return;
++        }
++        ToastParams params(ToastId::kSoraTabsArchived);
++        params.body_string_cardinality_param = count;
++        params.action_button_callback_data = base::Value(count);
++        toasts->MaybeShowToast(std::move(params));
++      }));
+ }  // RegisterToasts() end.
+diff --git a/chrome/browser/ui/toolbar/sora_archive_menu_model.cc b/chrome/browser/ui/toolbar/sora_archive_menu_model.cc
+--- a/chrome/browser/ui/toolbar/sora_archive_menu_model.cc
++++ b/chrome/browser/ui/toolbar/sora_archive_menu_model.cc
+@@ -4,10 +4,13 @@
+ 
+ #include "chrome/browser/ui/toolbar/sora_archive_menu_model.h"
+ 
++#include <algorithm>
++
+ #include "base/strings/utf_string_conversions.h"
+ #include "base/values.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/sessions/sora_space_isolation.h"
++#include "chrome/browser/sora/sora_tab_archive.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/browser_tabstrip.h"
+ #include "components/tabs/public/tab_group.h"
+@@ -29,12 +32,12 @@ namespace {
+ 
+ constexpr int kEmptyCommand = 1000;
+ constexpr int kClearCommand = 1001;
+-constexpr size_t kMaxShown = 20;
+ constexpr size_t kMaxTitle = 60;
+ 
+ void OpenArchived(BrowserWindowInterface* browser,
+                   const GURL& url,
+-                  const std::u16string& space) {
++                  const std::u16string& space,
++                  bool foreground) {
+   TabStripModel* const model = browser->GetTabStripModel();
+   std::optional<tab_groups::TabGroupId> group;
+   if (!space.empty() && model->SupportsTabGroups()) {
+@@ -48,8 +51,13 @@ void OpenArchived(BrowserWindowInterface* browser,
+     }
+   }
+   if (!group) {
+-    chrome::AddSelectedTabWithURL(browser, url,
+-                                  ui::PAGE_TRANSITION_AUTO_BOOKMARK);
++    if (foreground) {
++      chrome::AddSelectedTabWithURL(browser, url,
++                                    ui::PAGE_TRANSITION_AUTO_BOOKMARK);
++    } else {
++      chrome::AddAndReturnTabAt(browser, url, /*index=*/-1,
++                                /*foreground=*/false);
++    }
+     return;
+   }
+   const gfx::Range range = model->group_model()->GetTabGroup(*group)->ListTabs();
+@@ -58,7 +66,7 @@ void OpenArchived(BrowserWindowInterface* browser,
+     sora::ScopedPendingSpaceIsolation isolation(
+         sora::GetSpaceIsolation(model->GetWebContentsAt(range.start())));
+     contents = chrome::AddAndReturnTabAt(browser, url, range.end(),
+-                                         /*foreground=*/true);
++                                         foreground);
+   }
+   const int index =
+       contents ? model->GetIndexOfWebContents(contents) : TabStripModel::kNoTab;
+@@ -68,16 +76,50 @@ void OpenArchived(BrowserWindowInterface* browser,
+   if (model->GetTabGroupForTab(index) != group) {
+     model->AddToExistingGroup({index}, *group);
+   }
+-  model->EnterFocusMode(*group);
++  if (foreground) {
++    model->EnterFocusMode(*group);
++  }
++}
++
++// Takes the tab at `index` out of the archive and opens it in its space.
++void Reopen(BrowserWindowInterface* browser,
++            base::ListValue& archived,
++            size_t index,
++            bool foreground) {
++  if (index >= archived.size() || !archived[index].is_dict()) {
++    return;
++  }
++  const base::DictValue& entry = archived[index].GetDict();
++  const std::string* url = entry.FindString("url");
++  const std::string* space = entry.FindString("space");
++  const GURL target(url ? *url : std::string());
++  const std::u16string space_title =
++      space ? base::UTF8ToUTF16(*space) : std::u16string();
++  archived.erase(archived.begin() + index);
++  if (target.is_valid()) {
++    OpenArchived(browser, target, space_title, foreground);
++  }
+ }
+ 
+ }  // namespace
+ 
++void ReopenLastArchivedTabs(BrowserWindowInterface* browser, int count) {
++  ScopedListPrefUpdate update(browser->GetProfile()->GetPrefs(),
++                              prefs::kSoraArchivedTabs);
++  // The newest is the first: from the last one back, they open in the order
++  // they were in.
++  for (size_t left = std::min(static_cast<size_t>(std::max(count, 0)),
++                              update->size());
++       left > 0; --left) {
++    Reopen(browser, *update, left - 1, /*foreground=*/false);
++  }
++}
++
+ ArchiveMenuModel::ArchiveMenuModel(BrowserWindowInterface* browser)
+     : ui::SimpleMenuModel(this), browser_(browser) {
+   const base::ListValue& archived =
+       browser_->GetProfile()->GetPrefs()->GetList(prefs::kSoraArchivedTabs);
+-  for (size_t i = 0; i < archived.size() && i < kMaxShown; ++i) {
++  for (size_t i = 0; i < archived.size() && i < kMaxArchivedTabs; ++i) {
+     const base::DictValue* entry = archived[i].GetIfDict();
+     const std::string* url = entry ? entry->FindString("url") : nullptr;
+     const std::string* title = entry ? entry->FindString("title") : nullptr;
+@@ -110,20 +152,8 @@ void ArchiveMenuModel::ExecuteCommand(int command_id, int event_flags) {
+     update->clear();
+     return;
+   }
+-  const size_t index = static_cast<size_t>(command_id);
+-  if (index >= update->size() || !(*update)[index].is_dict()) {
+-    return;
+-  }
+-  const base::DictValue& entry = (*update)[index].GetDict();
+-  const std::string* url = entry.FindString("url");
+-  const std::string* space = entry.FindString("space");
+-  const GURL target(url ? *url : std::string());
+-  const std::u16string space_title =
+-      space ? base::UTF8ToUTF16(*space) : std::u16string();
+-  update->erase(update->begin() + index);
+-  if (target.is_valid()) {
+-    OpenArchived(browser_, target, space_title);
+-  }
++  Reopen(browser_, *update, static_cast<size_t>(command_id),
++         /*foreground=*/true);
+ }
+ 
+ }  // namespace sora
+diff --git a/chrome/browser/ui/toolbar/sora_archive_menu_model.h b/chrome/browser/ui/toolbar/sora_archive_menu_model.h
+--- a/chrome/browser/ui/toolbar/sora_archive_menu_model.h
++++ b/chrome/browser/ui/toolbar/sora_archive_menu_model.h
+@@ -12,6 +12,10 @@ class BrowserWindowInterface;
+ 
+ namespace sora {
+ 
++// Undoes the last archiving: opens the `count` newest archived tabs in their
++// spaces, in the background.
++void ReopenLastArchivedTabs(BrowserWindowInterface* browser, int count);
++
+ class ArchiveMenuModel : public ui::SimpleMenuModel,
+                          public ui::SimpleMenuModel::Delegate {
+  public:
+diff --git a/tools/metrics/histograms/metadata/toasts/enums.xml b/tools/metrics/histograms/metadata/toasts/enums.xml
+--- a/tools/metrics/histograms/metadata/toasts/enums.xml
++++ b/tools/metrics/histograms/metadata/toasts/enums.xml
+@@ -127,6 +127,7 @@ chromium-metrics-reviews@google.com.
+   <int value="65" label="TTC inactivity timeout"/>
+   <int value="66" label="Glic toast"/>
+   <int value="73" label="Indigo Web &amp; App Activity off"/>
++  <int value="74" label="Sora archived unused tabs"/>
+ </enum>
+ 
+ <!-- LINT.ThenChange(/chrome/browser/ui/toasts/api/toast_id.h:ToastId) -->

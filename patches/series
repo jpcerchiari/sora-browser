@@ -117,3 +117,9 @@ sora/child-widget-focus.patch
 sora/welcome-after-crash.patch
 sora/top-toolbar-linux.patch
 sora/shortcuts-mac.patch
+sora/sidebar-navigation.patch
+sora/top-toolbar-hover.patch
+sora/compact-mode-hover.patch
+sora/workspace-switcher.patch
+sora/archive-notice.patch
+sora/ux-tests.patch

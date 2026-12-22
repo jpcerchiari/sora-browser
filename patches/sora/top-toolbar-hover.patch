@@ -1,0 +1,327 @@
+diff --git a/chrome/browser/ui/views/frame/browser_frame_view_win.cc b/chrome/browser/ui/views/frame/browser_frame_view_win.cc
+--- a/chrome/browser/ui/views/frame/browser_frame_view_win.cc
++++ b/chrome/browser/ui/views/frame/browser_frame_view_win.cc
+@@ -87,7 +87,13 @@ constexpr int kMaximizedLeftMargin = 2;
+ 
+ constexpr int kIconTitleSpacing = 5;
+ 
+-constexpr base::TimeDelta kSoraWindowControlsDelay = base::Milliseconds(200);
++// The toolbar shows at once, and the edge of the window is no end to the strip:
++// a mouse that overshoots it still shows the toolbar, which then waits for it
++// to come back (in Zen, zen.view.compact.toolbar-hide-after-hover.duration).
++constexpr base::TimeDelta kSoraWindowControlsHideDelay =
++    base::Milliseconds(200);
++constexpr base::TimeDelta kSoraLeaveCheckDelay = base::Milliseconds(50);
++constexpr base::TimeDelta kSoraHideAfterLeavingDelay = base::Seconds(1);
+ constexpr base::TimeDelta kSoraWindowControlsDuration = base::Milliseconds(150);
+ constexpr gfx::Tween::Type kSoraWindowControlsTween = gfx::Tween::EASE_IN_OUT;
+ 
+@@ -798,6 +804,7 @@ void BrowserFrameViewWin::UpdateSoraWindowControls() {
+   } else {
+     sora_mouse_monitor_.reset();
+     sora_window_controls_delay_.Stop();
++    sora_after_leaving_.Stop();
+     sora_window_controls_hovered_ = false;
+     sora_window_controls_reveal_.Reset(0.0);
+     if (caption_button_container_->layer() &&
+@@ -828,26 +835,86 @@ void BrowserFrameViewWin::UpdateSoraWindowControls() {
+   }
+ }
+ 
+-void BrowserFrameViewWin::OnSoraMouseEvent() {
++gfx::Point BrowserFrameViewWin::GetSoraMousePosition() const {
+   gfx::Point point = display::Screen::Get()->GetCursorScreenPoint();
+   views::View::ConvertPointFromScreen(GetBrowserView(), &point);
++  return point;
++}
++
++bool BrowserFrameViewWin::IsSoraTopToolbarInUse() {
+   const views::FocusManager* const focus_manager = GetFocusManager();
+   const views::View* const focused =
+       focus_manager ? focus_manager->GetFocusedView() : nullptr;
++  if (focused && GetBrowserView()->top_container()->Contains(focused)) {
++    return true;
++  }
+   ToolbarButtonProvider* const buttons =
+       GetBrowserView()->toolbar_button_provider();
+   const AppMenuControl* const app_menu =
+       buttons ? buttons->GetAppMenuControl() : nullptr;
+-  const bool hovered =
+-      GetBrowserView()->GetSoraWindowControlsStrip().Contains(point) ||
+-      (focused && GetBrowserView()->top_container()->Contains(focused)) ||
+-      (app_menu && app_menu->IsMenuShowing());
++  return app_menu && app_menu->IsMenuShowing();
++}
++
++bool BrowserFrameViewWin::WasSoraMouseLeavingThroughTop() const {
++  const gfx::Rect strip = GetBrowserView()->GetSoraWindowControlsStrip();
++  if (sora_last_mouse_.x() < strip.x() ||
++      sora_last_mouse_.x() >= strip.right()) {
++    return false;
++  }
++  // A fast mouse goes over the strip between two events: would the next step,
++  // or a somewhat longer one, have reached the edge?
++  const int step = sora_last_mouse_.y() - sora_previous_mouse_.y();
++  return sora_last_mouse_.y() < strip.bottom() ||
++         (step < 0 && sora_last_mouse_.y() + 2 * step <= 0);
++}
++
++void BrowserFrameViewWin::OnSoraMouseEvent() {
++  const bool hovered = GetBrowserView()->GetSoraWindowControlsStrip().Contains(
++                           GetSoraMousePosition()) ||
++                       IsSoraTopToolbarInUse();
++  SetSoraWindowControlsHovered(
++      hovered, hovered ? base::TimeDelta() : kSoraWindowControlsHideDelay);
++}
++
++void BrowserFrameViewWin::OnSoraMouseMoved(bool entered) {
++  sora_after_leaving_.Stop();
++  sora_previous_mouse_ = sora_last_mouse_;
++  sora_last_mouse_ = GetSoraMousePosition();
++  if (entered) {
++    sora_previous_mouse_ = sora_last_mouse_;
++  }
++  OnSoraMouseEvent();
++}
++
++void BrowserFrameViewWin::OnSoraMouseLeftWindow() {
++  // Leaving one part of the window for another also ends up here, but a move
++  // follows before the delay is over.
++  if (IsSoraTopToolbarInUse()) {
++    return;
++  }
++  if (!WasSoraMouseLeavingThroughTop()) {
++    SetSoraWindowControlsHovered(false, kSoraWindowControlsHideDelay);
++    return;
++  }
++  SetSoraWindowControlsHovered(true, kSoraLeaveCheckDelay);
++  sora_after_leaving_.Start(
++      FROM_HERE, kSoraHideAfterLeavingDelay,
++      base::BindOnce(
++          [](BrowserFrameViewWin* frame_view) {
++            frame_view->SetSoraWindowControlsHovered(
++                frame_view->IsSoraTopToolbarInUse(), base::TimeDelta());
++          },
++          base::Unretained(this)));
++}
++
++void BrowserFrameViewWin::SetSoraWindowControlsHovered(bool hovered,
++                                                       base::TimeDelta delay) {
+   if (hovered == sora_window_controls_hovered_) {
+     return;
+   }
+   sora_window_controls_hovered_ = hovered;
+   sora_window_controls_delay_.Start(
+-      FROM_HERE, kSoraWindowControlsDelay,
++      FROM_HERE, delay,
+       base::BindOnce(&BrowserFrameViewWin::AnimateSoraWindowControls,
+                      base::Unretained(this)));
+ }
+@@ -871,7 +938,11 @@ void BrowserFrameViewWin::AnimationEnded(const gfx::Animation* animation) {
+ }
+ 
+ void BrowserFrameViewWin::SoraMouseObserver::OnEvent(const ui::Event& event) {
+-  frame_view_->OnSoraMouseEvent();
++  if (event.type() == ui::EventType::kMouseExited) {
++    frame_view_->OnSoraMouseLeftWindow();
++    return;
++  }
++  frame_view_->OnSoraMouseMoved(event.type() == ui::EventType::kMouseEntered);
+ }
+ 
+ void BrowserFrameViewWin::SoraMouseObserver::OnDidChangeFocus(
+diff --git a/chrome/browser/ui/views/frame/browser_frame_view_win.h b/chrome/browser/ui/views/frame/browser_frame_view_win.h
+--- a/chrome/browser/ui/views/frame/browser_frame_view_win.h
++++ b/chrome/browser/ui/views/frame/browser_frame_view_win.h
+@@ -19,6 +19,7 @@
+ #include "ui/events/event_observer.h"
+ #include "ui/gfx/animation/animation_delegate.h"
+ #include "ui/gfx/animation/slide_animation.h"
++#include "ui/gfx/geometry/point.h"
+ #include "ui/gfx/geometry/rounded_corners_f.h"
+ #include "ui/views/focus/focus_manager.h"
+ #include "ui/views/window/frame_view.h"
+@@ -178,6 +179,12 @@ class BrowserFrameViewWin : public BrowserFrameView,
+   bool AreSoraWindowControlsInteractive() const;
+   void UpdateSoraWindowControls();
+   void OnSoraMouseEvent();
++  gfx::Point GetSoraMousePosition() const;
++  bool IsSoraTopToolbarInUse();
++  bool WasSoraMouseLeavingThroughTop() const;
++  void OnSoraMouseMoved(bool entered);
++  void OnSoraMouseLeftWindow();
++  void SetSoraWindowControlsHovered(bool hovered, base::TimeDelta delay);
+   void AnimateSoraWindowControls();
+ 
+   void AnimationProgressed(const gfx::Animation* animation) override;
+@@ -229,6 +236,9 @@ class BrowserFrameViewWin : public BrowserFrameView,
+   std::unique_ptr<views::EventMonitor> sora_mouse_monitor_;
+   bool sora_window_controls_hovered_ = false;
+   base::OneShotTimer sora_window_controls_delay_;
++  base::OneShotTimer sora_after_leaving_;
++  gfx::Point sora_previous_mouse_;
++  gfx::Point sora_last_mouse_;
+   gfx::SlideAnimation sora_window_controls_reveal_{this};
+ 
+   static const int kThrobberIconCount = 24;
+diff --git a/chrome/browser/ui/views/frame/sora_top_toolbar_reveal.cc b/chrome/browser/ui/views/frame/sora_top_toolbar_reveal.cc
+--- a/chrome/browser/ui/views/frame/sora_top_toolbar_reveal.cc
++++ b/chrome/browser/ui/views/frame/sora_top_toolbar_reveal.cc
+@@ -27,8 +27,13 @@
+ 
+ namespace {
+ 
+-// As in BrowserFrameViewWin.
+-constexpr base::TimeDelta kDelay = base::Milliseconds(200);
++// As in BrowserFrameViewWin. It shows at once, and the edge of the window is no
++// end to the strip: a mouse that overshoots it still shows the toolbar, which
++// then waits for it to come back (in Zen,
++// zen.view.compact.toolbar-hide-after-hover.duration).
++constexpr base::TimeDelta kHideDelay = base::Milliseconds(200);
++constexpr base::TimeDelta kLeaveCheckDelay = base::Milliseconds(50);
++constexpr base::TimeDelta kHideAfterLeavingDelay = base::Seconds(1);
+ constexpr base::TimeDelta kDuration = base::Milliseconds(150);
+ 
+ }  // namespace
+@@ -57,6 +62,7 @@ void SoraTopToolbarReveal::Update() {
+   } else {
+     mouse_monitor_.reset();
+     delay_.Stop();
++    after_leaving_.Stop();
+     wanted_ = false;
+     reveal_.Reset(0.0);
+   }
+@@ -65,17 +71,46 @@ void SoraTopToolbarReveal::Update() {
+ 
+ void SoraTopToolbarReveal::OnFocusChanged() {
+   if (active_) {
+-    SetWanted(IsToolbarInUse() || IsMouseOverStrip());
++    const bool wanted = IsToolbarInUse() || IsMouseOverStrip();
++    SetWanted(wanted, wanted ? base::TimeDelta() : kHideDelay);
+   }
+ }
+ 
+ void SoraTopToolbarReveal::OnEvent(const ui::Event& event) {
+-  // On Wayland nothing comes after the mouse leaves the window, and the cursor
+-  // may still be reported where it was. Leaving one part of the window for
+-  // another also ends up here, but a move follows before the delay is over.
+-  const bool over_strip =
+-      event.type() != ui::EventType::kMouseExited && IsMouseOverStrip();
+-  SetWanted(over_strip || IsToolbarInUse());
++  if (event.type() == ui::EventType::kMouseExited) {
++    OnMouseLeftWindow();
++    return;
++  }
++  after_leaving_.Stop();
++  previous_mouse_ = last_mouse_;
++  last_mouse_ = GetMousePosition();
++  if (event.type() == ui::EventType::kMouseEntered) {
++    previous_mouse_ = last_mouse_;
++  }
++  const bool wanted = IsMouseOverStrip() || IsToolbarInUse();
++  SetWanted(wanted, wanted ? base::TimeDelta() : kHideDelay);
++}
++
++void SoraTopToolbarReveal::OnMouseLeftWindow() {
++  // On Wayland nothing comes after this, and the cursor may still be reported
++  // where it was, so what counts is where it was heading. Leaving one part of
++  // the window for another also ends up here, but a move follows before the
++  // delay is over.
++  if (IsToolbarInUse()) {
++    return;
++  }
++  if (!WasMouseLeavingThroughTop()) {
++    SetWanted(false, kHideDelay);
++    return;
++  }
++  SetWanted(true, kLeaveCheckDelay);
++  after_leaving_.Start(
++      FROM_HERE, kHideAfterLeavingDelay,
++      base::BindOnce(
++          [](SoraTopToolbarReveal* reveal) {
++            reveal->SetWanted(reveal->IsToolbarInUse(), base::TimeDelta());
++          },
++          base::Unretained(this)));
+ }
+ 
+ void SoraTopToolbarReveal::AnimationProgressed(
+@@ -117,18 +152,35 @@ bool SoraTopToolbarReveal::IsToolbarInUse() const {
+   return app_menu && app_menu->IsMenuShowing();
+ }
+ 
+-bool SoraTopToolbarReveal::IsMouseOverStrip() const {
++gfx::Point SoraTopToolbarReveal::GetMousePosition() const {
+   gfx::Point point = display::Screen::Get()->GetCursorScreenPoint();
+   views::View::ConvertPointFromScreen(browser_view_, &point);
+-  return browser_view_->GetSoraWindowControlsStrip().Contains(point);
++  return point;
+ }
+ 
+-void SoraTopToolbarReveal::SetWanted(bool wanted) {
++bool SoraTopToolbarReveal::IsMouseOverStrip() const {
++  return browser_view_->GetSoraWindowControlsStrip().Contains(
++      GetMousePosition());
++}
++
++bool SoraTopToolbarReveal::WasMouseLeavingThroughTop() const {
++  const gfx::Rect strip = browser_view_->GetSoraWindowControlsStrip();
++  if (last_mouse_.x() < strip.x() || last_mouse_.x() >= strip.right()) {
++    return false;
++  }
++  // A fast mouse goes over the strip between two events: would the next step,
++  // or a somewhat longer one, have reached the edge?
++  const int step = last_mouse_.y() - previous_mouse_.y();
++  return last_mouse_.y() < strip.bottom() ||
++         (step < 0 && last_mouse_.y() + 2 * step <= 0);
++}
++
++void SoraTopToolbarReveal::SetWanted(bool wanted, base::TimeDelta delay) {
+   if (wanted == wanted_) {
+     return;
+   }
+   wanted_ = wanted;
+-  delay_.Start(FROM_HERE, kDelay,
++  delay_.Start(FROM_HERE, delay,
+                base::BindOnce(&SoraTopToolbarReveal::Animate,
+                               base::Unretained(this)));
+ }
+diff --git a/chrome/browser/ui/views/frame/sora_top_toolbar_reveal.h b/chrome/browser/ui/views/frame/sora_top_toolbar_reveal.h
+--- a/chrome/browser/ui/views/frame/sora_top_toolbar_reveal.h
++++ b/chrome/browser/ui/views/frame/sora_top_toolbar_reveal.h
+@@ -9,10 +9,12 @@
+ #include <optional>
+ 
+ #include "base/memory/raw_ptr.h"
++#include "base/time/time.h"
+ #include "base/timer/timer.h"
+ #include "ui/events/event_observer.h"
+ #include "ui/gfx/animation/animation_delegate.h"
+ #include "ui/gfx/animation/slide_animation.h"
++#include "ui/gfx/geometry/point.h"
+ 
+ class BrowserView;
+ 
+@@ -51,8 +53,12 @@ class SoraTopToolbarReveal : public ui::EventObserver,
+  private:
+   bool ShouldHideToolbar() const;
+   bool IsToolbarInUse() const;
++  gfx::Point GetMousePosition() const;
+   bool IsMouseOverStrip() const;
+-  void SetWanted(bool wanted);
++  // Whether the mouse was in the strip, or about to cross it, when last seen.
++  bool WasMouseLeavingThroughTop() const;
++  void OnMouseLeftWindow();
++  void SetWanted(bool wanted, base::TimeDelta delay);
+   void Animate();
+   void ApplyToTopContainer();
+ 
+@@ -61,6 +67,9 @@ class SoraTopToolbarReveal : public ui::EventObserver,
+   bool active_ = false;
+   bool wanted_ = false;
+   base::OneShotTimer delay_;
++  base::OneShotTimer after_leaving_;
++  gfx::Point previous_mouse_;
++  gfx::Point last_mouse_;
+   gfx::SlideAnimation reveal_{this};
+ };
+ 
