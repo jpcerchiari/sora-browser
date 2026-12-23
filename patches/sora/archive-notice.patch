@@ -186,14 +186,17 @@ diff --git a/chrome/browser/ui/toasts/toast_service.cc b/chrome/browser/ui/toast
  #include "chrome/common/chrome_features.h"
  #include "chrome/common/webui_url_constants.h"
  #include "chrome/grit/branded_strings.h"
-@@ -801,4 +804,28 @@ void ToastService::RegisterToasts() {
+@@ -801,4 +804,31 @@ void ToastService::RegisterToasts() {
                                    IDS_TAB_GROUP_FOCUS_EXITED_TOAST_BODY)
            .AddGlobalScoped()
            .Build());
 +
 +  toast_registry_->RegisterToast(
 +      ToastId::kSoraTabsArchived,
-+      ToastSpecification::Builder(IDS_SORA_ARCHIVE_TOAST)
++      ToastSpecification::Builder(features::IsRoundedIconsEnabled()
++                                      ? vector_icons::kInfoIcon
++                                      : vector_icons::kInfoRefreshOldIcon,
++                                  IDS_SORA_ARCHIVE_TOAST)
 +          .AddActionButton(
 +              IDS_SORA_ARCHIVE_UNDO,
 +              base::BindRepeating(
