@@ -24,6 +24,7 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
       TAG: ${{ inputs.tag }}
     steps:
       - uses: actions/checkout@v7
@@ -44,17 +45,5 @@ jobs:
             exit 1
           fi
           python3 sora/tools/sign_update.py sign --tag "$TAG" new/sora-browser_*_installer_*.exe
-      # Installed copies look in the latest release. It only becomes the latest with
-      # the x64 build: most people would be left without updates by the others alone.
       - name: Publish
-        run: |
-          set -euo pipefail
-          chromium="$(cat ungoogled-chromium/chromium_version.txt)"
-          gh release view "$TAG" > /dev/null 2>&1 ||
-            gh release create "$TAG" --target "$(git rev-parse HEAD)" --title "$TAG" --latest=false \
-              --notes "Chromium $chromium, with its security fixes. Installed copies update by themselves." ||
-            gh release view "$TAG" > /dev/null  # Another build created it meanwhile.
-          gh release upload "$TAG" --clobber new/sora-browser_* new/update*.json
-          if [ -f new/update.json ]; then
-            gh release edit "$TAG" --latest
-          fi
+        run: sora/tools/publish_release.sh "$TAG" new/sora-browser_* new/update*.json

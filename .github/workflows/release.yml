@@ -154,8 +154,9 @@ jobs:
       SORA_UPDATE_KEY: ${{ secrets.SORA_UPDATE_KEY }}
 
   # What people have is what main has.
-  # Linux and macOS go into the same release once the x64 build made it. A failure
-  # here doesn't hold back Windows: it opens the report issue.
+  # Linux goes into the same release as soon as it passes its test, before or after
+  # Windows (sora/tools/publish_release.sh); macOS, which has no test, once the x64
+  # build is there. A failure here doesn't hold back Windows: it opens the report issue.
   # shortcut: update_upstream.py only follows ungoogled-chromium-windows, so mac/ and
   # linux/ keep their patches until someone syncs them on a new major version.
   linux:
@@ -167,7 +168,7 @@ jobs:
       arch: x86_64
       ref: ${{ needs.prepare.outputs.ref }}
   publish-linux:
-    needs: [prepare, linux, publish-x64]
+    needs: [prepare, linux]
     if: ${{ needs.prepare.outputs.publish == 'true' }}
     runs-on: ubuntu-latest
     permissions:
@@ -193,16 +194,12 @@ jobs:
             exit 1
           fi
           python3 repo/sora/tools/sign_update.py sign --tag "${{ needs.prepare.outputs.tag }}" release/sora-browser_*.AppImage release/sora-browser_*.tar.xz
-      - uses: softprops/action-gh-release@v3
-        with:
-          tag_name: ${{ needs.prepare.outputs.tag }}
-          fail_on_unmatched_files: true
-          overwrite_files: true
-          files: |
-            release/sora-browser_*.AppImage
-            release/sora-browser_*.AppImage.zsync
-            release/sora-browser_*.tar.xz
-            release/update-linux-*.json
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: repo/sora/tools/publish_release.sh "$TAG" release/sora-browser_* release/update-linux-*.json
 
   macos:
     needs: prepare

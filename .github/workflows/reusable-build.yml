@@ -409,8 +409,15 @@ jobs:
           PYTHONUTF8: 1
         run: |
           set -euo pipefail
-          gh release download --repo "$GITHUB_REPOSITORY" --pattern "*_installer_$CPU.exe" --dir old || mkdir -p old
-          previous="$(find old -name '*.exe')"
+          # The latest release may not have this CPU's installer yet: its manifest says
+          # which one people have.
+          manifest="update$([ "$CPU" = x64 ] || echo "-$CPU").json"
+          previous=
+          if curl -fsSL --retry 3 -o old.json "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/$manifest"; then
+            mkdir -p old
+            previous=old/installer.exe
+            curl -fsSL --retry 3 -o "$previous" "$(python -c 'import json; print(json.load(open("old.json"))["url"])')"
+          fi
           python sora/tools/smoke_test.py \
             --driver "$(find new -name chromedriver.exe)" \
             --installer "$(find new -name "*_installer_$CPU.exe")" \
