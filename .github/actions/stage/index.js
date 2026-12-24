@@ -6,6 +6,25 @@ import * as glob from '@actions/glob';
 
 const BUILD_TIMEOUT_EXIT_CODE = 124;
 
+async function upload(artifact, name, files, root) {
+    for (let i = 0; i < 5; ++i) {
+        try {
+            await artifact.deleteArtifact(name);
+        } catch (e) {
+            // ignored
+        }
+        try {
+            await artifact.uploadArtifact(name, files, root, {retentionDays: 4, compressionLevel: 0});
+            return;
+        } catch (e) {
+            console.error(`Upload artifact failed: ${e}`);
+            // Wait 10 seconds between the attempts
+            await new Promise(r => setTimeout(r, 10000));
+        }
+    }
+    throw new Error(`Couldn't upload ${name}`);
+}
+
 async function run() {
     process.on('SIGINT', function() {
     })
@@ -20,10 +39,16 @@ async function run() {
     }
 
     const artifact = new DefaultArtifactClient();
-    const artifactName = x86 ? 'build-artifact-x86' : (arm ? 'build-artifact-arm' : 'build-artifact');
+    // Each stage saves under its own name: build-artifact-x86-3 comes from the job build-3.
+    const stage = Number(/^build-(\d+)$/.exec(process.env.GITHUB_JOB)?.[1]);
+    if (!stage)
+        throw new Error(`Unexpected job name: ${process.env.GITHUB_JOB}`);
+    const artifactPrefix = x86 ? 'build-artifact-x86' : (arm ? 'build-artifact-arm' : 'build-artifact');
+    const artifactName = `${artifactPrefix}-${stage}`;
+    const previousArtifactName = `${artifactPrefix}-${stage - 1}`;
 
     if (from_artifact) {
-        await exec.exec(process.execPath, [`${import.meta.dirname}\\download.js`, artifactName,
+        await exec.exec(process.execPath, [`${import.meta.dirname}\\download.js`, previousArtifactName,
             'C:\\ungoogled-chromium-windows\\build']);
         await exec.exec('7z', ['x', 'C:\\ungoogled-chromium-windows\\build\\artifacts.zip',
             '-oC:\\ungoogled-chromium-windows\\build', '-y']);
@@ -51,40 +76,23 @@ async function run() {
             {matchDirectories: false});
         let packageList = await globber.glob();
         const finalArtifactName = x86 ? 'chromium-x86' : (arm ? 'chromium-arm' : 'chromium');
-        for (let i = 0; i < 5; ++i) {
-            try {
-                await artifact.deleteArtifact(finalArtifactName);
-            } catch (e) {
-                // ignored
-            }
-            try {
-                await artifact.uploadArtifact(finalArtifactName, packageList,
-                    'C:\\ungoogled-chromium-windows\\build', {retentionDays: 4, compressionLevel: 0});
-                break;
-            } catch (e) {
-                console.error(`Upload artifact failed: ${e}`);
-                // Wait 10 seconds between the attempts
-                await new Promise(r => setTimeout(r, 10000));
-            }
-        }
+        await upload(artifact, finalArtifactName, packageList,
+            'C:\\ungoogled-chromium-windows\\build');
     } else if (retCode === BUILD_TIMEOUT_EXIT_CODE) {
         await new Promise(r => setTimeout(r, 5000));
-        await exec.exec('7z', ['a', '-tzip', 'C:\\ungoogled-chromium-windows\\artifacts.zip',
+        const zipCode = await exec.exec('7z', ['a', '-tzip', 'C:\\ungoogled-chromium-windows\\artifacts.zip',
             'C:\\ungoogled-chromium-windows\\build\\src', '-mx=3', '-mtc=on'], {ignoreReturnCode: true});
-        for (let i = 0; i < 5; ++i) {
+        // 1 is only a warning. Anything else leaves an incomplete archive.
+        if (zipCode !== 0 && zipCode !== 1)
+            throw new Error(`7z failed with exit code ${zipCode}`);
+        await upload(artifact, artifactName, ['C:\\ungoogled-chromium-windows\\artifacts.zip'],
+            'C:\\ungoogled-chromium-windows');
+        // Only now: until the upload ends, it's the only copy of the progress.
+        if (from_artifact) {
             try {
-                await artifact.deleteArtifact(artifactName);
+                await artifact.deleteArtifact(previousArtifactName);
             } catch (e) {
-                // ignored
-            }
-            try {
-                await artifact.uploadArtifact(artifactName, ['C:\\ungoogled-chromium-windows\\artifacts.zip'],
-                    'C:\\ungoogled-chromium-windows', {retentionDays: 4, compressionLevel: 0});
-                break;
-            } catch (e) {
-                console.error(`Upload artifact failed: ${e}`);
-                // Wait 10 seconds between the attempts
-                await new Promise(r => setTimeout(r, 10000));
+                console.error(`Couldn't delete ${previousArtifactName}: ${e}`);
             }
         }
         core.setOutput('finished', false);

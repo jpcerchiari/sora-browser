@@ -8,6 +8,14 @@ inputs:
 runs:
   using: composite
   steps:
+    # GitHub cancels a job after 6 hours, and the stage has to pack and upload its
+    # progress before that. build.py stops compiling at this time (seconds since 1970).
+    - name: Set the build deadline
+      shell: pwsh
+      run: |
+        $deadline = [DateTimeOffset]::UtcNow.AddMinutes(6 * 60 - 35).ToUnixTimeSeconds()
+        "SORA_BUILD_DEADLINE=$deadline" >> $env:GITHUB_ENV
+
     - name: Set up Python ${{ inputs.python-version }}
       uses: actions/setup-python@v6
       with:
