@@ -30,6 +30,7 @@ sys.path.pop(0)
 _ROOT_DIR = Path(__file__).resolve().parent
 _PATCH_BIN_RELPATH = Path('third_party/git/usr/bin/patch.exe')
 _BUILD_TIMEOUT_EXIT_CODE = 124
+_CI_BUILD_SECONDS = 4.5 * 60 * 60
 
 
 class _BuildTimeout(Exception):
@@ -98,6 +99,17 @@ def _run_build_process_timeout(*args, timeout):
             except:
                 proc.kill()
             raise _BuildTimeout
+
+
+def _get_ci_timeout():
+    """
+    Returns how many seconds the CI build may take. Less than usual when the steps
+    before it were slow, so there's time left in the job to save the progress.
+    """
+    deadline = os.environ.get('SORA_BUILD_DEADLINE')
+    if not deadline:
+        return _CI_BUILD_SECONDS
+    return max(0, min(_CI_BUILD_SECONDS, int(deadline) - time.time()))
 
 
 def _make_tmp_paths():
@@ -369,7 +381,7 @@ def main():
 
     # Run ninja
     if args.ci:
-        _run_build_process_timeout(*ninja_commandline, timeout=4.5*60*60)
+        _run_build_process_timeout(*ninja_commandline, timeout=_get_ci_timeout())
         # package
         os.chdir(_ROOT_DIR)
         subprocess.run([sys.executable, 'package.py', '--cpu-arch', '32bit' if args.x86 else 'arm' if args.arm else '64bit'])
