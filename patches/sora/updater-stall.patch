@@ -1,0 +1,110 @@
+diff --git a/chrome/browser/sora/sora_updater.cc b/chrome/browser/sora/sora_updater.cc
+--- a/chrome/browser/sora/sora_updater.cc
++++ b/chrome/browser/sora/sora_updater.cc
+@@ -49,6 +49,13 @@ constexpr base::TimeDelta kFirstCheckDelay = base::Minutes(2);
+ constexpr base::TimeDelta kCheckInterval = base::Hours(1);
+ constexpr size_t kMaxManifestSize = 64 * 1024;
+ 
++// The whole manifest is a few hundred bytes.
++constexpr base::TimeDelta kManifestTimeout = base::Seconds(30);
++// How long a download may go without a single new byte. There is no limit on
++// the whole download: a slow connection may take as long as it needs.
++constexpr base::TimeDelta kStallTimeout = base::Seconds(30);
++constexpr int kMaxDownloadAttempts = 3;
++
+ constexpr net::NetworkTrafficAnnotationTag kTrafficAnnotation =
+     net::DefineNetworkTrafficAnnotation("sora_updater", R"(
+       semantics {
+@@ -172,6 +179,7 @@ void Updater::CheckNow() {
+   error_.clear();
+   SetState(State::kChecking);
+   loader_ = CreateLoader(GURL(kReleaseUrl + internal::FeedName()));
++  loader_->SetTimeoutDuration(kManifestTimeout);
+   loader_->DownloadToString(
+       g_browser_process->shared_url_loader_factory().get(),
+       base::BindOnce(&Updater::OnManifest, weak_ptr_factory_.GetWeakPtr()),
+@@ -209,9 +217,19 @@ void Updater::OnManifest(std::optional<std::string> body) {
+   sha256_ = *sha256;
+   signature_ = *signature;
+   size_ = size.value_or(0);
++  download_url_ = installer_url;
++  download_attempts_ = 0;
++  StartDownload();
++}
++
++void Updater::StartDownload() {
++  ++download_attempts_;
+   progress_ = 0;
+   SetState(State::kDownloading);
+-  loader_ = CreateLoader(installer_url);
++  stall_timer_.Start(FROM_HERE, kStallTimeout,
++                     base::BindOnce(&Updater::OnDownloadStalled,
++                                    base::Unretained(this)));
++  loader_ = CreateLoader(download_url_);
+   loader_->SetOnDownloadProgressCallback(base::BindRepeating(
+       &Updater::OnDownloadProgress, weak_ptr_factory_.GetWeakPtr()));
+   loader_->DownloadToTempFile(
+@@ -220,6 +238,7 @@ void Updater::OnManifest(std::optional<std::string> body) {
+ }
+ 
+ void Updater::OnDownloadProgress(uint64_t current) {
++  stall_timer_.Reset();
+   if (size_ <= 0) {
+     return;
+   }
+@@ -231,7 +250,18 @@ void Updater::OnDownloadProgress(uint64_t current) {
+   }
+ }
+ 
++void Updater::OnDownloadStalled() {
++  // Cancels the request, and deletes what it had downloaded.
++  loader_.reset();
++  if (download_attempts_ < kMaxDownloadAttempts) {
++    StartDownload();
++    return;
++  }
++  Fail(IDS_SORA_UPDATE_ERROR_DOWNLOAD);
++}
++
+ void Updater::OnDownloaded(base::FilePath path) {
++  stall_timer_.Stop();
+   loader_.reset();
+   if (path.empty()) {
+     Fail(IDS_SORA_UPDATE_ERROR_DOWNLOAD);
+diff --git a/chrome/browser/sora/sora_updater.h b/chrome/browser/sora/sora_updater.h
+--- a/chrome/browser/sora/sora_updater.h
++++ b/chrome/browser/sora/sora_updater.h
+@@ -17,6 +17,7 @@
+ #include "base/timer/timer.h"
+ #include "base/version.h"
+ #include "components/prefs/pref_change_registrar.h"
++#include "url/gurl.h"
+ 
+ namespace network {
+ class SimpleURLLoader;
+@@ -61,7 +62,9 @@ class Updater {
+   void OnInstallationChecked(bool installed);
+   void MaybeAutoCheck();
+   void OnManifest(std::optional<std::string> body);
++  void StartDownload();
+   void OnDownloadProgress(uint64_t current);
++  void OnDownloadStalled();
+   void OnDownloaded(base::FilePath path);
+   void OnVerified(base::FilePath path, bool valid);
+   void OnInstalled(bool installed);
+@@ -74,12 +77,15 @@ class Updater {
+   bool check_requested_ = false;
+   int progress_ = 0;
+   int64_t size_ = 0;
++  int download_attempts_ = 0;
++  GURL download_url_;
+   base::Version version_;
+   std::string sha256_;
+   std::string signature_;
+   std::u16string error_;
+   std::unique_ptr<network::SimpleURLLoader> loader_;
+   base::OneShotTimer first_check_timer_;
++  base::OneShotTimer stall_timer_;
+   base::RepeatingTimer timer_;
+   PrefChangeRegistrar pref_change_registrar_;
+   base::RepeatingClosureList observers_;

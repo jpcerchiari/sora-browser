@@ -147,6 +147,7 @@ The Zen visual spec they follow is in [`zen-spec.md`](zen-spec.md).
 | `sora/workspace-switcher.patch` | The spaces also show in the collapsed sidebar, as a column of up to five. When they don't all fit, the ones around the active one show and a last button lists them all. They are dragged to reorder, and the mouse wheel over them or over the space's name switches. |
 | `sora/archive-notice.patch` | Archiving idle tabs says so, with Undo (`ToastId::kSoraTabsArchived`), and waits until a window is active to show it. The default goes from 12 hours to a week, and the menu lists all 50 tabs kept, not 20. |
 | `sora/ux-tests.patch` | Browser tests for the three patches above. |
+| `sora/updater-stall.patch` | An update download that gets no new data for 30 seconds is cancelled and started again, up to three times in all; then the About page says it couldn't be downloaded. Before, it stayed on "Updating" until Sora was restarted, and `CheckNow()` did nothing meanwhile. A slow download that keeps moving has no limit. Reading the manifest has 30 seconds. |
 
 ### UI strings
 
