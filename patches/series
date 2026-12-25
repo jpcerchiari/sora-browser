@@ -123,3 +123,4 @@ sora/compact-mode-hover.patch
 sora/workspace-switcher.patch
 sora/archive-notice.patch
 sora/ux-tests.patch
+sora/updater-stall.patch
