@@ -194,3 +194,26 @@ jobs:
       - uses: actions/checkout@v7
         with: { submodules: true, ref: "${{ inputs.ref }}" }
       - uses: ./.github/actions/linux-package
+
+  # Nothing else stops a build that doesn't open from reaching people.
+  test:
+    needs: package
+    if: ${{ !cancelled() && needs.package.result == 'success' }}
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with: { submodules: true, ref: "${{ inputs.ref }}" }
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: sora-browser_*_linux_${{ inputs.arch }}-tar
+          path: new
+          merge-multiple: true
+      - name: Open and use it
+        run: |
+          set -euo pipefail
+          # Ubuntu keeps programs it doesn't know from making the sandbox.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          mkdir app
+          tar -xf new/sora-browser_*.tar.xz -C app --strip-components=1
+          python3 sora/tools/smoke_test.py --driver app/chromedriver --exe app/chrome --headless

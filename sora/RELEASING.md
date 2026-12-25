@@ -14,7 +14,9 @@ security fix reaches users within days**. That runs by itself, on GitHub Actions
 4. **Tests** each on a clean Windows (`sora/tools/smoke_test.py`): it installs over the latest
    release, keeps the profile, opens the web and Sora's own pages, uBlock Origin blocks, it can look
    for updates, and it uninstalls.
-5. **Publishes** what passed, signed. Installed copies then update by themselves.
+   The Linux package is opened and used the same way, without installing. macOS has no test.
+5. **Publishes** what passed, signed. Windows and Linux don't wait for each other; macOS waits for
+   Windows x64. Installed copies then update by themselves.
 6. **Merges** the update into `main`, so whatever is in `main` ships with the next Chromium.
 
 When a step fails it opens an issue and publishes nothing for that build. The usual reason is a new
@@ -43,8 +45,9 @@ On the same Chromium, raise `revision.txt` (the updater only installs a higher v
 
 Every installed Sora looks for its manifest in the **latest** release (`update.json` on Windows
 x64, `update-linux-x86_64.json`, `update-macos-arm64.json` and so on: the list is in
-`sora/tools/sign_update.py`): never mark as latest one without them. The Linux and macOS jobs sign
-their packages and upload the manifests to the same release.
+`sora/tools/sign_update.py`): never mark as latest one without them. Platforms end at different
+times, so `sora/tools/publish_release.sh` first copies in the manifests of the ones still building,
+which keep pointing at their previous packages.
 
 ### The update key
 
