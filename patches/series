@@ -124,3 +124,4 @@ sora/workspace-switcher.patch
 sora/archive-notice.patch
 sora/ux-tests.patch
 sora/updater-stall.patch
+sora/ublock-security-lists.patch

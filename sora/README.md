@@ -148,6 +148,7 @@ The Zen visual spec they follow is in [`zen-spec.md`](zen-spec.md).
 | `sora/archive-notice.patch` | Archiving idle tabs says so, with Undo (`ToastId::kSoraTabsArchived`), and waits until a window is active to show it. The default goes from 12 hours to a week, and the menu lists all 50 tabs kept, not 20. |
 | `sora/ux-tests.patch` | Browser tests for the three patches above. |
 | `sora/updater-stall.patch` | An update download that gets no new data for 30 seconds is cancelled and started again, up to three times in all; then the About page says it couldn't be downloaded. Before, it stayed on "Updating" until Sora was restarted, and `CheckNow()` did nothing meanwhile. A slow download that keeps moving has no limit. Reading the manifest has 30 seconds. |
+| `sora/ublock-security-lists.patch` | The bundled uBlock Origin also starts with its Phishing URL Blocklist on (`curben-phishing`, from malware-filter), since Sora has no Safe Browsing; uBlock already turns on Badware risks and URLhaus. Same mechanism as `ublock-annoyances-fix.patch`. Existing profiles get it when uBlock next updates its list registry, and turning it off in uBlock's dashboard sticks. |
 
 ### UI strings
 

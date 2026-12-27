@@ -1,0 +1,22 @@
+diff --git a/third_party/sora/stage_extension.py b/third_party/sora/stage_extension.py
+--- a/third_party/sora/stage_extension.py
++++ b/third_party/sora/stage_extension.py
+@@ -23,6 +23,9 @@ ANNOYANCE_LISTS = (
+     'ublock-cookies-easylist',
+ )
+ 
++# uBlock already has badware and URLhaus on; phishing is the one it leaves off.
++SECURITY_LISTS = ('curben-phishing',)
++
+ 
+ def main(source, destination, key):
+     source = Path(source)
+@@ -44,7 +47,7 @@ def main(source, destination, key):
+     registry_path.write_text(
+         registry.replace(
+             parse, parse +
+-            f'        for ( const key of {json.dumps(ANNOYANCE_LISTS)} ) {{\n'
++            f'        for ( const key of {json.dumps(ANNOYANCE_LISTS + SECURITY_LISTS)} ) {{\n'
+             '            delete newDict[key]?.off;\n'
+             '        }\n'),
+         encoding='utf-8', newline='\n')
