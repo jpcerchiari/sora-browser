@@ -149,6 +149,13 @@ The Zen visual spec they follow is in [`zen-spec.md`](zen-spec.md).
 | `sora/ux-tests.patch` | Browser tests for the three patches above. |
 | `sora/updater-stall.patch` | An update download that gets no new data for 30 seconds is cancelled and started again, up to three times in all; then the About page says it couldn't be downloaded. Before, it stayed on "Updating" until Sora was restarted, and `CheckNow()` did nothing meanwhile. A slow download that keeps moving has no limit. Reading the manifest has 30 seconds. |
 | `sora/ublock-security-lists.patch` | The bundled uBlock Origin also starts with its Phishing URL Blocklist on (`curben-phishing`, from malware-filter), since Sora has no Safe Browsing; uBlock already turns on Badware risks and URLhaus. Same mechanism as `ublock-annoyances-fix.patch`. Existing profiles get it when uBlock next updates its list registry, and turning it off in uBlock's dashboard sticks. |
+| `sora/load-bar.patch` | A thin loading bar over the top of the page, only in compact mode, where the address bar and the tab spinner are out of sight. |
+| `sora/closed-tab-toast.patch` | Closing a tab shows "Tab closed" with Reopen (`ToastId::kSoraTabClosed`). Settings > Appearance turns it off (`sora.tabs.closed_tab_toast`). |
+| `sora/address-bar-commands.patch` | The address bar finds the browser's commands by name: with `>` first it lists only commands, and without it up to two come after the first result. Only a result picked from the list runs one: the internal address typed or pasted does nothing. The list is in `chrome/browser/ui/sora_omnibox_commands.cc`. |
+| `sora/rename-tab.patch` | A double click on a tab's title, or Rename in its menu, gives it a name that stays through navigation, restarts and Reopen closed tab. An empty name brings the page's title back. |
+| `sora/media-bar.patch` | Previous, play, next and mute at the bottom of the sidebar for the tab that plays out of sight; a click on the title goes to it. |
+| `sora/chat-panel.patch` | A panel over the right side of the page with ChatGPT, Claude, Gemini and others, or any https site the user adds (Ctrl+Shift+K, a sidebar button, the address bar). Each chat has a storage partition of its own (`sorachat`) unless the user picks the browser's session. The page context menu sends the selected text with a prompt: it is put in the chat's field, only at the chat's own site, and never submitted; if there is no field, the panel offers to copy it. Not in private windows. `sora.chats.enabled` in Settings > Appearance hides it. Pages let go after 30 minutes hidden. No microphone yet. |
+| `sora/feature-tests.patch` | Browser tests for the six patches above. |
 
 ### UI strings
 

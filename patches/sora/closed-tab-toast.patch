@@ -1,0 +1,349 @@
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -9818,4 +9818,7 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+ <translation id="879895567090077598">Ligar ou desligar o modo compacto</translation>
+ <translation id="4386017911756345471">Todos os espaços</translation>
+ <translation id="4444796848831504670">{COUNT, plural, =1 {Aba parada arquivada} one {# aba parada arquivada} other {# abas paradas arquivadas}}</translation>
++<translation id="2224355512932363889">{COUNT, plural, =1 {Guia fechada} one {# guia fechada} other {# guias fechadas}}</translation>
++<translation id="4045441967987592849">Reabrir</translation>
++<translation id="9078159104306416045">Oferecer reabrir uma guia depois de fechá-la</translation>
+ </translationbundle>
+\ No newline at end of file
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -768,4 +768,13 @@
+   <message name="IDS_SORA_ARCHIVE_UNDO" desc="Button of the message shown after Sora archived unused tabs: opens them again.">
+     Undo
+   </message>
++  <message name="IDS_SORA_TAB_CLOSED_TOAST" desc="Message shown after the user closed tabs. The button next to it opens them again.">
++    {COUNT, plural, =1 {Tab closed} other {# tabs closed}}
++  </message>
++  <message name="IDS_SORA_TAB_CLOSED_REOPEN" desc="Button of the message shown after closing tabs: opens them again.">
++    Reopen
++  </message>
++  <message name="IDS_SORA_SETTINGS_CLOSED_TAB_TOAST" desc="Label of the appearance setting that shows a message with a Reopen button after a tab is closed.">
++    Offer to reopen a tab after closing it
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+--- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
++++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+@@ -300,6 +300,8 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
+       settings_api::PrefType::kBoolean;
+   (*s_allowlist)[tabs::kSoraNewTabNextToActive] =
+       settings_api::PrefType::kBoolean;
++  (*s_allowlist)[tabs::kSoraClosedTabToast] =
++      settings_api::PrefType::kBoolean;
+   (*s_allowlist)[sora::kUBlockEnabled] = settings_api::PrefType::kBoolean;
+   (*s_allowlist)[::prefs::kSoraZappedElements] =
+       settings_api::PrefType::kDictionary;
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+@@ -227,6 +227,11 @@ export function getHtml(this: SettingsAppearancePageElement) {
+         label="$i18n{soraNewTabNextToActive}">
+     </settings-toggle-button>
+ 
++    <settings-toggle-button class="hr" id="soraClosedTabToast"
++        pref-key="sora.tabs.closed_tab_toast"
++        label="$i18n{soraClosedTabToast}">
++    </settings-toggle-button>
++
+     <div class="cr-row hr">
+       <div class="flex cr-padded-text">
+         <div>$i18n{soraArchiveTitle}</div>
+diff --git a/chrome/browser/ui/tabs/tab_strip_prefs.cc b/chrome/browser/ui/tabs/tab_strip_prefs.cc
+--- a/chrome/browser/ui/tabs/tab_strip_prefs.cc
++++ b/chrome/browser/ui/tabs/tab_strip_prefs.cc
+@@ -39,6 +39,7 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
+   registry->RegisterBooleanPref(prefs::kSoraCompactModeEnabled, false);
+   registry->RegisterBooleanPref(prefs::kSoraCompactModeCollapseAfter, false);
+   registry->RegisterBooleanPref(kSoraNewTabNextToActive, false);
++  registry->RegisterBooleanPref(kSoraClosedTabToast, true);
+   sora::RegisterWorkspaceRoutesPref(registry);
+ }
+ 
+diff --git a/chrome/browser/ui/tabs/tab_strip_prefs.h b/chrome/browser/ui/tabs/tab_strip_prefs.h
+--- a/chrome/browser/ui/tabs/tab_strip_prefs.h
++++ b/chrome/browser/ui/tabs/tab_strip_prefs.h
+@@ -17,6 +17,9 @@ namespace tabs {
+ inline constexpr char kSoraNewTabNextToActive[] =
+     "sora.tabs.new_tab_next_to_active";
+ 
++// Whether closing a tab offers to reopen it.
++inline constexpr char kSoraClosedTabToast[] = "sora.tabs.closed_tab_toast";
++
+ enum class TabSearchPosition {
+   kLeadingHorizontalTabstrip,
+   kVerticalTabstrip,
+diff --git a/chrome/browser/ui/toasts/BUILD.gn b/chrome/browser/ui/toasts/BUILD.gn
+--- a/chrome/browser/ui/toasts/BUILD.gn
++++ b/chrome/browser/ui/toasts/BUILD.gn
+@@ -10,6 +10,7 @@ import("//chrome/common/features.gni")
+ 
+ source_set("toasts") {
+   sources = [
++    "sora_closed_tab_toast.h",
+     "toast_controller.h",
+     "toast_features.h",
+     "toast_metrics.h",
+@@ -36,6 +37,7 @@ source_set("toasts") {
+ 
+ source_set("impl") {
+   sources = [
++    "sora_closed_tab_toast.cc",
+     "toast_controller.cc",
+     "toast_features.cc",
+     "toast_metrics.cc",
+@@ -68,6 +70,8 @@ source_set("impl") {
+     "//chrome/browser/ui/send_tab_to_self",
+     "//chrome/browser/ui/side_panel",
+     "//chrome/browser/ui/side_panel:side_panel_views_dependent",
++    "//chrome/browser/ui/tabs",
++    "//chrome/browser/ui/tabs:tab_strip",
+     "//chrome/browser/ui/tabs/saved_tab_groups",
+     "//chrome/browser/ui/views:layout_provider",
+     "//chrome/browser/ui/views/frame:multi_contents_view",
+@@ -76,6 +80,7 @@ source_set("impl") {
+     "//chrome/browser/ui/webui_browser:headers",
+     "//components/autofill/core/browser",
+     "//components/data_sharing/public:features",
++    "//components/prefs",
+     "//components/record_replay/core/common",
+     "//components/safe_browsing/core/common:features",
+     "//components/safe_browsing/core/common:safe_browsing_prefs",
+diff --git a/chrome/browser/ui/toasts/api/toast_id.cc b/chrome/browser/ui/toasts/api/toast_id.cc
+--- a/chrome/browser/ui/toasts/api/toast_id.cc
++++ b/chrome/browser/ui/toasts/api/toast_id.cc
+@@ -13,6 +13,8 @@ std::string_view GetToastName(ToastId toast_id) {
+   switch (toast_id) {
+     case ToastId::kSoraTabsArchived:
+       return "SoraTabsArchived";
++    case ToastId::kSoraTabClosed:
++      return "SoraTabClosed";
+     case ToastId::kLinkCopied:
+       return "LinkCopied";
+     case ToastId::kImageCopied:
+diff --git a/chrome/browser/ui/toasts/api/toast_id.h b/chrome/browser/ui/toasts/api/toast_id.h
+--- a/chrome/browser/ui/toasts/api/toast_id.h
++++ b/chrome/browser/ui/toasts/api/toast_id.h
+@@ -89,7 +89,8 @@ enum class ToastId {
+   kGlic = 66,
+   kIndigoWebAndAppActivityOff = 73,
+   kSoraTabsArchived = 74,
+-  kMaxValue = kSoraTabsArchived,
++  kSoraTabClosed = 75,
++  kMaxValue = kSoraTabClosed,
+ };
+ // LINT.ThenChange(/tools/metrics/histograms/metadata/toasts/enums.xml:ToastId)
+ 
+diff --git a/chrome/browser/ui/toasts/sora_closed_tab_toast.cc b/chrome/browser/ui/toasts/sora_closed_tab_toast.cc
+--- /dev/null
++++ b/chrome/browser/ui/toasts/sora_closed_tab_toast.cc
+@@ -0,0 +1,102 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/toasts/sora_closed_tab_toast.h"
++
++#include <utility>
++
++#include "base/functional/bind.h"
++#include "base/task/sequenced_task_runner.h"
++#include "base/values.h"
++#include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/ui/browser_commands.h"
++#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/tabs/tab_strip_model.h"
++#include "chrome/browser/ui/tabs/tab_strip_prefs.h"
++#include "chrome/browser/ui/toasts/api/toast_id.h"
++#include "chrome/browser/ui/toasts/api/toast_registry.h"
++#include "chrome/browser/ui/toasts/api/toast_specification.h"
++#include "chrome/browser/ui/toasts/toast_controller.h"
++#include "chrome/grit/generated_resources.h"
++#include "components/prefs/pref_service.h"
++#include "components/vector_icons/vector_icons.h"
++#include "content/public/browser/web_contents.h"
++#include "ui/base/ui_base_features.h"
++#include "url/gurl.h"
++
++namespace {
++
++// Reopening many at once is what the history menu is for.
++constexpr int kMaxTabs = 20;
++
++}  // namespace
++
++SoraClosedTabToast::SoraClosedTabToast(BrowserWindowInterface* browser,
++                                       ToastRegistry* registry)
++    : browser_(*browser) {
++  registry->RegisterToast(
++      ToastId::kSoraTabClosed,
++      ToastSpecification::Builder(features::IsRoundedIconsEnabled()
++                                      ? vector_icons::kInfoIcon
++                                      : vector_icons::kInfoRefreshOldIcon,
++                                  IDS_SORA_TAB_CLOSED_TOAST)
++          .AddActionButton(
++              IDS_SORA_TAB_CLOSED_REOPEN,
++              base::BindRepeating(
++                  [](BrowserWindowInterface* window, const base::Value& count) {
++                    for (int i = 0; i < count.GetInt(); ++i) {
++                      chrome::RestoreTab(window);
++                    }
++                  }))
++          .AddCloseButton()
++          .AddGlobalScoped()
++          .Build());
++  // Private windows can't reopen tabs.
++  if (browser->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL &&
++      !browser->GetProfile()->IsOffTheRecord()) {
++    browser->GetTabStripModel()->AddObserver(this);
++  }
++}
++
++SoraClosedTabToast::~SoraClosedTabToast() = default;
++
++void SoraClosedTabToast::OnTabStripModelChanged(
++    TabStripModel* tab_strip_model,
++    const TabStripModelChange& change,
++    const TabStripSelectionChange& selection) {
++  if (change.type() != TabStripModelChange::kRemoved ||
++      tab_strip_model->empty() || tab_strip_model->closing_all() ||
++      !browser_->GetProfile()->GetPrefs()->GetBoolean(
++          tabs::kSoraClosedTabToast)) {
++    return;
++  }
++  int count = 0;
++  for (const auto& removed : change.GetRemove()->contents) {
++    const bool deleted =
++        removed.remove_reason == TabRemovedReason::kDeleted ||
++        removed.remove_reason == TabRemovedReason::kDeletedAndExpandSidePanel;
++    if (deleted && removed.contents->GetClosedByUserGesture() &&
++        removed.contents->GetLastCommittedURL().SchemeIsHTTPOrHTTPS()) {
++      ++count;
++    }
++  }
++  if (count == 0 || count > kMaxTabs) {
++    return;
++  }
++  // Not while the tab strip changes.
++  base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
++      FROM_HERE, base::BindOnce(&SoraClosedTabToast::Show,
++                                weak_factory_.GetWeakPtr(), count));
++}
++
++void SoraClosedTabToast::Show(int count) {
++  ToastController* const toasts = ToastController::From(&*browser_);
++  if (!toasts || browser_->GetTabStripModel()->empty()) {
++    return;
++  }
++  ToastParams params(ToastId::kSoraTabClosed);
++  params.body_string_cardinality_param = count;
++  params.action_button_callback_data = base::Value(count);
++  toasts->MaybeShowToast(std::move(params));
++}
+diff --git a/chrome/browser/ui/toasts/sora_closed_tab_toast.h b/chrome/browser/ui/toasts/sora_closed_tab_toast.h
+--- /dev/null
++++ b/chrome/browser/ui/toasts/sora_closed_tab_toast.h
+@@ -0,0 +1,37 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_TOASTS_SORA_CLOSED_TAB_TOAST_H_
++#define CHROME_BROWSER_UI_TOASTS_SORA_CLOSED_TAB_TOAST_H_
++
++#include "base/memory/raw_ref.h"
++#include "base/memory/weak_ptr.h"
++#include "chrome/browser/ui/tabs/tab_strip_model_observer.h"
++
++class BrowserWindowInterface;
++class ToastRegistry;
++
++// Says that a tab was closed, with a button that opens it again. Only for tabs
++// that the user closed and that can come back.
++class SoraClosedTabToast : public TabStripModelObserver {
++ public:
++  SoraClosedTabToast(BrowserWindowInterface* browser, ToastRegistry* registry);
++  SoraClosedTabToast(const SoraClosedTabToast&) = delete;
++  SoraClosedTabToast& operator=(const SoraClosedTabToast&) = delete;
++  ~SoraClosedTabToast() override;
++
++  // TabStripModelObserver:
++  void OnTabStripModelChanged(
++      TabStripModel* tab_strip_model,
++      const TabStripModelChange& change,
++      const TabStripSelectionChange& selection) override;
++
++ private:
++  void Show(int count);
++
++  const raw_ref<BrowserWindowInterface> browser_;
++  base::WeakPtrFactory<SoraClosedTabToast> weak_factory_{this};
++};
++
++#endif  // CHROME_BROWSER_UI_TOASTS_SORA_CLOSED_TAB_TOAST_H_
+diff --git a/chrome/browser/ui/toasts/toast_service.cc b/chrome/browser/ui/toasts/toast_service.cc
+--- a/chrome/browser/ui/toasts/toast_service.cc
++++ b/chrome/browser/ui/toasts/toast_service.cc
+@@ -39,6 +39,7 @@
+ #include "chrome/browser/ui/toasts/api/toast_id.h"
+ #include "chrome/browser/ui/toasts/api/toast_registry.h"
+ #include "chrome/browser/ui/toasts/api/toast_specification.h"
++#include "chrome/browser/ui/toasts/sora_closed_tab_toast.h"
+ #include "chrome/browser/ui/toasts/toast_controller.h"
+ #include "chrome/browser/ui/toasts/toast_features.h"
+ #include "chrome/browser/ui/toolbar/sora_archive_menu_model.h"
+@@ -85,6 +86,8 @@ ToastService::ToastService(BrowserWindowInterface* browser_window_interface)
+       browser_window_interface, toast_registry_.get());
+   toast_controller_->Init();
+   RegisterToasts();
++  sora_closed_tab_toast_ = std::make_unique<SoraClosedTabToast>(
++      browser_window_interface, toast_registry_.get());
+ }
+ 
+ ToastService::~ToastService() = default;
+diff --git a/chrome/browser/ui/toasts/toast_service.h b/chrome/browser/ui/toasts/toast_service.h
+--- a/chrome/browser/ui/toasts/toast_service.h
++++ b/chrome/browser/ui/toasts/toast_service.h
+@@ -10,6 +10,7 @@
+ #include "ui/base/unowned_user_data/scoped_unowned_user_data.h"
+ 
+ class BrowserWindowInterface;
++class SoraClosedTabToast;
+ class ToastController;
+ class ToastRegistry;
+ 
+@@ -36,6 +37,7 @@ class ToastService {
+   void RegisterToasts();
+   std::unique_ptr<ToastRegistry> toast_registry_;
+   std::unique_ptr<ToastController> toast_controller_;
++  std::unique_ptr<SoraClosedTabToast> sora_closed_tab_toast_;
+ };
+ 
+ #endif  // CHROME_BROWSER_UI_TOASTS_TOAST_SERVICE_H_
+diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -598,6 +598,7 @@ void AddAppearanceStrings(content::WebUIDataSource* html_source,
+        IDS_SETTINGS_SHOW_TAB_GROUPS_IN_BOOKMARKS_BAR},
+       {"autoPinNewTabGroups", IDS_SETTINGS_AUTO_PIN_NEW_TAB_GROUPS},
+       {"soraNewTabNextToActive", IDS_SORA_SETTINGS_NEW_TAB_NEXT_TO_ACTIVE},
++      {"soraClosedTabToast", IDS_SORA_SETTINGS_CLOSED_TAB_TOAST},
+       {"soraKairiEnabled", IDS_SORA_SERVICE_KAIRI},
+       {"soraKairiEnabledDescription", IDS_SORA_KAIRI_CONSENT_BODY},
+       {"soraKairiAgentTools", IDS_SORA_SERVICE_AGENT_TOOLS},
+diff --git a/tools/metrics/histograms/metadata/toasts/enums.xml b/tools/metrics/histograms/metadata/toasts/enums.xml
+--- a/tools/metrics/histograms/metadata/toasts/enums.xml
++++ b/tools/metrics/histograms/metadata/toasts/enums.xml
+@@ -128,6 +128,7 @@ chromium-metrics-reviews@google.com.
+   <int value="66" label="Glic toast"/>
+   <int value="73" label="Indigo Web &amp; App Activity off"/>
+   <int value="74" label="Sora archived unused tabs"/>
++  <int value="75" label="Sora closed a tab"/>
+ </enum>
+ 
+ <!-- LINT.ThenChange(/chrome/browser/ui/toasts/api/toast_id.h:ToastId) -->

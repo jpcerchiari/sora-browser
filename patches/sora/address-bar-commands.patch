@@ -1,0 +1,696 @@
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -9821,4 +9821,23 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+ <translation id="2224355512932363889">{COUNT, plural, =1 {Guia fechada} one {# guia fechada} other {# guias fechadas}}</translation>
+ <translation id="4045441967987592849">Reabrir</translation>
+ <translation id="9078159104306416045">Oferecer reabrir uma guia depois de fechá-la</translation>
++<translation id="153554668997444757">Comando do Sora</translation>
++<translation id="7780821786325642228">Dividir a tela</translation>
++<translation id="1707145630652453913">split view lado guia aba</translation>
++<translation id="5199870264485600457">compact esconder ocultar barra lateral zen</translation>
++<translation id="1283807625374568345">sidebar guias abas verticais</translation>
++<translation id="415928779776270021">space workspace área</translation>
++<translation id="289526258128656179">Fixar ou soltar esta guia</translation>
++<translation id="5116790833960432123">pin essential aba desafixar</translation>
++<translation id="5576490451646968803">Silenciar ou ativar o som deste site</translation>
++<translation id="3067173989664019843">mute áudio mudo</translation>
++<translation id="6443901381939683461">Duplicar esta guia</translation>
++<translation id="7446864719704587137">duplicate clonar aba</translation>
++<translation id="1201828899954006881">url link copy</translation>
++<translation id="4219848334815937976">reopen restaurar desfazer aba</translation>
++<translation id="4461185438161971278">assistente perguntar ia</translation>
++<translation id="4791312556828351899">Imprimir esta página</translation>
++<translation id="8592039697833161718">settings preferências opções ajustes</translation>
++<translation id="8026334261755873520">Limpar dados de navegação</translation>
++<translation id="967315194137086689">clear apagar excluir cookies cache histórico</translation>
+ </translationbundle>
+\ No newline at end of file
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -777,4 +777,70 @@
+   <message name="IDS_SORA_SETTINGS_CLOSED_TAB_TOAST" desc="Label of the appearance setting that shows a message with a Reopen button after a tab is closed.">
+     Offer to reopen a tab after closing it
+   </message>
++  <message name="IDS_SORA_OMNIBOX_COMMAND" desc="Address bar results: shown after the name of a browser command, such as Split the screen, that Enter runs.">
++    Sora command
++  </message>
++  <message name="IDS_SORA_COMMAND_SPLIT" desc="Address bar command: shows another tab next to this one.">
++    Split the screen
++  </message>
++  <message name="IDS_SORA_COMMAND_SPLIT_WORDS" desc="Other words that find this address bar command, separated by spaces. Not shown. Keep the English words and add those of the language.">
++    split view side by
++  </message>
++  <message name="IDS_SORA_COMMAND_COMPACT_WORDS" desc="Other words that find this address bar command, separated by spaces. Not shown. Keep the English words and add those of the language.">
++    compact hide sidebar zen
++  </message>
++  <message name="IDS_SORA_COMMAND_SIDEBAR_WORDS" desc="Other words that find this address bar command, separated by spaces. Not shown. Keep the English words and add those of the language.">
++    sidebar vertical tabs
++  </message>
++  <message name="IDS_SORA_COMMAND_SPACE_WORDS" desc="Other words that find this address bar command, separated by spaces. Not shown. Keep the English words and add those of the language.">
++    space workspace
++  </message>
++  <message name="IDS_SORA_COMMAND_PIN" desc="Address bar command: pins the tab, or unpins it.">
++    Pin or unpin this tab
++  </message>
++  <message name="IDS_SORA_COMMAND_PIN_WORDS" desc="Other words that find this address bar command, separated by spaces. Not shown. Keep the English words and add those of the language.">
++    essential
++  </message>
++  <message name="IDS_SORA_COMMAND_MUTE" desc="Address bar command: mutes the site of the tab, or unmutes it.">
++    Mute or unmute this site
++  </message>
++  <message name="IDS_SORA_COMMAND_MUTE_WORDS" desc="Other words that find this address bar command, separated by spaces. Not shown. Keep the English words and add those of the language.">
++    sound audio silence
++  </message>
++  <message name="IDS_SORA_COMMAND_DUPLICATE" desc="Address bar command: opens this page again in another tab.">
++    Duplicate this tab
++  </message>
++  <message name="IDS_SORA_COMMAND_DUPLICATE_WORDS" desc="Other words that find this address bar command, separated by spaces. Not shown. Keep the English words and add those of the language.">
++    clone copy
++  </message>
++  <message name="IDS_SORA_COMMAND_COPY_WORDS" desc="Other words that find this address bar command, separated by spaces. Not shown. Keep the English words and add those of the language.">
++    url link
++  </message>
++  <message name="IDS_SORA_COMMAND_RESTORE_WORDS" desc="Other words that find this address bar command, separated by spaces. Not shown. Keep the English words and add those of the language.">
++    undo restore
++  </message>
++  <message name="IDS_SORA_COMMAND_KAIRI_WORDS" desc="Other words that find this address bar command, separated by spaces. Not shown. Keep the English words and add those of the language.">
++    assistant ask ai
++  </message>
++  <message name="IDS_SORA_COMMAND_PRINT" desc="Address bar command: prints the page.">
++    Print this page
++  </message>
++  <message name="IDS_SORA_COMMAND_EXTENSIONS" desc="Address bar command: opens the extensions page.">
++    Extensions
++  </message>
++  <message name="IDS_SORA_COMMAND_SETTINGS" desc="Address bar command: opens the settings page.">
++    Settings
++  </message>
++  <message name="IDS_SORA_COMMAND_SETTINGS_WORDS" desc="Other words that find this address bar command, separated by spaces. Not shown. Keep the English words and add those of the language.">
++    preferences options
++  </message>
++  <message name="IDS_SORA_COMMAND_CLEAR_DATA" desc="Address bar command: opens the dialog that deletes browsing data.">
++    Clear browsing data
++  </message>
++  <message name="IDS_SORA_COMMAND_CLEAR_DATA_WORDS" desc="Other words that find this address bar command, separated by spaces. Not shown. Keep the English words and add those of the language.">
++    delete cookies cache history
++  </message>
++  <message name="IDS_SORA_COMMAND_FULLSCREEN" desc="Address bar command: enters or leaves full screen.">
++    Full screen
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/autocomplete/BUILD.gn b/chrome/browser/autocomplete/BUILD.gn
+--- a/chrome/browser/autocomplete/BUILD.gn
++++ b/chrome/browser/autocomplete/BUILD.gn
+@@ -119,7 +119,10 @@ source_set("impl") {
+   ]
+ 
+   if (!is_android) {
+-    deps += [ "//chrome/browser/sora/kairi:agent" ]
++    deps += [
++      "//chrome/browser/sora/kairi:agent",
++      "//chrome/browser/ui:sora_omnibox_commands",
++    ]
+   }
+ 
+   if (is_android) {
+diff --git a/chrome/browser/autocomplete/chrome_autocomplete_provider_client.cc b/chrome/browser/autocomplete/chrome_autocomplete_provider_client.cc
+--- a/chrome/browser/autocomplete/chrome_autocomplete_provider_client.cc
++++ b/chrome/browser/autocomplete/chrome_autocomplete_provider_client.cc
+@@ -137,6 +137,7 @@
+ #include "chrome/browser/ui/lens/lens_search_controller.h"
+ #include "chrome/browser/ui/lens/lens_searchbox_controller.h"
+ #include "chrome/browser/ui/omnibox/omnibox_next_features.h"
++#include "chrome/browser/ui/sora_omnibox_commands.h"
+ #include "chrome/browser/ui/tabs/public/tab_features.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
+ #include "chrome/browser/ui/ui_features.h"
+@@ -307,6 +308,15 @@ ChromeAutocompleteProviderClient::GetSoraRoutineDigest() const {
+   return {};
+ }
+ 
++base::span<const sora::OmniboxCommand>
++ChromeAutocompleteProviderClient::GetSoraCommands() const {
++#if BUILDFLAG(IS_ANDROID)
++  return {};
++#else
++  return sora::GetOmniboxCommands();
++#endif
++}
++
+ std::string ChromeAutocompleteProviderClient::GetApplicationLocale() const {
+   return g_browser_process->GetApplicationLocale();
+ }
+diff --git a/chrome/browser/autocomplete/chrome_autocomplete_provider_client.h b/chrome/browser/autocomplete/chrome_autocomplete_provider_client.h
+--- a/chrome/browser/autocomplete/chrome_autocomplete_provider_client.h
++++ b/chrome/browser/autocomplete/chrome_autocomplete_provider_client.h
+@@ -67,6 +67,7 @@ class ChromeAutocompleteProviderClient : public AutocompleteProviderClient {
+   std::string GetApplicationLocale() const override;
+   std::pair<std::u16string, std::u16string> GetSoraRoutineDigest()
+       const override;
++  base::span<const sora::OmniboxCommand> GetSoraCommands() const override;
+   const AutocompleteSchemeClassifier& GetSchemeClassifier() const override;
+   AutocompleteClassifier* GetAutocompleteClassifier() override;
+   history::HistoryService* GetHistoryService() override;
+diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
+--- a/chrome/browser/sora/BUILD.gn
++++ b/chrome/browser/sora/BUILD.gn
+@@ -113,6 +113,7 @@ test("sora_unittests") {
+     "kairi/kairi_routines_unittest.cc",
+     "kairi/kairi_mcp_unittest.cc",
+     "sora_bangs_unittest.cc",
++    "sora_commands_unittest.cc",
+     "sora_settings_backup_unittest.cc",
+     "sora_update_signature_unittest.cc",
+     "sora_url_cleaner_unittest.cc",
+@@ -125,7 +126,9 @@ test("sora_unittests") {
+     "//chrome/browser/sora/kairi:agent",
+     "//chrome/browser/sora/kairi:mcp",
+     "//components/omnibox/browser:sora_bangs",
++    "//components/omnibox/browser:sora_commands",
+     "//base/test:run_all_unittests",
++    "//testing/gmock",
+     "//testing/gtest",
+     "//url",
+   ]
+diff --git a/chrome/browser/sora/sora_commands_unittest.cc b/chrome/browser/sora/sora_commands_unittest.cc
+--- /dev/null
++++ b/chrome/browser/sora/sora_commands_unittest.cc
+@@ -0,0 +1,60 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "components/omnibox/browser/sora_commands.h"
++
++#include "testing/gmock/include/gmock/gmock.h"
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace sora {
++namespace {
++
++using testing::ElementsAre;
++using testing::IsEmpty;
++
++const OmniboxCommand kCommands[] = {
++    {1, u"Dividir a tela", u"", u"split lado"},
++    {2, u"Próximo espaço", u"", u"workspace"},
++    {3, u"Silenciar o site", u"", u"mudo som"},
++    {4, u"Espaço anterior", u"", u"workspace"},
++    {5, u"Sair do espaço", u"", u""},
++};
++
++TEST(SoraCommandsTest, FindsByTheStartOfWords) {
++  EXPECT_THAT(FindCommands(u"divi", kCommands).found, ElementsAre(0));
++  EXPECT_THAT(FindCommands(u"tela div", kCommands).found, ElementsAre(0));
++  EXPECT_THAT(FindCommands(u"vidir", kCommands).found, IsEmpty());
++  EXPECT_THAT(FindCommands(u"dividir contas", kCommands).found, IsEmpty());
++}
++
++TEST(SoraCommandsTest, IgnoresCaseAndAccents) {
++  EXPECT_THAT(FindCommands(u"PROXIMO ESPACO", kCommands).found, ElementsAre(1));
++}
++
++TEST(SoraCommandsTest, FindsByKeywordAfterTheTitle) {
++  EXPECT_THAT(FindCommands(u"split", kCommands).found, ElementsAre(0));
++  const OmniboxCommand commands[] = {{1, u"Compactar", u"", u"menu"},
++                                     {2, u"Menu", u"", u""}};
++  EXPECT_THAT(FindCommands(u"menu", commands).found, ElementsAre(1, 0));
++}
++
++TEST(SoraCommandsTest, ShortTextIsNotACommand) {
++  EXPECT_THAT(FindCommands(u"", kCommands).found, IsEmpty());
++  EXPECT_THAT(FindCommands(u"di", kCommands).found, IsEmpty());
++}
++
++TEST(SoraCommandsTest, SuggestsFewWithoutTheSign) {
++  EXPECT_THAT(FindCommands(u"espaco", kCommands).found, ElementsAre(1, 3));
++}
++
++TEST(SoraCommandsTest, SignListsThemAll) {
++  const CommandQuery all = FindCommands(u">", kCommands);
++  EXPECT_TRUE(all.explicit_query);
++  EXPECT_THAT(all.found, ElementsAre(0, 1, 2, 3, 4));
++  EXPECT_THAT(FindCommands(u"> es", kCommands).found, ElementsAre(1, 3, 4));
++  EXPECT_FALSE(FindCommands(u"espaco", kCommands).explicit_query);
++}
++
++}  // namespace
++}  // namespace sora
+diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
+--- a/chrome/browser/ui/BUILD.gn
++++ b/chrome/browser/ui/BUILD.gn
+@@ -1107,6 +1107,20 @@ source_set("sora_onboarding_assembly") {
+   public_deps = [ "//base" ]
+ }
+ 
++source_set("sora_omnibox_commands") {
++  sources = [
++    "sora_omnibox_commands.cc",
++    "sora_omnibox_commands.h",
++  ]
++  public_deps = [ "//components/omnibox/browser:sora_commands" ]
++  deps = [
++    "//base",
++    "//chrome/app:command_ids",
++    "//chrome/app:generated_resources",
++    "//ui/base",
++  ]
++}
++
+ source_set("sora_keyboard_shortcuts") {
+   sources = [
+     "sora_keyboard_shortcuts.cc",
+diff --git a/chrome/browser/ui/omnibox/BUILD.gn b/chrome/browser/ui/omnibox/BUILD.gn
+--- a/chrome/browser/ui/omnibox/BUILD.gn
++++ b/chrome/browser/ui/omnibox/BUILD.gn
+@@ -154,6 +154,7 @@ source_set("impl") {
+       "//chrome/app/vector_icons",
+       "//chrome/browser:global_features",
+       "//chrome/browser/ui:sora_kairi_host",
++      "//chrome/browser/ui:sora_omnibox_commands",
+       "//chrome/browser:intranet_redirect_detector",
+       "//chrome/browser:primitives",
+       "//chrome/browser/extensions/api/omnibox",
+diff --git a/chrome/browser/ui/omnibox/chrome_omnibox_client.cc b/chrome/browser/ui/omnibox/chrome_omnibox_client.cc
+--- a/chrome/browser/ui/omnibox/chrome_omnibox_client.cc
++++ b/chrome/browser/ui/omnibox/chrome_omnibox_client.cc
+@@ -21,6 +21,7 @@
+ #include "base/notreached.h"
+ #include "base/rand_util.h"
+ #include "base/strings/strcat.h"
++#include "base/strings/string_number_conversions.h"
+ #include "base/strings/string_util.h"
+ #include "base/strings/utf_string_conversions.h"
+ #include "base/task/bind_post_task.h"
+@@ -62,6 +63,7 @@
+ #include "chrome/browser/ui/bookmarks/bookmark_stats.h"
+ #include "chrome/browser/ui/browser_commands.h"
+ #include "chrome/browser/ui/sora_kairi_host.h"
++#include "chrome/browser/ui/sora_omnibox_commands.h"
+ #include "components/omnibox/browser/autocomplete_provider_client.h"
+ #include "chrome/browser/ui/browser_window.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
+@@ -978,6 +980,30 @@ void ChromeOmniboxClient::OnAutocompleteAccept(
+     return;
+   }
+ 
++  // Only what the results list offered: the address alone, typed or pasted,
++  // runs nothing.
++  if (const auto command = match.additional_info.find(sora::kCommandMatchInfo);
++      command != match.additional_info.end()) {
++    location_bar_->SoraConsumeNewTab();
++    location_bar_->Revert();
++    int command_id = 0;
++    if (browser_ && base::StringToInt(command->second, &command_id) &&
++        sora::IsOmniboxCommand(command_id)) {
++      // After the address bar is done with this result: the command may close
++      // the tab or the window.
++      base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
++          FROM_HERE,
++          base::BindOnce(
++              [](base::WeakPtr<BrowserWindowInterface> browser, int id) {
++                if (browser) {
++                  chrome::ExecuteCommand(browser.get(), id);
++                }
++              },
++              browser_->GetWeakPtr(), command_id));
++    }
++    return;
++  }
++
+   if (location_bar_->SoraConsumeNewTab() &&
+       disposition == WindowOpenDisposition::kCurrentTab) {
+     disposition = WindowOpenDisposition::kNewForegroundTab;
+diff --git a/chrome/browser/ui/sora_omnibox_commands.cc b/chrome/browser/ui/sora_omnibox_commands.cc
+--- /dev/null
++++ b/chrome/browser/ui/sora_omnibox_commands.cc
+@@ -0,0 +1,82 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/sora_omnibox_commands.h"
++
++#include <algorithm>
++
++#include "base/no_destructor.h"
++#include "chrome/app/chrome_command_ids.h"
++#include "chrome/grit/generated_resources.h"
++#include "ui/base/l10n/l10n_util.h"
++
++namespace sora {
++
++namespace {
++
++struct Entry {
++  int command_id;
++  int title_id;
++  int keywords_id;
++};
++
++constexpr Entry kEntries[] = {
++    {IDC_NEW_SPLIT_TAB, IDS_SORA_COMMAND_SPLIT, IDS_SORA_COMMAND_SPLIT_WORDS},
++    {IDC_SORA_TOGGLE_COMPACT_MODE, IDS_SORA_SHORTCUT_COMPACT_MODE,
++     IDS_SORA_COMMAND_COMPACT_WORDS},
++    {IDC_TOGGLE_VERTICAL_TABS_COLLAPSE, IDS_SORA_SHORTCUT_TOGGLE_SIDEBAR,
++     IDS_SORA_COMMAND_SIDEBAR_WORDS},
++    {IDC_FOCUS_NEXT_TAB_GROUP, IDS_SORA_SHORTCUT_NEXT_SPACE,
++     IDS_SORA_COMMAND_SPACE_WORDS},
++    {IDC_FOCUS_PREV_TAB_GROUP, IDS_SORA_SHORTCUT_PREVIOUS_SPACE,
++     IDS_SORA_COMMAND_SPACE_WORDS},
++    {IDC_WINDOW_PIN_TAB, IDS_SORA_COMMAND_PIN, IDS_SORA_COMMAND_PIN_WORDS},
++    {IDC_WINDOW_MUTE_SITE, IDS_SORA_COMMAND_MUTE, IDS_SORA_COMMAND_MUTE_WORDS},
++    {IDC_DUPLICATE_TAB, IDS_SORA_COMMAND_DUPLICATE,
++     IDS_SORA_COMMAND_DUPLICATE_WORDS},
++    {IDC_COPY_URL, IDS_SORA_SHORTCUT_COPY_URL, IDS_SORA_COMMAND_COPY_WORDS},
++    {IDC_RESTORE_TAB, IDS_SORA_SHORTCUT_RESTORE_TAB,
++     IDS_SORA_COMMAND_RESTORE_WORDS},
++    {IDC_CLOSE_TAB, IDS_SORA_SHORTCUT_CLOSE_TAB, 0},
++    {IDC_SORA_KAIRI, IDS_SORA_SHORTCUT_KAIRI, IDS_SORA_COMMAND_KAIRI_WORDS},
++    {IDC_BOOKMARK_THIS_TAB, IDS_SORA_SHORTCUT_BOOKMARK, 0},
++    {IDC_FIND, IDS_SORA_SHORTCUT_FIND, 0},
++    {IDC_PRINT, IDS_SORA_COMMAND_PRINT, 0},
++    {IDC_SHOW_HISTORY, IDS_SORA_SHORTCUT_HISTORY, 0},
++    {IDC_SHOW_DOWNLOADS, IDS_SORA_SHORTCUT_DOWNLOADS, 0},
++    {IDC_MANAGE_EXTENSIONS, IDS_SORA_COMMAND_EXTENSIONS, 0},
++    {IDC_OPTIONS, IDS_SORA_COMMAND_SETTINGS, IDS_SORA_COMMAND_SETTINGS_WORDS},
++    {IDC_CLEAR_BROWSING_DATA, IDS_SORA_COMMAND_CLEAR_DATA,
++     IDS_SORA_COMMAND_CLEAR_DATA_WORDS},
++    {IDC_NEW_WINDOW, IDS_SORA_SHORTCUT_NEW_WINDOW, 0},
++    {IDC_NEW_INCOGNITO_WINDOW, IDS_SORA_SHORTCUT_NEW_INCOGNITO_WINDOW, 0},
++    {IDC_FULLSCREEN, IDS_SORA_COMMAND_FULLSCREEN, 0},
++    {IDC_DEV_TOOLS, IDS_SORA_SHORTCUT_DEV_TOOLS, 0},
++};
++
++}  // namespace
++
++const std::vector<OmniboxCommand>& GetOmniboxCommands() {
++  static const base::NoDestructor<std::vector<OmniboxCommand>> commands([] {
++    std::vector<OmniboxCommand> list;
++    for (const Entry& entry : kEntries) {
++      list.push_back({entry.command_id,
++                      l10n_util::GetStringUTF16(entry.title_id),
++                      l10n_util::GetStringUTF16(IDS_SORA_OMNIBOX_COMMAND),
++                      entry.keywords_id
++                          ? l10n_util::GetStringUTF16(entry.keywords_id)
++                          : std::u16string()});
++    }
++    return list;
++  }());
++  return *commands;
++}
++
++bool IsOmniboxCommand(int command_id) {
++  return std::ranges::any_of(kEntries, [command_id](const Entry& entry) {
++    return entry.command_id == command_id;
++  });
++}
++
++}  // namespace sora
+diff --git a/chrome/browser/ui/sora_omnibox_commands.h b/chrome/browser/ui/sora_omnibox_commands.h
+--- /dev/null
++++ b/chrome/browser/ui/sora_omnibox_commands.h
+@@ -0,0 +1,23 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_SORA_OMNIBOX_COMMANDS_H_
++#define CHROME_BROWSER_UI_SORA_OMNIBOX_COMMANDS_H_
++
++#include <vector>
++
++#include "components/omnibox/browser/sora_commands.h"
++
++namespace sora {
++
++// The commands that the address bar offers, with their names in the browser's
++// language.
++const std::vector<OmniboxCommand>& GetOmniboxCommands();
++
++// Whether `command_id` is one of them.
++bool IsOmniboxCommand(int command_id);
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_UI_SORA_OMNIBOX_COMMANDS_H_
+diff --git a/components/omnibox/browser/BUILD.gn b/components/omnibox/browser/BUILD.gn
+--- a/components/omnibox/browser/BUILD.gn
++++ b/components/omnibox/browser/BUILD.gn
+@@ -390,6 +390,7 @@ static_library("browser") {
+     ":mojo_bindings",
+     ":partner_location_descriptor_proto",
+     ":pref_names",
++    ":sora_commands",
+     "//base",
+     "//base:i18n",
+     "//components/content_settings/core/browser",
+@@ -542,6 +543,15 @@ source_set("pref_names") {
+   deps = [ "//base" ]
+ }
+ 
++source_set("sora_commands") {
++  sources = [
++    "sora_commands.cc",
++    "sora_commands.h",
++  ]
++  public_deps = [ "//base" ]
++  deps = [ "//base:i18n" ]
++}
++
+ source_set("sora_bangs") {
+   sources = [
+     "sora_bangs.cc",
+diff --git a/components/omnibox/browser/autocomplete_controller.cc b/components/omnibox/browser/autocomplete_controller.cc
+--- a/components/omnibox/browser/autocomplete_controller.cc
++++ b/components/omnibox/browser/autocomplete_controller.cc
+@@ -83,6 +83,7 @@
+ #include "components/omnibox/browser/search_scoring_signals_annotator.h"
+ #include "components/omnibox/browser/shortcuts_provider.h"
+ #include "components/omnibox/browser/sora_bangs.h"
++#include "components/omnibox/browser/sora_commands.h"
+ #include "components/omnibox/browser/tab_group_provider.h"
+ #include "components/omnibox/browser/unscoped_extension_provider.h"
+ #include "components/omnibox/browser/url_scoring_signals_annotator.h"
+@@ -1596,6 +1597,51 @@ void SoraAddRoutineDigest(const AutocompleteInput& input,
+   result.AppendMatches({match});
+ }
+ 
++// Offers the browser's commands that the text names: right after the first
++// result or, when the text starts with ">", before all of them.
++void SoraAddCommands(const AutocompleteInput& input,
++                     const AutocompleteProviderClient& client,
++                     const AutocompleteController::Providers& providers,
++                     AutocompleteResult& result) {
++  // Those of an earlier text come back with the results kept from it.
++  result.EraseMatchesWhere([](const AutocompleteMatch& match) {
++    return match.additional_info.contains(sora::kCommandMatchInfo);
++  });
++  if (input.IsZeroSuggest() || input.in_keyword_mode() || providers.empty()) {
++    return;
++  }
++  const base::span<const sora::OmniboxCommand> commands =
++      client.GetSoraCommands();
++  const sora::CommandQuery query = sora::FindCommands(input.text(), commands);
++  if (query.found.empty()) {
++    return;
++  }
++  ACMatches matches;
++  for (const size_t index : query.found) {
++    const sora::OmniboxCommand& command = commands[index];
++    AutocompleteMatch match(providers.front().get(), 1, /*deletable=*/false,
++                            omnibox::AutocompleteMatchType::kNavsuggest);
++    match.destination_url = GURL(base::StrCat(
++        {sora::kCommandUrlPrefix, base::NumberToString(command.id)}));
++    match.additional_info[sora::kCommandMatchInfo] =
++        base::NumberToString(command.id);
++    match.fill_into_edit = command.title;
++    match.contents = command.title;
++    match.contents_class = {
++        ACMatchClassification(0, ACMatchClassification::NONE)};
++    match.description = command.description;
++    match.description_class = {
++        ACMatchClassification(0, ACMatchClassification::DIM)};
++    match.allowed_to_be_default_match = query.explicit_query;
++    matches.push_back(std::move(match));
++  }
++  const size_t before = result.size();
++  const size_t position =
++      query.explicit_query ? 0 : std::min<size_t>(1, before);
++  result.AppendMatches(matches);
++  std::rotate(result.begin() + position, result.begin() + before, result.end());
++}
++
+ }  // namespace
+ 
+ void AutocompleteController::UpdateResult(UpdateType update_type,
+@@ -1713,6 +1759,8 @@ void AutocompleteController::UpdateResult(UpdateType update_type,
+   SoraApplyBang(input_, *autocomplete_provider_client(), internal_result_);
+   SoraAddRoutineDigest(input_, *autocomplete_provider_client(), providers_,
+                        internal_result_);
++  SoraAddCommands(input_, *autocomplete_provider_client(), providers_,
++                  internal_result_);
+   // TODO (crbug.com/555355466): Refactor or remove this logic when we remove
+   // OB simplification code paths.
+   const auto* client = autocomplete_provider_client();
+diff --git a/components/omnibox/browser/autocomplete_provider_client.h b/components/omnibox/browser/autocomplete_provider_client.h
+--- a/components/omnibox/browser/autocomplete_provider_client.h
++++ b/components/omnibox/browser/autocomplete_provider_client.h
+@@ -11,11 +11,13 @@
+ #include <vector>
+ 
+ #include "base/callback_list.h"
++#include "base/containers/span.h"
+ #include "base/memory/scoped_refptr.h"
+ #include "base/memory/weak_ptr.h"
+ #include "components/history/core/browser/keyword_id.h"
+ #include "components/omnibox/browser/actions/omnibox_action.h"
+ #include "components/omnibox/browser/lens_suggest_inputs_utils.h"
++#include "components/omnibox/browser/sora_commands.h"
+ #include "third_party/metrics_proto/omnibox_event.pb.h"
+ 
+ class AiModeButtonService;
+@@ -298,6 +300,11 @@ class AutocompleteProviderClient : public OmniboxAction::Client {
+     return {};
+   }
+ 
++  // The browser commands that the address bar offers.
++  virtual base::span<const sora::OmniboxCommand> GetSoraCommands() const {
++    return {};
++  }
++
+   // Returns whether the Web UI NTP is enabled for Desktop Android. In all other
+   // cases and platforms, it returns false.
+   virtual bool IsWebUiNtpEnabledForDesktopAndroid() const;
+diff --git a/components/omnibox/browser/sora_commands.cc b/components/omnibox/browser/sora_commands.cc
+--- /dev/null
++++ b/components/omnibox/browser/sora_commands.cc
+@@ -0,0 +1,76 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "components/omnibox/browser/sora_commands.h"
++
++#include <algorithm>
++#include <utility>
++
++#include "base/i18n/string_search.h"
++#include "base/strings/string_split.h"
++#include "base/strings/string_util.h"
++
++namespace sora {
++
++namespace {
++
++constexpr size_t kMinLetters = 3;
++constexpr size_t kMaxSuggested = 2;
++constexpr size_t kMaxExplicit = 8;
++
++std::vector<std::u16string> Words(std::u16string_view text) {
++  return base::SplitString(text, base::kWhitespaceUTF16, base::TRIM_WHITESPACE,
++                           base::SPLIT_WANT_NONEMPTY);
++}
++
++bool StartsAnyOf(const std::u16string& start,
++                 const std::vector<std::u16string>& words) {
++  return std::ranges::any_of(words, [&start](const std::u16string& word) {
++    size_t index = 0;
++    size_t length = 0;
++    return base::i18n::StringSearchIgnoringCaseAndAccents(start, word, &index,
++                                                          &length) &&
++           index == 0;
++  });
++}
++
++}  // namespace
++
++CommandQuery FindCommands(std::u16string_view text,
++                          base::span<const OmniboxCommand> commands) {
++  CommandQuery query;
++  text = base::TrimWhitespace(text, base::TRIM_ALL);
++  if (text.starts_with(u'>')) {
++    query.explicit_query = true;
++    text.remove_prefix(1);
++  } else if (text.size() < kMinLetters) {
++    return query;
++  }
++  const std::vector<std::u16string> typed = Words(text);
++
++  // Those found by the title come before those found by a keyword.
++  std::vector<size_t> by_keyword;
++  for (size_t i = 0; i < commands.size(); ++i) {
++    const std::vector<std::u16string> title = Words(commands[i].title);
++    std::vector<std::u16string> all = Words(commands[i].keywords);
++    all.insert(all.end(), title.begin(), title.end());
++    if (std::ranges::all_of(typed, [&title](const std::u16string& word) {
++          return StartsAnyOf(word, title);
++        })) {
++      query.found.push_back(i);
++    } else if (std::ranges::all_of(typed, [&all](const std::u16string& word) {
++                 return StartsAnyOf(word, all);
++               })) {
++      by_keyword.push_back(i);
++    }
++  }
++  query.found.insert(query.found.end(), by_keyword.begin(), by_keyword.end());
++  const size_t max = query.explicit_query ? kMaxExplicit : kMaxSuggested;
++  if (query.found.size() > max) {
++    query.found.resize(max);
++  }
++  return query;
++}
++
++}  // namespace sora
+diff --git a/components/omnibox/browser/sora_commands.h b/components/omnibox/browser/sora_commands.h
+--- /dev/null
++++ b/components/omnibox/browser/sora_commands.h
+@@ -0,0 +1,46 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef COMPONENTS_OMNIBOX_BROWSER_SORA_COMMANDS_H_
++#define COMPONENTS_OMNIBOX_BROWSER_SORA_COMMANDS_H_
++
++#include <string>
++#include <string_view>
++#include <vector>
++
++#include "base/containers/span.h"
++
++namespace sora {
++
++// In AutocompleteMatch::additional_info, the id of the command that the match
++// runs. A typed address never has it, so no text can pass for a command.
++inline constexpr char kCommandMatchInfo[] = "sora_command";
++inline constexpr char kCommandUrlPrefix[] = "chrome://sora-command/";
++
++// A browser command that the address bar offers.
++struct OmniboxCommand {
++  int id = 0;
++  std::u16string title;
++  // Shown after the title.
++  std::u16string description;
++  // Other words that find it, separated by spaces.
++  std::u16string keywords;
++};
++
++struct CommandQuery {
++  // The text started with ">": only commands are wanted.
++  bool explicit_query = false;
++  // Indexes in the list of commands, best first.
++  std::vector<size_t> found;
++};
++
++// The commands that every word of `text` starts a word of, ignoring case and
++// accents. Without ">", only from three letters on and few of them, so they
++// don't get in the way of searches.
++CommandQuery FindCommands(std::u16string_view text,
++                          base::span<const OmniboxCommand> commands);
++
++}  // namespace sora
++
++#endif  // COMPONENTS_OMNIBOX_BROWSER_SORA_COMMANDS_H_

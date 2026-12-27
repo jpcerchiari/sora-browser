@@ -1,0 +1,685 @@
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -9840,4 +9840,6 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+ <translation id="8592039697833161718">settings preferências opções ajustes</translation>
+ <translation id="8026334261755873520">Limpar dados de navegação</translation>
+ <translation id="967315194137086689">clear apagar excluir cookies cache histórico</translation>
++<translation id="7302999361397024774">Renomear guia</translation>
++<translation id="1041792115434131215">Nome da guia</translation>
+ </translationbundle>
+\ No newline at end of file
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -843,4 +843,10 @@
+   <message name="IDS_SORA_COMMAND_FULLSCREEN" desc="Address bar command: enters or leaves full screen.">
+     Full screen
+   </message>
++  <message name="IDS_SORA_TAB_CXMENU_RENAME_TAB" desc="Label of the tab context menu item that lets the user type a name for the tab, shown instead of the page's title.">
++    Rename tab
++  </message>
++  <message name="IDS_SORA_TAB_NAME_FIELD" desc="Accessible name of the field in which the user types a name for the tab.">
++    Tab name
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/sessions/session_service_base.cc b/chrome/browser/sessions/session_service_base.cc
+--- a/chrome/browser/sessions/session_service_base.cc
++++ b/chrome/browser/sessions/session_service_base.cc
+@@ -5,6 +5,7 @@
+ #include "chrome/browser/sessions/session_service_base.h"
+ 
+ #include "chrome/browser/sessions/sora_pinned_url.h"
++#include "chrome/browser/sessions/sora_tab_name.h"
+ #include "chrome/browser/sessions/sora_space_isolation.h"
+ 
+ #include <stddef.h>
+@@ -20,6 +21,7 @@
+ #include "base/functional/callback_helpers.h"
+ #include "base/strings/string_number_conversions.h"
+ #include "base/strings/to_string.h"
++#include "base/strings/utf_string_conversions.h"
+ #include "base/task/sequenced_task_runner.h"
+ #include "build/build_config.h"
+ #include "chrome/browser/apps/app_service/web_contents_app_id_utils.h"
+@@ -680,6 +682,12 @@ void SessionServiceBase::BuildCommandsForTab(
+                                                    index_in_window));
+   }
+ 
++  if (const std::u16string name = sora::GetTabName(tab); !name.empty()) {
++    command_storage_manager()->AppendRebuildCommand(
++        sessions::CreateAddTabExtraDataCommand(session_id, sora::kTabNameKey,
++                                               base::UTF16ToUTF8(name)));
++  }
++
+   if (is_pinned) {
+     command_storage_manager()->AppendRebuildCommand(
+         sessions::CreatePinnedStateCommand(session_id, true));
+diff --git a/chrome/browser/sessions/sora_tab_name.h b/chrome/browser/sessions/sora_tab_name.h
+--- /dev/null
++++ b/chrome/browser/sessions/sora_tab_name.h
+@@ -0,0 +1,42 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_SESSIONS_SORA_TAB_NAME_H_
++#define CHROME_BROWSER_SESSIONS_SORA_TAB_NAME_H_
++
++#include <memory>
++#include <string>
++
++#include "base/supports_user_data.h"
++#include "content/public/browser/web_contents.h"
++
++namespace sora {
++
++inline constexpr char kTabNameKey[] = "sora_tab_name";
++
++struct TabNameData : public base::SupportsUserData::Data {
++  explicit TabNameData(const std::u16string& name) : name(name) {}
++  std::u16string name;
++};
++
++// The name that the user gave the tab, shown instead of the page's title, or
++// empty.
++inline std::u16string GetTabName(const content::WebContents* contents) {
++  auto* const data =
++      static_cast<const TabNameData*>(contents->GetUserData(kTabNameKey));
++  return data ? data->name : std::u16string();
++}
++
++inline void SetTabName(content::WebContents* contents,
++                       const std::u16string& name) {
++  if (name.empty()) {
++    contents->RemoveUserData(kTabNameKey);
++  } else {
++    contents->SetUserData(kTabNameKey, std::make_unique<TabNameData>(name));
++  }
++}
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_SESSIONS_SORA_TAB_NAME_H_
+diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
+--- a/chrome/browser/ui/BUILD.gn
++++ b/chrome/browser/ui/BUILD.gn
+@@ -253,6 +253,7 @@ if (!is_android) {
+       "//components/favicon/core",
+       "//components/favicon_base",
+       "//components/security_interstitials/content:security_interstitial_page",
++      "//components/sessions",
+       "//components/tabs:public",
+       "//content/public/common",
+       "//ui/base",
+diff --git a/chrome/browser/ui/browser_live_tab_context.cc b/chrome/browser/ui/browser_live_tab_context.cc
+--- a/chrome/browser/ui/browser_live_tab_context.cc
++++ b/chrome/browser/ui/browser_live_tab_context.cc
+@@ -3,6 +3,7 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/sessions/sora_space_isolation.h"
++#include "chrome/browser/sessions/sora_tab_name.h"
+ #include "chrome/browser/ui/browser_live_tab_context.h"
+ 
+ #include <algorithm>
+@@ -14,6 +15,7 @@
+ #include "base/check_deref.h"
+ #include "base/strings/string_number_conversions.h"
+ #include "base/strings/to_string.h"
++#include "base/strings/utf_string_conversions.h"
+ #include "base/token.h"
+ #include "base/uuid.h"
+ #include "base/values.h"
+@@ -212,6 +214,10 @@ std::map<std::string, std::string> BrowserLiveTabContext::GetExtraDataForTab(
+       !isolation.empty()) {
+     extra_data[sora::kSpaceIsolationKey] = isolation;
+   }
++  if (const std::u16string name = sora::GetTabName(tab->GetContents());
++      !name.empty()) {
++    extra_data[sora::kTabNameKey] = base::UTF16ToUTF8(name);
++  }
+ 
+   return extra_data;
+ }
+diff --git a/chrome/browser/ui/browser_tabrestore.cc b/chrome/browser/ui/browser_tabrestore.cc
+--- a/chrome/browser/ui/browser_tabrestore.cc
++++ b/chrome/browser/ui/browser_tabrestore.cc
+@@ -9,6 +9,7 @@
+ #include <utility>
+ 
+ #include "base/containers/span.h"
++#include "base/strings/utf_string_conversions.h"
+ #include "build/build_config.h"
+ #include "chrome/browser/apps/app_service/web_contents_app_id_utils.h"
+ #include "chrome/browser/contextual_tasks/contextual_tasks_tab_restore_data.h"
+@@ -18,6 +19,7 @@
+ #include "chrome/browser/sessions/session_service_base.h"
+ #include "chrome/browser/sessions/session_service_lookup.h"
+ #include "chrome/browser/sessions/sora_pinned_url.h"
++#include "chrome/browser/sessions/sora_tab_name.h"
+ #include "chrome/browser/sessions/sora_space_isolation.h"
+ #include "chrome/browser/ui/browser_window.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+@@ -99,6 +101,9 @@ std::unique_ptr<WebContents> CreateRestoredTab(
+       web_contents.get(), extra_data);
+   send_tab_to_self::SendTabToSelfActivationTracker::RestoreFromExtraData(
+       web_contents.get(), extra_data);
++  if (auto it = extra_data.find(sora::kTabNameKey); it != extra_data.end()) {
++    sora::SetTabName(web_contents.get(), base::UTF8ToUTF16(it->second));
++  }
+   if (auto it = extra_data.find(sora::kPinnedUrlKey); it != extra_data.end()) {
+     sora::SetPinnedUrl(web_contents.get(), GURL(it->second));
+   }
+diff --git a/chrome/browser/ui/tab_ui_helper.cc b/chrome/browser/ui/tab_ui_helper.cc
+--- a/chrome/browser/ui/tab_ui_helper.cc
++++ b/chrome/browser/ui/tab_ui_helper.cc
+@@ -15,6 +15,7 @@
+ #include "base/functional/callback_forward.h"
+ #include "base/functional/callback_helpers.h"
+ #include "base/process/kill.h"
++#include "base/strings/utf_string_conversions.h"
+ #include "base/task/cancelable_task_tracker.h"
+ #include "build/build_config.h"
+ #include "chrome/browser/favicon/favicon_service_factory.h"
+@@ -23,6 +24,9 @@
+ #include "chrome/browser/resource_coordinator/lifecycle_unit_state.mojom.h"
+ #include "chrome/browser/search/search.h"
+ #include "chrome/browser/sessions/session_restore.h"
++#include "chrome/browser/sessions/session_service.h"
++#include "chrome/browser/sessions/session_service_factory.h"
++#include "chrome/browser/sessions/sora_tab_name.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/color/chrome_color_id.h"
+ #include "chrome/browser/ui/performance_controls/memory_saver_utils.h"
+@@ -37,6 +41,7 @@
+ #include "components/favicon/core/favicon_service.h"
+ #include "components/favicon_base/favicon_types.h"
+ #include "components/security_interstitials/content/security_interstitial_tab_helper.h"
++#include "components/sessions/content/session_tab_helper.h"
+ #include "components/tabs/public/tab_interface.h"
+ #include "components/tabs/public/tab_network_state.h"
+ #include "content/public/browser/navigation_controller.h"
+@@ -146,7 +151,38 @@ base::CallbackListSubscription TabUIHelper::AddTabUIChangeCallback(
+   return tab_ui_change_callbacks_.Add(std::move(callback));
+ }
+ 
++void TabUIHelper::SetSoraName(const std::u16string& name) {
++  if (name == sora::GetTabName(web_contents())) {
++    return;
++  }
++  sora::SetTabName(web_contents(), name);
++  BrowserWindowInterface* const browser = tab().GetBrowserWindowInterface();
++  if (SessionService* const session_service =
++          browser ? SessionServiceFactory::GetForProfileIfExisting(
++                        browser->GetProfile())
++                  : nullptr) {
++    session_service->AddTabExtraData(
++        browser->GetSessionID(),
++        sessions::SessionTabHelper::IdForTab(web_contents()), sora::kTabNameKey,
++        base::UTF16ToUTF8(name));
++  }
++  tab_ui_change_callbacks_.Notify();
++}
++
++void TabUIHelper::RequestSoraRename() {
++  sora_rename_callbacks_.Notify();
++}
++
++base::CallbackListSubscription TabUIHelper::RegisterSoraRenameRequested(
++    base::RepeatingClosure callback) {
++  return sora_rename_callbacks_.Add(std::move(callback));
++}
++
+ std::u16string TabUIHelper::GetTitle() const {
++  if (std::u16string name = sora::GetTabName(web_contents()); !name.empty()) {
++    return name;
++  }
++
+   if (pending_navigation_state_.has_value()) {
+     return pending_navigation_state_->title;
+   }
+diff --git a/chrome/browser/ui/tab_ui_helper.h b/chrome/browser/ui/tab_ui_helper.h
+--- a/chrome/browser/ui/tab_ui_helper.h
++++ b/chrome/browser/ui/tab_ui_helper.h
+@@ -60,6 +60,15 @@ class TabUIHelper : public tabs::ContentsObservingTabFeature {
+   // a customized title is used.
+   std::u16string GetTitle() const;
+ 
++  // The name that the user gave the tab. An empty one brings the page's title
++  // back.
++  void SetSoraName(const std::u16string& name);
++
++  // Asks the tab's view to let the user name the tab.
++  void RequestSoraRename();
++  base::CallbackListSubscription RegisterSoraRenameRequested(
++      base::RepeatingClosure callback);
++
+   bool ShouldRenderLoadingTitle();
+ 
+   bool ShouldThemifyFavicon();
+@@ -164,6 +173,7 @@ class TabUIHelper : public tabs::ContentsObservingTabFeature {
+   ui::ImageModel default_favicon_model_;
+ 
+   base::RepeatingClosureList tab_ui_change_callbacks_;
++  base::RepeatingClosureList sora_rename_callbacks_;
+ 
+   ui::ScopedUnownedUserData<TabUIHelper> scoped_unowned_user_data_;
+ };
+diff --git a/chrome/browser/ui/tabs/tab_menu_model.cc b/chrome/browser/ui/tabs/tab_menu_model.cc
+--- a/chrome/browser/ui/tabs/tab_menu_model.cc
++++ b/chrome/browser/ui/tabs/tab_menu_model.cc
+@@ -530,6 +530,12 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+                    context_tab, TabStripModel::CommandSoraUnloadTabs));
+ 
+   bool will_pin = tab_strip_->WillContextMenuPin(context_tab);
++  // Where the tab shows its title: not as a tile, nor in the collapsed sidebar.
++  if (num_tabs == 1 && showing_vertical_tabs && !controller->IsCollapsed() &&
++      (!context_tab_ptr->IsPinned() || context_tab_ptr->IsSplit())) {
++    AddItemWithStringId(TabStripModel::CommandSoraRenameTab,
++                        IDS_SORA_TAB_CXMENU_RENAME_TAB);
++  }
+   AddItemWithStringId(
+       TabStripModel::CommandTogglePinned,
+       will_pin ? IDS_TAB_CXMENU_PIN_TAB : IDS_TAB_CXMENU_UNPIN_TAB);
+diff --git a/chrome/browser/ui/tabs/tab_strip_model.cc b/chrome/browser/ui/tabs/tab_strip_model.cc
+--- a/chrome/browser/ui/tabs/tab_strip_model.cc
++++ b/chrome/browser/ui/tabs/tab_strip_model.cc
+@@ -215,6 +215,7 @@ bool ShouldActivateWindowForContextMenuCommand(
+     case TabStripModel::CommandSoraResetPinnedTab:
+     case TabStripModel::CommandSoraReplacePinnedUrl:
+     case TabStripModel::CommandSoraRouteSiteToWorkspace:
++    case TabStripModel::CommandSoraRenameTab:
+       return false;
+     case TabStripModel::CommandNewTabToRight:
+     case TabStripModel::CommandReload:
+@@ -2917,6 +2918,8 @@ bool TabStripModel::IsContextMenuCommandEnabled(
+       return HasTabsClosedByCommand(context_tab, command_id);
+     case CommandSoraUnloadTabs:
+       return !SoraGetTabsToUnload(context_tab).empty();
++    case CommandSoraRenameTab:
++      return true;
+     case CommandSoraRouteSiteToWorkspace: {
+       tabs::TabInterface* const tab = context_tab.Get();
+       return !tab->IsPinned() && tab->GetGroup() && tab->GetContents() &&
+@@ -3583,6 +3586,9 @@ void TabStripModel::ExecuteContextMenuCommand(tabs::TabHandle context_tab,
+           /*delete_groups=*/false);
+       break;
+     }
++    case CommandSoraRenameTab:
++      TabUIHelper::From(context_tab.Get())->RequestSoraRename();
++      break;
+     case CommandSoraRouteSiteToWorkspace: {
+       tabs::TabInterface* const tab = context_tab.Get();
+       const std::optional<tab_groups::TabGroupId> group = tab->GetGroup();
+diff --git a/chrome/browser/ui/views/tabs/common/BUILD.gn b/chrome/browser/ui/views/tabs/common/BUILD.gn
+--- a/chrome/browser/ui/views/tabs/common/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/common/BUILD.gn
+@@ -73,6 +73,8 @@ source_set("impl") {
+     "tab_group_unfocus_button.cc",
+     "tab_group_view.cc",
+     "tab_group_view.h",
++    "sora_tab_name_field.cc",
++    "sora_tab_name_field.h",
+     "tab_group_view_horizontal_layout.cc",
+     "tab_group_view_horizontal_layout.h",
+     "tab_group_view_vertical_layout.cc",
+@@ -115,6 +117,7 @@ source_set("impl") {
+     "//chrome/browser/ui:browser_commands",
+     "//chrome/browser/ui:browser_element_identifiers",
+     "//chrome/browser/ui:layout_constants",
++    "//chrome/browser/ui:tab_ui_helper",
+     "//chrome/browser/ui:ui_features",
+     "//chrome/browser/ui/actions:actions_headers",
+     "//chrome/browser/ui/animation",
+diff --git a/chrome/browser/ui/views/tabs/common/sora_tab_name_field.cc b/chrome/browser/ui/views/tabs/common/sora_tab_name_field.cc
+--- /dev/null
++++ b/chrome/browser/ui/views/tabs/common/sora_tab_name_field.cc
+@@ -0,0 +1,66 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/views/tabs/common/sora_tab_name_field.h"
++
++#include <utility>
++
++#include "base/strings/string_util.h"
++#include "chrome/grit/generated_resources.h"
++#include "ui/base/l10n/l10n_util.h"
++#include "ui/base/metadata/metadata_impl_macros.h"
++#include "ui/events/event.h"
++#include "ui/events/keycodes/keyboard_codes.h"
++#include "ui/views/accessibility/view_accessibility.h"
++#include "ui/views/border.h"
++
++SoraTabNameField::SoraTabNameField(const std::u16string& name,
++                                   DoneCallback done)
++    : old_name_(name), done_(std::move(done)) {
++  set_controller(this);
++  SetText(name);
++  SetBorder(views::CreateEmptyBorder(0));
++  SetBackgroundEnabled(false);
++  GetViewAccessibility().SetName(
++      l10n_util::GetStringUTF16(IDS_SORA_TAB_NAME_FIELD));
++}
++
++SoraTabNameField::~SoraTabNameField() {
++  set_controller(nullptr);
++}
++
++void SoraTabNameField::OnBlur() {
++  views::Textfield::OnBlur();
++  Finish(/*keep=*/true);
++}
++
++bool SoraTabNameField::HandleKeyEvent(views::Textfield* sender,
++                                      const ui::KeyEvent& key_event) {
++  if (key_event.type() != ui::EventType::kKeyPressed) {
++    return false;
++  }
++  if (key_event.key_code() == ui::VKEY_RETURN) {
++    Finish(/*keep=*/true);
++    return true;
++  }
++  if (key_event.key_code() == ui::VKEY_ESCAPE) {
++    Finish(/*keep=*/false);
++    return true;
++  }
++  return false;
++}
++
++void SoraTabNameField::Finish(bool keep) {
++  if (!done_) {
++    return;
++  }
++  std::optional<std::u16string> name;
++  if (keep && GetText() != old_name_) {
++    name = std::u16string(base::TrimWhitespace(GetText(), base::TRIM_ALL));
++  }
++  std::move(done_).Run(std::move(name));
++}
++
++BEGIN_METADATA(SoraTabNameField)
++END_METADATA
+diff --git a/chrome/browser/ui/views/tabs/common/sora_tab_name_field.h b/chrome/browser/ui/views/tabs/common/sora_tab_name_field.h
+--- /dev/null
++++ b/chrome/browser/ui/views/tabs/common/sora_tab_name_field.h
+@@ -0,0 +1,45 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_VIEWS_TABS_COMMON_SORA_TAB_NAME_FIELD_H_
++#define CHROME_BROWSER_UI_VIEWS_TABS_COMMON_SORA_TAB_NAME_FIELD_H_
++
++#include <optional>
++#include <string>
++
++#include "base/functional/callback.h"
++#include "ui/base/metadata/metadata_header_macros.h"
++#include "ui/views/controls/textfield/textfield.h"
++#include "ui/views/controls/textfield/textfield_controller.h"
++
++// The field over a tab's title in which the user names the tab. Enter or a
++// click elsewhere keeps the name, and Esc doesn't.
++class SoraTabNameField : public views::Textfield,
++                         public views::TextfieldController {
++  METADATA_HEADER(SoraTabNameField, views::Textfield)
++
++ public:
++  // Runs once, without a name when the user gives up or changes nothing.
++  using DoneCallback = base::OnceCallback<void(std::optional<std::u16string>)>;
++
++  SoraTabNameField(const std::u16string& name, DoneCallback done);
++  SoraTabNameField(const SoraTabNameField&) = delete;
++  SoraTabNameField& operator=(const SoraTabNameField&) = delete;
++  ~SoraTabNameField() override;
++
++  // views::Textfield:
++  void OnBlur() override;
++
++  // views::TextfieldController:
++  bool HandleKeyEvent(views::Textfield* sender,
++                      const ui::KeyEvent& key_event) override;
++
++ private:
++  void Finish(bool keep);
++
++  const std::u16string old_name_;
++  DoneCallback done_;
++};
++
++#endif  // CHROME_BROWSER_UI_VIEWS_TABS_COMMON_SORA_TAB_NAME_FIELD_H_
+diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui/views/tabs/common/tab_view.cc
+--- a/chrome/browser/ui/views/tabs/common/tab_view.cc
++++ b/chrome/browser/ui/views/tabs/common/tab_view.cc
+@@ -7,6 +7,7 @@
+ #include <algorithm>
+ #include <optional>
+ #include <string>
++#include <utility>
+ 
+ #include "base/functional/bind.h"
+ #include "base/functional/callback_helpers.h"
+@@ -14,6 +15,7 @@
+ #include "base/metrics/user_metrics.h"
+ #include "base/metrics/user_metrics_action.h"
+ #include "base/numerics/safe_conversions.h"
++#include "base/task/single_thread_task_runner.h"
+ #include "base/time/time.h"
+ #include "cc/paint/paint_filter.h"
+ #include "cc/paint/paint_flags.h"
+@@ -27,6 +29,7 @@
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/layout_constants.h"
+ #include "chrome/browser/ui/tab_contents/core_tab_helper.h"
++#include "chrome/browser/ui/tab_ui_helper.h"
+ #include "chrome/browser/ui/tabs/alert/tab_alert_controller.h"
+ #include "chrome/browser/ui/tabs/tab_change_type.h"
+ #include "chrome/browser/ui/tabs/tab_data.h"
+@@ -40,6 +43,7 @@
+ #include "chrome/browser/ui/views/event_utils.h"
+ #include "chrome/browser/ui/views/frame/browser_frame_view.h"
+ #include "chrome/browser/ui/views/frame/themed_background.h"
++#include "chrome/browser/ui/views/tabs/common/sora_tab_name_field.h"
+ #include "chrome/browser/ui/views/tabs/common/split_tab_view.h"
+ #include "chrome/browser/ui/views/tabs/common/tab_collection_animating_layout_manager.h"
+ #include "chrome/browser/ui/views/tabs/common/tab_collection_node.h"
+@@ -445,6 +449,12 @@ TabView::TabView(TabCollectionNode* collection_node)
+ 
+   if (orientation_ == TabStripOrientation::kVertical) {
+     icon_->SetSoraZenStyle(true);
++    // Null in some tests.
++    if (TabUIHelper* const tab_ui_helper = TabUIHelper::From(tab)) {
++      sora_rename_subscription_ =
++          tab_ui_helper->RegisterSoraRenameRequested(base::BindRepeating(
++              &TabView::StartSoraRename, base::Unretained(this)));
++    }
+     close_button_->SetSoraAnimatedCross(true);
+   }
+ 
+@@ -618,6 +628,9 @@ SkPath TabView::GetPath() const {
+ void TabView::Layout(PassKey) {
+   LayoutSuperclass<views::View>(this);
+   alert_indicator_->UpdateAlertIndicatorAnimation();
++  if (sora_name_field_) {
++    sora_name_field_->SetBoundsRect(title_->bounds());
++  }
+   if (orientation_ == TabStripOrientation::kHorizontal) {
+     icon_->ResizeDiscardIndicatorRadiusForWidth(
+         width() - 2 * tab_styling()->tab_style()->GetBottomExtensionWidth());
+@@ -750,6 +763,10 @@ bool TabView::OnMousePressed(const ui::MouseEvent& event) {
+         *collection_node_, original_selection_model, cloned_event);
+     if (event.IsOnlyLeftMouseButton()) {
+       SetSoraPressed(true);
++      sora_double_clicked_title_ =
++          event.GetClickCount() == 2 && !event.IsShiftDown() &&
++          !IsSelectionModifierDown(event) && CanStartSoraRename() &&
++          title_->GetMirroredBounds().Contains(event.location());
+     }
+   }
+   return true;
+@@ -778,6 +795,10 @@ void TabView::OnMouseReleased(const ui::MouseEvent& event) {
+     return;
+   }
+   shift_pressed_on_mouse_down_ = false;
++  if (std::exchange(sora_double_clicked_title_, false) &&
++      event.IsOnlyLeftMouseButton()) {
++    StartSoraRename();
++  }
+ }
+ 
+ void TabView::OnMouseMoved(const ui::MouseEvent& event) {
+@@ -836,6 +857,7 @@ bool TabView::OnMouseDragged(const ui::MouseEvent& event) {
+   const bool handled = controller->GetDragHandler().ContinueDrag(*this, event);
+   if (self && IsDragging()) {
+     SetSoraPressed(false);
++    sora_double_clicked_title_ = false;
+   }
+   return handled;
+ }
+@@ -1182,8 +1204,9 @@ void TabView::ResetCollectionNode() {
+   tab_state_changed_subscription_ = base::CallbackListSubscription();
+   collapsed_state_changed_subscription_ = base::CallbackListSubscription();
+   node_destroyed_subscription_ = base::CallbackListSubscription();
+-
++  sora_rename_subscription_ = base::CallbackListSubscription();
+   collection_node_ = nullptr;
++  EndSoraRename(std::nullopt);
+ 
+   if (hover_card_controller && hover_card_controller->target_tab() == this) {
+     hover_card_controller->UpdateHoverCard(nullptr,
+@@ -1365,6 +1388,54 @@ void TabView::UpdateTitle(std::u16string title,
+   title_->SetText(title);
+ }
+ 
++bool TabView::CanStartSoraRename() const {
++  return collection_node_ && !sora_name_field_ && !collapsed_ &&
++         orientation_ == TabStripOrientation::kVertical && !IsEssentialsTile();
++}
++
++void TabView::StartSoraRename() {
++  if (!CanStartSoraRename()) {
++    return;
++  }
++  sora_name_field_ = AddChildView(std::make_unique<SoraTabNameField>(
++      tab_data_.title,
++      base::BindOnce(&TabView::EndSoraRename, base::Unretained(this))));
++  sora_name_field_->SetProperty(views::kViewIgnoredByLayoutKey, true);
++  sora_name_field_->SetFontList(title_->font_list());
++  sora_name_field_->SetBoundsRect(title_->bounds());
++  // The title stays, transparent, for the field to take its place.
++  UpdateColors();
++  sora_name_field_->RequestFocus();
++  sora_name_field_->SelectAll(/*reversed=*/false);
++}
++
++void TabView::EndSoraRename(std::optional<std::u16string> name) {
++  if (!sora_name_field_) {
++    return;
++  }
++  // This runs inside an event of the field, so it goes away later.
++  SoraTabNameField* const field = sora_name_field_;
++  sora_name_field_ = nullptr;
++  const bool had_focus = field->HasFocus();
++  field->SetVisible(false);
++  base::SingleThreadTaskRunner::GetCurrentDefault()->DeleteSoon(
++      FROM_HERE, RemoveChildViewT(field));
++  InvalidateLayout();
++  if (!collection_node_) {
++    return;
++  }
++  UpdateColors();
++  if (had_focus) {
++    RequestFocus();
++  }
++  if (name) {
++    if (TabUIHelper* const tab_ui_helper = TabUIHelper::From(
++            const_cast<tabs::TabInterface*>(GetTabInterface()))) {
++      tab_ui_helper->SetSoraName(*name);
++    }
++  }
++}
++
+ void TabView::UpdateBorder() {
+   if (orientation_ == TabStripOrientation::kHorizontal) {
+     SetBorder(views::CreateEmptyBorder(tab_styling()->GetContentsInsets()));
+@@ -1484,7 +1555,7 @@ void TabView::UpdateColors() {
+         title_color, base::ClampRound<SkAlpha>(SkColorGetA(title_color) *
+                                                kSoraDiscardedTitleOpacity));
+   }
+-  title_->SetEnabledColor(title_color);
++  title_->SetEnabledColor(sora_name_field_ ? SK_ColorTRANSPARENT : title_color);
+   close_button_->SetColors(colors);
+   alert_indicator_->OnParentTabButtonColorChanged();
+ 
+diff --git a/chrome/browser/ui/views/tabs/common/tab_view.h b/chrome/browser/ui/views/tabs/common/tab_view.h
+--- a/chrome/browser/ui/views/tabs/common/tab_view.h
++++ b/chrome/browser/ui/views/tabs/common/tab_view.h
+@@ -33,6 +33,7 @@
+ #include "ui/views/view_observer.h"
+ 
+ class GlowHoverController;
++class SoraTabNameField;
+ class TabCloseButton;
+ class TabCollectionNode;
+ class TabIcon;
+@@ -189,6 +190,11 @@ class TabView : public views::View,
+   void UpdateTitle(std::u16string title, bool should_render_loading_title);
+   void UpdateBorder();
+ 
++  // Lets the user name the tab over its title.
++  bool CanStartSoraRename() const;
++  void StartSoraRename();
++  void EndSoraRename(std::optional<std::u16string> name);
++
+   bool IsEssentialsTile() const;
+   void PaintEssentialsTile(gfx::Canvas* canvas);
+   bool IsSoraSplitRowTab() const;
+@@ -235,6 +241,7 @@ class TabView : public views::View,
+   std::unique_ptr<TabStyleViews> tab_styling_;
+ 
+   const raw_ptr<TabTitle> title_;
++  raw_ptr<SoraTabNameField> sora_name_field_ = nullptr;
+   const raw_ptr<TabIcon> icon_;
+   const raw_ptr<AlertIndicatorButton> alert_indicator_;
+   const raw_ptr<TabCloseButton> close_button_;
+@@ -246,6 +253,7 @@ class TabView : public views::View,
+   base::CallbackListSubscription paint_as_active_subscription_;
+   base::CallbackListSubscription ax_name_changed_subscription_;
+   base::CallbackListSubscription tab_data_changed_subscription_;
++  base::CallbackListSubscription sora_rename_subscription_;
+ 
+   tabs::TabData tab_data_;
+   bool active_ = false;
+@@ -257,6 +265,7 @@ class TabView : public views::View,
+   bool shift_pressed_on_mouse_down_ = false;
+   bool should_fill_background_tab_color_ = false;
+   bool sora_pressed_ = false;
++  bool sora_double_clicked_title_ = false;
+ 
+   std::unique_ptr<GlowHoverController> hover_controller_;
+   float hover_opacity_min_;
+diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
+--- a/chrome/browser/ui/views/tabs/vertical/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
+@@ -66,6 +66,7 @@ source_set("impl") {
+     "//chrome/browser/ui:browser_element_identifiers",
+     "//chrome/browser/ui:browser_tabstrip",
+     "//chrome/browser/ui:layout_constants",
++    "//chrome/browser/ui:tab_ui_helper",
+     "//chrome/browser/ui:ui_features",
+     "//chrome/browser/ui/actions:actions_headers",
+     "//chrome/browser/ui/browser_window",
+diff --git a/components/tabs/public/tab_context_menu_command.h b/components/tabs/public/tab_context_menu_command.h
+--- a/components/tabs/public/tab_context_menu_command.h
++++ b/components/tabs/public/tab_context_menu_command.h
+@@ -47,6 +47,7 @@ enum TabContextMenuCommand {
+   CommandSoraResetPinnedTab,
+   CommandSoraReplacePinnedUrl,
+   CommandSoraRouteSiteToWorkspace,
++  CommandSoraRenameTab,
+ };
+ // LINT.ThenChange(//tools/metrics/histograms/metadata/tab/histograms.xml:TabContextMenuCommand)
+ 
