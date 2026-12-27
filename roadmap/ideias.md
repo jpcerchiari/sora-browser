@@ -5,6 +5,7 @@ tem e o que já está em [`README.md`](README.md) (o que falta em compact mode, 
 workspaces, split view, pastas e Glance).
 
 Analisado em 22/11/2026, a partir dos clones mais recentes de cada repositório.
+As do Zendia, na [seção 5](#5-zendia), entraram em 27/12/2026, lidas do site.
 
 ## Andamento
 
@@ -118,6 +119,32 @@ Conferidas no `build/src` do Sora: todas existem e estão `DISABLED_BY_DEFAULT`.
 | **Tradução local** | Helium `core/translate/*` (provider próprio); Search `Translate.swift` (no aparelho) | O ungoogled desliga o tradutor do Google. Ver se a API de tradução no dispositivo do Chromium 157 serve. | G |
 | **Abrir a barra de endereço de qualquer app** (atalho global, como o Spotlight) | Search `Launcher.swift`; Zen `kbs/ZenGlobalShortcuts` | Hotkey global no Windows (`RegisterHotKey`) que traz a janela com a barra flutuante do Ctrl+T. | M |
 | **Mods/temas da comunidade** | Zen `mods/` (marketplace de CSS) | No Chromium a UI não é CSS. Só daria com temas de cor, não com mods de layout. | G |
+
+## 5. Zendia
+
+[Zendia](https://zendiabrowser.vercel.app/?v=2) (v0.2.6, BSD-2-Clause,
+[código](https://github.com/Planckify-Labs/zendia-desktop)) é um navegador no estilo do Zen
+sobre o motor Ladybird, com a interface em Rust (Freya). Código não aproveitável no Chromium, só
+as ideias. Analisado em 27/12/2026 pelo texto do site; o navegador não foi testado nem o código
+lido. Os tamanhos são estimativas.
+
+| Ideia | No Zendia | Como fazer no Sora | Tam. |
+|---|---|---|---|
+| **Painel de chats web** | ChatGPT, Claude, Gemini e outros, ou uma URL própria, num painel flutuante, deslizante ou dividido; cada serviço com seus próprios cookies; texto selecionado vai para resumir, explicar ou traduzir | Plano em [`chats.md`](chats.md). Complementa o kAIri para quem não tem um agente instalado. | M |
+| **Comandos na barra de endereço** | Barra única (Ctrl+K) que filtra ações de split e de espaço | É a mesma ideia da seção 3, em espera. No Sora, Ctrl+K já é o kAIri: ficaria na barra flutuante do Ctrl+T. | M–G |
+| **Página "O que o Sora acessa sozinho"** | Tabela com cada conexão automática, o destino e como desligar | Levantar as conexões reais (atualizador, listas do uBlock, extensões, sugestões de busca) e conferir com captura de rede num perfil novo. Página em `docs/`, com link no README. | P |
+| **Aviso de senhas vazadas** | Baixa a lista de vazamentos da Mozilla uma vez por dia e compara no computador | Compensa um pouco a falta do Safe Browsing. É mais uma conexão, então desligado por padrão. Ver antes os termos de uso da lista. | M |
+| **Textura e vidro por espaço** | Intensidade do vidro e texturas (grão, areia, jeans, tweed) por espaço | Começar só pelo grão, na cor do espaço. O desfoque real custa GPU. | P–M |
+| **Biblioteca** | Downloads, histórico, favoritos e mídia num painel | Já está no [`README.md`](README.md) e na seção 4; serve de referência de design. | G |
+
+**Para depois:** modo Vim que também navega pela sidebar (nas páginas, uma extensão já resolve);
+baixar vídeo com corte e SponsorBlock (quebra quando os sites mudam, e há risco com termos de uso
+e direitos autorais); torrent nativo; sync criptografado pelo Firefox Sync (ver "Sync
+criptografado" na seção 4).
+
+**A verificar antes de tudo:** o Zendia anuncia Widevine funcionando no Spotify. Não há menção a
+Widevine nos patches, nas flags nem na documentação do Sora. Testar Spotify e Netflix no Sora; se
+falharem, isso passa na frente desta lista.
 
 ---
 
