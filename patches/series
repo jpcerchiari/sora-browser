@@ -131,4 +131,7 @@ sora/address-bar-commands.patch
 sora/rename-tab.patch
 sora/media-bar.patch
 sora/chat-panel.patch
+sora/little-window.patch
+sora/library.patch
+sora/translate.patch
 sora/feature-tests.patch

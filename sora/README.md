@@ -155,7 +155,10 @@ The Zen visual spec they follow is in [`zen-spec.md`](zen-spec.md).
 | `sora/rename-tab.patch` | A double click on a tab's title, or Rename in its menu, gives it a name that stays through navigation, restarts and Reopen closed tab. An empty name brings the page's title back. |
 | `sora/media-bar.patch` | Previous, play, next and mute at the bottom of the sidebar for the tab that plays out of sight; a click on the title goes to it. |
 | `sora/chat-panel.patch` | A panel over the right side of the page with ChatGPT, Claude, Gemini and others, or any https site the user adds (Ctrl+Shift+K, a sidebar button, the address bar). Each chat has a storage partition of its own (`sorachat`) unless the user picks the browser's session. The page context menu sends the selected text with a prompt: it is put in the chat's field, only at the chat's own site, and never submitted; if there is no field, the panel offers to copy it. Not in private windows. `sora.chats.enabled` in Settings > Appearance hides it. Pages let go after 30 minutes hidden. No microphone yet. |
-| `sora/feature-tests.patch` | Browser tests for the six patches above. |
+| `sora/little-window.patch` | With `sora.little_window.enabled` (Settings > Appearance, off by default), a link from another app opens in a small window, to read and close or move to a tab (its button, or Ctrl+O). Sites routed to a workspace still open there. |
+| `sora/library.patch` | The Library, in place of Downloads at the bottom of the sidebar: the latest downloads, bookmarks and history in a bubble, with one search over the three. Private windows don't list the history. |
+| `sora/translate.patch` | Translate page, in the page's menu and the address bar, on the computer: Bergamot (`third_party/sora/bergamot`, from `downloads.ini`, MPL 2.0) runs in a hidden `chrome://sora-translate` page with Mozilla's models for Firefox. The first time for a language it asks, then downloads the model from Mozilla's storage; the page's text is never sent. The catalog (`sora_translate_catalog.cc`) has the hash of each file. Only translates what is near the screen, and only the main frame. |
+| `sora/feature-tests.patch` | Browser tests for the patches above. |
 
 ### UI strings
 

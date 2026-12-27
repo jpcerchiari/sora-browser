@@ -33,10 +33,19 @@ As do Zendia, na [seção 5](#5-zendia), entraram em 27/12/2026, lidas do site.
 | Boas-vindas na primeira execução | Feito: `welcome-page.patch` (importar, navegador padrão, buscador, bloquear anúncios e essentials, como no Zen; o uBlock ganhou uma opção para desligar em Configurações → Aparência) |
 | Modo escuro forçado nos sites | Já existe: `chrome://flags/#enable-force-dark` (um botão por site seria outro trabalho) |
 | Atalhos de teclado personalizáveis | Feito: `keyboard-shortcuts.patch` (Configurações → Aparência → Atalhos de teclado, 18 comandos; Ctrl+T/W/N não dá para digitar no campo, porque o navegador os segura) |
-| Barra de progresso | Em espera: o Zen não tem, então é uma decisão de design |
-| Comandos na barra de endereço | Em espera: os "pedals" do omnibox são o caminho, mas é grande (sinônimos no grd, IDs, métricas) |
+| Barra de progresso | Feito: `load-bar.patch` (só no modo compacto, onde nada mais mostra que a página carrega) |
+| Comandos na barra de endereço | Feito: `address-bar-commands.patch` (com `>` lista só comandos; sem ele, até dois depois do primeiro resultado) |
+| Toast "Guia fechada · Reabrir" | Feito: `closed-tab-toast.patch` (dá para desligar em Configurações → Aparência) |
+| Renomear guia | Feito: `rename-tab.patch` (duplo clique no título ou menu da guia; o nome volta com a sessão) |
+| Controles de mídia na sidebar | Feito: `media-bar.patch` (para a guia que toca fora da tela) |
+| Painel de chats web | Feito: `chat-panel.patch` (plano e o que falta em [`chats.md`](chats.md)) |
+| Janela pequena | Feito: `little-window.patch` (desligada por padrão; Configurações → Aparência) |
+| Biblioteca | Feito: `library.patch` (downloads, favoritos e histórico com uma busca só, no lugar de Downloads no rodapé; mídia fica em `media-bar.patch` e os espaços, no rodapé) |
+| Tradução local | Feito: `translate.patch` (Bergamot e os modelos do Firefox, tudo no computador; baixa cada idioma uma vez, depois de perguntar. Não usa a API do Chromium, que depende de componentes do Google. Falta: iframes, continuar traduzindo ao mudar de página e oferecer sozinho) |
+| Boosts | Parte feita: `zap.patch` (esconder elementos; faltam o CSS próprio e o filtro de cor) |
+| Sync, mods da comunidade, live folders | Fora: pedem um servidor, uma UI em CSS e as pastas de guias, nessa ordem |
 
-Tudo isso compila no `out\Dev`. A GPC foi confirmada no navegador (o servidor recebe `Sec-GPC: 1`); o resto ainda falta testar na tela.
+Até o Boas-vindas, tudo isso compila no `out\Dev`. A GPC foi confirmada no navegador (o servidor recebe `Sec-GPC: 1`); o resto ainda falta testar na tela.
 
 ## Os quatro repositórios
 
@@ -131,7 +140,7 @@ lido. Os tamanhos são estimativas.
 | Ideia | No Zendia | Como fazer no Sora | Tam. |
 |---|---|---|---|
 | **Painel de chats web** | ChatGPT, Claude, Gemini e outros, ou uma URL própria, num painel flutuante, deslizante ou dividido; cada serviço com seus próprios cookies; texto selecionado vai para resumir, explicar ou traduzir | Plano em [`chats.md`](chats.md). Complementa o kAIri para quem não tem um agente instalado. | M |
-| **Comandos na barra de endereço** | Barra única (Ctrl+K) que filtra ações de split e de espaço | É a mesma ideia da seção 3, em espera. No Sora, Ctrl+K já é o kAIri: ficaria na barra flutuante do Ctrl+T. | M–G |
+| **Comandos na barra de endereço** | Barra única (Ctrl+K) que filtra ações de split e de espaço | É a mesma ideia da seção 3, já feita. No Sora, Ctrl+K já é o kAIri: ficaria na barra flutuante do Ctrl+T. | M–G |
 | **Página "O que o Sora acessa sozinho"** | Tabela com cada conexão automática, o destino e como desligar | Levantar as conexões reais (atualizador, listas do uBlock, extensões, sugestões de busca) e conferir com captura de rede num perfil novo. Página em `docs/`, com link no README. | P |
 | **Aviso de senhas vazadas** | Baixa a lista de vazamentos da Mozilla uma vez por dia e compara no computador | Compensa um pouco a falta do Safe Browsing. É mais uma conexão, então desligado por padrão. Ver antes os termos de uso da lista. | M |
 | **Textura e vidro por espaço** | Intensidade do vidro e texturas (grão, areia, jeans, tweed) por espaço | Começar só pelo grão, na cor do espaço. O desfoque real custa GPU. | P–M |

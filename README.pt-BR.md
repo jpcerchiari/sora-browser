@@ -85,6 +85,17 @@ Todos os recursos abaixo estão na versão para Windows. A especificação visua
 | Glance | `Alt` + clique abre um link num cartão sobre a página atual, sem criar uma aba. |
 | Split view | Duas abas lado a lado, cada uma no seu próprio cartão. |
 | Modo compacto | A barra lateral se recolhe e reaparece como painel flutuante. |
+| Biblioteca | Downloads, favoritos e histórico em um só painel, com uma só busca. |
+| Controles de mídia | A aba que toca fora da tela, na base da barra lateral. |
+| Janela pequena | Links de outros aplicativos abrem em uma janela para ler e fechar (desligada por padrão). |
+
+### Recursos do Sora
+
+| Recurso | Descrição |
+| --- | --- |
+| Chats web | ChatGPT, Claude, Gemini e outros em um painel sobre a página, cada um com seus próprios cookies. |
+| Tradução local | As páginas são traduzidas no computador, com os modelos do Firefox. |
+| Comandos | A barra de endereço executa os comandos do Sora: digite `>` para ver a lista. |
 
 Os itens pendentes de cada recurso estão detalhados no [roadmap](roadmap/README.md).
 
@@ -194,6 +205,9 @@ consulte o [roadmap](roadmap/README.md) e o [guia de desenvolvimento](sora/READM
   de recursos. Nenhum código do Zen está neste repositório; se algum arquivo for incorporado,
   ele manterá a licença MPL-2.0 e o cabeçalho original.
 - **[Helium](https://github.com/imputnet/helium)**: a inspiração para a organização do projeto.
+- **[Bergamot Translator](https://github.com/browsermt/bergamot-translator)** e os
+  **[modelos de tradução do Firefox](https://github.com/mozilla/translations)** (MPL-2.0): a
+  tradução local.
 
 ## Licença
 

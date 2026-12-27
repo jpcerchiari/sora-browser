@@ -1,8 +1,8 @@
 # Painel de chats web
 
-**Status (27/12/2026): planejado, nada implementado.** Ideia vinda do Zendia
-([`ideias.md`](ideias.md#5-zendia)). O plano parte da leitura dos patches do Sora; o que depende
-do código do Chromium ou dos sites está em [A confirmar](#a-confirmar-antes-de-começar).
+**Status (27/12/2026): implementado em `chat-panel.patch`; falta usar com os sites de verdade.**
+Ficaram de fora o microfone e o modo dividido. Ideia vinda do Zendia
+([`ideias.md`](ideias.md#5-zendia)). O que depende dos sites está em [A confirmar](#a-confirmar-antes-de-começar).
 
 ChatGPT, Claude, Gemini e outros abertos ao lado da página, sem ocupar uma guia, cada um com sua
 própria sessão.

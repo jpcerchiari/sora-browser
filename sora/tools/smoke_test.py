@@ -13,6 +13,7 @@ on GitHub's.
 """
 import argparse
 import contextlib
+import hashlib
 import http.server
 import json
 import os
@@ -39,6 +40,8 @@ PAGES = {
     'chrome://kairi/?mode=chat': ('sora-kairi-app', '#consent, #input'),
     'chrome://settings/appearance': ('settings-ui', '#soraKairiEnabled'),
 }
+MODELS = ('https://storage.googleapis.com/'
+          'moz-fx-translations-data--303e-prod-translations-data/models/')
 FIND = '''
 const all = (root) => [...root.querySelectorAll('*')].flatMap(
     (e) => e.shadowRoot ? [e, ...all(e.shadowRoot)] : [e]);
@@ -126,6 +129,43 @@ def check_browser(call, site, kept):
                     e.textContent.includes('$i18n{{'))'''))
 
 
+def save_models(profile):
+    """Puts the English to Portuguese model where Sora saves it. False if Mozilla's site is out."""
+    patch = Path(__file__).resolve().parents[2] / 'patches/sora/translate.patch'
+    files = re.findall(r'\{"en", "pt", "(\w+)",\n\+\s+"([^"]+)"\n\+\s+"([^"]+)",\n\+\s+"(\w{64})"',
+                       patch.read_text(encoding='utf-8'))
+    if not files:
+        sys.exit('FAILED  no English to Portuguese model in the catalog')
+    target = Path(profile) / 'Sora Translation/en-pt'
+    target.mkdir(parents=True, exist_ok=True)
+    for name, folder, file, sha256 in files:
+        try:
+            with urllib.request.urlopen(MODELS + folder + file, timeout=120) as reply:
+                data = reply.read()
+        except OSError as error:
+            print(f'skipped the translation check: {error}')
+            return False
+        if hashlib.sha256(data).hexdigest() != sha256:
+            sys.exit(f'FAILED  {file} is not the one in the catalog')
+        (target / f'{name}.gz').write_bytes(data)
+    return True
+
+
+def check_translator(call, profile):
+    """Runs the translator itself: WebAssembly, the packed files and the saved model."""
+    if not save_models(profile):
+        return
+    files = sorted(p.stem for p in (Path(profile) / 'Sora Translation/en-pt').glob('*.gz'))
+    call('POST', '/url', {'url': 'chrome://sora-translate/'})
+    result = run(call, f'''const done = arguments[0];
+        translateRuns([{{from: "en", to: "pt", files: {json.dumps(files)}}}],
+                      [[[0, "The book is on the table."]]])
+            .then((r) => done(JSON.stringify(r)), (e) => done("error: " + e))''', 'async')
+    if 'livro' not in result:
+        sys.exit(f'FAILED  the translator: {result}')
+    print('ok      the translator works')
+
+
 def check_updater(call, installer):
     """A build that can't look for updates would leave people on it forever."""
     # Each CPU reads its own: the first release for one has nothing to look at yet.
@@ -176,6 +216,7 @@ def main():
                 sys.exit(f'FAILED  it is {version}, not {args.version}')
             print(f'ok      version {version}')
             check_browser(call, site, bool(args.installer and args.previous))
+            check_translator(call, profile)
             if args.installer:
                 check_updater(call, args.installer)
     if args.installer:

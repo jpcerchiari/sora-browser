@@ -313,7 +313,7 @@ diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
 diff --git a/chrome/browser/sora/chats/BUILD.gn b/chrome/browser/sora/chats/BUILD.gn
 --- /dev/null
 +++ b/chrome/browser/sora/chats/BUILD.gn
-@@ -0,0 +1,18 @@
+@@ -0,0 +1,15 @@
 +# Copyright 2026 The Sora Authors
 +# Use of this source code is governed by a BSD-style license that can be
 +# found in the LICENSE file.
@@ -327,10 +327,7 @@ diff --git a/chrome/browser/sora/chats/BUILD.gn b/chrome/browser/sora/chats/BUIL
 +    "//base",
 +    "//url",
 +  ]
-+  deps = [
-+    "//components/pref_registry",
-+    "//components/prefs",
-+  ]
++  deps = [ "//components/prefs" ]
 +}
 diff --git a/chrome/browser/sora/chats/sora_chats.cc b/chrome/browser/sora/chats/sora_chats.cc
 --- /dev/null
@@ -349,7 +346,7 @@ diff --git a/chrome/browser/sora/chats/sora_chats.cc b/chrome/browser/sora/chats
 +#include "base/strings/string_util.h"
 +#include "base/strings/utf_string_conversions.h"
 +#include "base/values.h"
-+#include "components/pref_registry/pref_registry_syncable.h"
++#include "components/prefs/pref_registry_simple.h"
 +#include "components/prefs/pref_service.h"
 +#include "components/prefs/scoped_user_pref_update.h"
 +#include "url/origin.h"
@@ -389,7 +386,7 @@ diff --git a/chrome/browser/sora/chats/sora_chats.cc b/chrome/browser/sora/chats
 +
 +}  // namespace
 +
-+void RegisterPrefs(user_prefs::PrefRegistrySyncable* registry) {
++void RegisterPrefs(PrefRegistrySimple* registry) {
 +  registry->RegisterBooleanPref(kEnabledPref, true);
 +  registry->RegisterStringPref(kLastPref, std::string());
 +  registry->RegisterListPref(kSharedPref);
@@ -490,7 +487,7 @@ diff --git a/chrome/browser/sora/chats/sora_chats.cc b/chrome/browser/sora/chats
 diff --git a/chrome/browser/sora/chats/sora_chats.h b/chrome/browser/sora/chats/sora_chats.h
 --- /dev/null
 +++ b/chrome/browser/sora/chats/sora_chats.h
-@@ -0,0 +1,72 @@
+@@ -0,0 +1,69 @@
 +// Copyright 2026 The Sora Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -505,11 +502,8 @@ diff --git a/chrome/browser/sora/chats/sora_chats.h b/chrome/browser/sora/chats/
 +
 +#include "url/gurl.h"
 +
++class PrefRegistrySimple;
 +class PrefService;
-+
-+namespace user_prefs {
-+class PrefRegistrySyncable;
-+}  // namespace user_prefs
 +
 +namespace url {
 +class Origin;
@@ -538,7 +532,7 @@ diff --git a/chrome/browser/sora/chats/sora_chats.h b/chrome/browser/sora/chats/
 +  bool custom = false;
 +};
 +
-+void RegisterPrefs(user_prefs::PrefRegistrySyncable* registry);
++void RegisterPrefs(PrefRegistrySimple* registry);
 +
 +// The ones that come with the browser, then those of the user.
 +std::vector<Chat> GetChats(const PrefService& prefs);
@@ -574,7 +568,7 @@ diff --git a/chrome/browser/sora/sora_chats_unittest.cc b/chrome/browser/sora/so
 +#include "chrome/browser/sora/chats/sora_chats.h"
 +
 +#include "base/values.h"
-+#include "components/sync_preferences/testing_pref_service_syncable.h"
++#include "components/prefs/testing_pref_service.h"
 +#include "testing/gtest/include/gtest/gtest.h"
 +#include "url/origin.h"
 +
@@ -586,7 +580,7 @@ diff --git a/chrome/browser/sora/sora_chats_unittest.cc b/chrome/browser/sora/so
 +  SoraChatsTest() { RegisterPrefs(prefs_.registry()); }
 +
 + protected:
-+  sync_preferences::TestingPrefServiceSyncable prefs_;
++  TestingPrefServiceSimple prefs_;
 +};
 +
 +TEST_F(SoraChatsTest, NothingIsPickedAtFirst) {

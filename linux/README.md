@@ -15,7 +15,7 @@ The Linux build applies the same patches as the Windows build, in this order:
 4. The fixups for platforms other than Windows in
    [`../patches/non-windows/series`](../patches/non-windows/series), shared with macOS.
 
-Steps 3 and 4, uBlock Origin (the `[ublock_origin]` section of `../downloads.ini`), the strings
+Steps 3 and 4, uBlock Origin and the translator (the `[ublock_origin]` and `[bergamot_translator]` sections of `../downloads.ini`), the strings
 and the icons are applied by [`../sora/tools/apply_sora.sh`](../sora/tools/apply_sora.sh), which
 the macOS build uses too.
 

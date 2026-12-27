@@ -1,0 +1,449 @@
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -9864,4 +9864,7 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+ <translation id="4742160404815179321">Traduza este texto para o português:</translation>
+ <translation id="3594287302356257246">Painel de chats</translation>
+ <translation id="1371248327784566039">Mostra na barra lateral um botão para o ChatGPT, o Claude e outros ao lado da página, e envia para eles o texto selecionado</translation>
++<translation id="7598607036462968044">Levar esta página para a janela do Sora (Ctrl+O)</translation>
++<translation id="6786635237316285560">Abrir links de outros apps em uma janela pequena</translation>
++<translation id="5774056126524390756">Para ler e fechar, ou levar para uma guia. Sites que têm um espaço continuam abrindo nele</translation>
+ </translationbundle>
+\ No newline at end of file
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -954,4 +954,16 @@
+   <message name="IDS_SORA_SETTINGS_CHATS_DESCRIPTION" desc="The panel at the side of the page with a chat site such as ChatGPT: description of that toggle.">
+     Shows a button in the sidebar for ChatGPT, Claude and others next to the page, and sends selected text to them
+   </message>
++  <message name="IDS_SORA_LITTLE_WINDOW_OPEN" desc="The small window that opens a link from another app: button that moves the page to a tab of the browser.">
++    Open as a tab
++  </message>
++  <message name="IDS_SORA_LITTLE_WINDOW_OPEN_TOOLTIP" desc="The small window that opens a link from another app: tooltip of that button.">
++    Move this page to Sora's window (Ctrl+O)
++  </message>
++  <message name="IDS_SORA_SETTINGS_LITTLE_WINDOW" desc="The small window that opens a link from another app: settings toggle.">
++    Open links from other apps in a small window
++  </message>
++  <message name="IDS_SORA_SETTINGS_LITTLE_WINDOW_DESCRIPTION" desc="The small window that opens a link from another app: description of that toggle.">
++    To read and close, or move to a tab. Sites that have a space still open there
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+--- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
++++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+@@ -35,6 +35,7 @@
+ #include "chrome/browser/ui/safety_hub/safety_hub_prefs.h"
+ #include "chrome/browser/extensions/sora_ublock.h"
+ #include "chrome/browser/sora/chats/sora_chats.h"
++#include "chrome/browser/ui/sora_little_window.h"
+ #include "chrome/browser/ui/tabs/tab_strip_prefs.h"
+ #include "chrome/browser/ui/toolbar/toolbar_pref_names.h"
+ #include "chrome/common/extensions/api/settings_private.h"
+@@ -304,6 +305,8 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
+   (*s_allowlist)[tabs::kSoraClosedTabToast] =
+       settings_api::PrefType::kBoolean;
+   (*s_allowlist)[sora::chats::kEnabledPref] = settings_api::PrefType::kBoolean;
++  (*s_allowlist)[sora::kLittleWindowEnabled] =
++      settings_api::PrefType::kBoolean;
+   (*s_allowlist)[sora::kUBlockEnabled] = settings_api::PrefType::kBoolean;
+   (*s_allowlist)[::prefs::kSoraZappedElements] =
+       settings_api::PrefType::kDictionary;
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+@@ -250,6 +250,12 @@ export function getHtml(this: SettingsAppearancePageElement) {
+         sub-label="$i18n{soraUBlockEnabledDescription}">
+     </settings-toggle-button>
+ 
++    <settings-toggle-button class="hr" id="soraLittleWindow"
++        pref-key="sora.little_window.enabled"
++        label="$i18n{soraLittleWindow}"
++        sub-label="$i18n{soraLittleWindowDescription}">
++    </settings-toggle-button>
++
+     <settings-toggle-button class="hr" id="soraChatsEnabled"
+         pref-key="sora.chats.enabled"
+         label="$i18n{soraChatsEnabled}"
+diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
+--- a/chrome/browser/ui/BUILD.gn
++++ b/chrome/browser/ui/BUILD.gn
+@@ -679,7 +679,9 @@ if (!is_android) {
+     public_deps = [ ":browser_command_controller" ]
+     deps = [
+       ":accelerator_table",
++      ":sora_chats_host",
+       ":sora_keyboard_shortcuts",
++      ":sora_little_window",
+       ":browser_actions",
+       ":browser_commands",
+       ":browser_element_identifiers",
+@@ -1049,6 +1051,7 @@ source_set("browser_ui_prefs") {
+   sources = [ "browser_ui_prefs.cc" ]
+   deps = [
+     ":sora_keyboard_shortcuts",
++    ":sora_little_window",
+     "//chrome/browser/profiles:profile",
+     "//chrome/browser/sora/chats",
+     "//chrome/browser/ui:ui_features",
+@@ -1114,6 +1117,28 @@ source_set("sora_onboarding_assembly") {
+   public_deps = [ "//base" ]
+ }
+ 
++source_set("sora_little_window") {
++  sources = [
++    "sora_little_window.cc",
++    "sora_little_window.h",
++  ]
++  deps = [
++    ":browser_window_header",
++    "//base",
++    "//chrome/browser/profiles:profile",
++    "//chrome/browser/ui/browser_window",
++    "//chrome/browser/ui/navigator",
++    "//chrome/browser/ui/tabs",
++    "//chrome/browser/ui/tabs:tab_strip",
++    "//components/pref_registry",
++    "//components/prefs",
++    "//content/public/browser",
++    "//ui/base",
++    "//ui/gfx/geometry",
++    "//url",
++  ]
++}
++
+ source_set("sora_omnibox_commands") {
+   sources = [
+     "sora_omnibox_commands.cc",
+diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui/browser_command_controller.cc
+--- a/chrome/browser/ui/browser_command_controller.cc
++++ b/chrome/browser/ui/browser_command_controller.cc
+@@ -65,6 +65,7 @@
+ #include "chrome/browser/ui/browser_commands.h"
+ #include "chrome/browser/ui/sora_chats_host.h"
+ #include "chrome/browser/ui/sora_kairi_host.h"
++#include "chrome/browser/ui/sora_little_window.h"
+ #include "chrome/browser/ui/sora_keyboard_shortcuts.h"
+ #include "chrome/browser/ui/browser_element_identifiers.h"
+ #include "chrome/browser/ui/browser_select_file_dialog_controller.h"
+@@ -884,6 +885,10 @@ void BrowserCommandController::HandleCommandWithDisposition(
+       RestoreTab(browser_);
+       break;
+     case IDC_SHOW_AS_TAB:
++      if (sora::IsLittleWindow(browser_)) {
++        sora::MoveLittleWindowToTab(browser_);
++        break;
++      }
+       ConvertPopupToTabbedBrowser(browser_);
+       break;
+     case IDC_FULLSCREEN:
+@@ -1192,6 +1197,11 @@ void BrowserCommandController::HandleCommandWithDisposition(
+ 
+     // Show various bits of UI
+     case IDC_OPEN_FILE:
++      // As in Glance, Ctrl+O keeps the page.
++      if (sora::IsLittleWindow(browser_)) {
++        sora::MoveLittleWindowToTab(browser_);
++        break;
++      }
+       BrowserSelectFileDialogController::From(browser_)->OpenFile();
+       break;
+     case IDC_CREATE_SHORTCUT:
+diff --git a/chrome/browser/ui/browser_ui_prefs.cc b/chrome/browser/ui/browser_ui_prefs.cc
+--- a/chrome/browser/ui/browser_ui_prefs.cc
++++ b/chrome/browser/ui/browser_ui_prefs.cc
+@@ -14,6 +14,7 @@
+ #include "chrome/browser/sora/chats/sora_chats.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/ui/sora_keyboard_shortcuts.h"
++#include "chrome/browser/ui/sora_little_window.h"
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/browser/ui/webui/sora_onboarding/sora_onboarding_prefs.h"
+ #include "chrome/browser/upgrade_detector/upgrade_detector.h"
+@@ -128,6 +129,7 @@ void RegisterBrowserUserPrefs(user_prefs::PrefRegistrySyncable* registry) {
+ 
+   sora::RegisterKeyboardShortcutsPref(registry);
+   sora::chats::RegisterPrefs(registry);
++  sora::RegisterLittleWindowPref(registry);
+   registry->RegisterBooleanPref(sora::kUBlockEnabled, true);
+   registry->RegisterBooleanPref(sora::kOnboardingCompleted, false);
+   registry->RegisterBooleanPref(prefs::kSoraKairiEnabled, false);
+diff --git a/chrome/browser/ui/sora_little_window.cc b/chrome/browser/ui/sora_little_window.cc
+--- /dev/null
++++ b/chrome/browser/ui/sora_little_window.cc
+@@ -0,0 +1,150 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/sora_little_window.h"
++
++#include <algorithm>
++#include <memory>
++#include <optional>
++#include <utility>
++
++#include "base/auto_reset.h"
++#include "base/supports_user_data.h"
++#include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/ui/navigator/browser_navigator.h"
++#include "chrome/browser/ui/navigator/browser_navigator_params.h"
++#include "chrome/browser/ui/browser_window.h"
++#include "chrome/browser/ui/browser_window/public/browser_collection.h"
++#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/browser_window/public/create_browser_window.h"
++#include "chrome/browser/ui/browser_window/public/profile_browser_collection.h"
++#include "chrome/browser/ui/tabs/sora_workspace_routes.h"
++#include "chrome/browser/ui/tabs/tab_strip_model.h"
++#include "components/pref_registry/pref_registry_syncable.h"
++#include "components/prefs/pref_service.h"
++#include "content/public/browser/web_contents.h"
++#include "ui/base/base_window.h"
++#include "ui/base/page_transition_types.h"
++#include "ui/base/window_open_disposition.h"
++#include "ui/gfx/geometry/rect.h"
++#include "ui/gfx/geometry/size.h"
++#include "url/gurl.h"
++#include "url/origin.h"
++
++namespace sora {
++
++namespace {
++
++constexpr gfx::Size kSize(900, 720);
++constexpr char kLittleWindowKey[] = "sora_little_window";
++
++// While OpenLittleWindow() creates one, before it has a page to mark.
++bool g_creating = false;
++
++BrowserWindowInterface* FindTabbedWindow(Profile* profile) {
++  BrowserWindowInterface* found = nullptr;
++  ProfileBrowserCollection::GetForProfile(profile)->ForEach(
++      [&](BrowserWindowInterface* window) {
++        if (window->GetType() != BrowserWindowInterface::Type::TYPE_NORMAL ||
++            window->IsDeleteScheduled()) {
++          return true;
++        }
++        found = window;
++        return false;
++      },
++      BrowserCollection::Order::kActivation);
++  return found;
++}
++
++}  // namespace
++
++void RegisterLittleWindowPref(user_prefs::PrefRegistrySyncable* registry) {
++  registry->RegisterBooleanPref(kLittleWindowEnabled, false);
++}
++
++bool ShouldOpenInLittleWindow(Profile* profile, const GURL& url) {
++  const PrefService& prefs = *profile->GetPrefs();
++  return prefs.GetBoolean(kLittleWindowEnabled) &&
++         !profile->IsOffTheRecord() && url.SchemeIsHTTPOrHTTPS() &&
++         !GetWorkspaceRoute(prefs, url);
++}
++
++BrowserWindowInterface* OpenLittleWindow(Profile* profile,
++                                         BrowserWindowInterface* browser,
++                                         const GURL& url) {
++  if (GetBrowserWindowCreationStatusForProfile(*profile) !=
++      BrowserWindowInterface::CreationStatus::kOk) {
++    return nullptr;
++  }
++  BrowserWindowCreateParams params(BrowserWindowInterface::TYPE_POPUP, profile,
++                                   /*from_user_gesture=*/false);
++  params.omit_from_session_restore = true;
++  if (browser) {
++    // Over the middle of the window, in the same screen.
++    gfx::Rect bounds = browser->GetWindow()->GetRestoredBounds();
++    bounds.ToCenteredSize(kSize);
++    params.initial_bounds = bounds;
++  } else {
++    params.initial_bounds = gfx::Rect(kSize);
++  }
++
++  BrowserWindowInterface* window;
++  {
++    base::AutoReset<bool> creating(&g_creating, true);
++    window = CreateBrowserWindow(std::move(params));
++  }
++  if (!window) {
++    return nullptr;
++  }
++  NavigateParams navigation(window, url, ui::PAGE_TRANSITION_AUTO_TOPLEVEL);
++  navigation.disposition = WindowOpenDisposition::kNewForegroundTab;
++  // Another app asked for it, not the user in the address bar.
++  navigation.initiator_origin = url::Origin();
++  Navigate(&navigation);
++  if (content::WebContents* const contents =
++          window->GetTabStripModel()->GetActiveWebContents()) {
++    contents->SetUserData(kLittleWindowKey,
++                          std::make_unique<base::SupportsUserData::Data>());
++  }
++  window->GetWindow()->Show();
++  return window;
++}
++
++bool IsLittleWindow(BrowserWindowInterface* browser) {
++  if (browser->GetType() != BrowserWindowInterface::TYPE_POPUP) {
++    return false;
++  }
++  const content::WebContents* const contents =
++      browser->GetTabStripModel()->GetActiveWebContents();
++  return contents ? !!contents->GetUserData(kLittleWindowKey) : g_creating;
++}
++
++void MoveLittleWindowToTab(BrowserWindowInterface* browser) {
++  if (!IsLittleWindow(browser) ||
++      browser->GetTabStripModel()->active_index() == TabStripModel::kNoTab) {
++    return;
++  }
++  Profile* const profile = browser->GetProfile();
++  BrowserWindowInterface* target = FindTabbedWindow(profile);
++  if (!target) {
++    if (GetBrowserWindowCreationStatusForProfile(*profile) !=
++        BrowserWindowInterface::CreationStatus::kOk) {
++      return;
++    }
++    BrowserWindowCreateParams params(profile, /*from_user_gesture=*/true);
++    params.should_trigger_session_restore = false;
++    target = CreateBrowserWindow(std::move(params));
++  }
++  TabStripModel* const model = browser->GetTabStripModel();
++  // The empty window closes itself.
++  std::unique_ptr<content::WebContents> contents =
++      model->DetachWebContentsAtForInsertion(model->active_index());
++  contents->RemoveUserData(kLittleWindowKey);
++  target->GetTabStripModel()->AppendWebContents(std::move(contents),
++                                                /*foreground=*/true);
++  target->GetWindow()->Show();
++  target->GetWindow()->Activate();
++}
++
++}  // namespace sora
+diff --git a/chrome/browser/ui/sora_little_window.h b/chrome/browser/ui/sora_little_window.h
+--- /dev/null
++++ b/chrome/browser/ui/sora_little_window.h
+@@ -0,0 +1,40 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_SORA_LITTLE_WINDOW_H_
++#define CHROME_BROWSER_UI_SORA_LITTLE_WINDOW_H_
++
++class BrowserWindowInterface;
++class GURL;
++class Profile;
++
++namespace user_prefs {
++class PrefRegistrySyncable;
++}
++
++namespace sora {
++
++// Whether links from other apps open in a small window: to read and close, or
++// to move to a tab.
++inline constexpr char kLittleWindowEnabled[] = "sora.little_window.enabled";
++
++void RegisterLittleWindowPref(user_prefs::PrefRegistrySyncable* registry);
++
++// Not for the sites that the user sends to a workspace: those go there.
++bool ShouldOpenInLittleWindow(Profile* profile, const GURL& url);
++
++// `browser` is the window that would have the tab, or null. Returns null if no
++// window can be created.
++BrowserWindowInterface* OpenLittleWindow(Profile* profile,
++                                         BrowserWindowInterface* browser,
++                                         const GURL& url);
++
++bool IsLittleWindow(BrowserWindowInterface* browser);
++
++// Moves the page to a tab of the last window used.
++void MoveLittleWindowToTab(BrowserWindowInterface* browser);
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_UI_SORA_LITTLE_WINDOW_H_
+diff --git a/chrome/browser/ui/startup/startup_browser_creator_impl.cc b/chrome/browser/ui/startup/startup_browser_creator_impl.cc
+--- a/chrome/browser/ui/startup/startup_browser_creator_impl.cc
++++ b/chrome/browser/ui/startup/startup_browser_creator_impl.cc
+@@ -43,6 +43,7 @@
+ #include "chrome/browser/ui/browser_window/public/create_browser_window.h"
+ #include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
+ #include "chrome/browser/ui/browser_window/public/profile_browser_collection.h"
++#include "chrome/browser/ui/sora_little_window.h"
+ #include "chrome/browser/ui/navigator/browser_navigator.h"
+ #include "chrome/browser/ui/navigator/browser_navigator_params.h"
+ #include "chrome/browser/ui/startup/infobar_utils.h"
+@@ -336,6 +337,26 @@ BrowserWindowInterface* StartupBrowserCreatorImpl::OpenTabsInBrowser(
+   const bool open_in_background =
+       command_line_->HasSwitch(switches::kOpenInBackground);
+ 
++  // One link from another app. A new window or the startup pages have no link in
++  // the command line; macOS has no command line at all.
++  const bool from_another_app =
++      BUILDFLAG(IS_MAC) || (command_line_->GetArgs().size() == 1 &&
++                            !command_line_->HasSwitch(switches::kOpenInNewWindow));
++  if (process_startup == chrome::startup::IsProcessStartup::kNo && profile_ &&
++      from_another_app && !open_in_background && tabs.size() == 1 &&
++      tabs.front().type == StartupTab::Type::kNormal &&
++      sora::ShouldOpenInLittleWindow(profile_, tabs.front().url)) {
++    if (BrowserWindowInterface* const window =
++            sora::OpenLittleWindow(profile_, browser, tabs.front().url)) {
++#if BUILDFLAG(IS_LINUX)
++      if (!startup_id.empty()) {
++        base::nix::SetActivationToken(startup_id);
++      }
++#endif
++      return window;
++    }
++  }
++
+   const bool create_new_browser =
+       !browser ||
+       browser->GetType() != BrowserWindowInterface::Type::TYPE_NORMAL;
+diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
+--- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
++++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
+@@ -64,6 +64,7 @@
+ #include "chrome/browser/ui/omnibox/omnibox_view.h"
+ #include "chrome/browser/ui/page_action/page_action_properties_provider.h"
+ #include "chrome/browser/ui/side_panel/side_panel_entry_id.h"
++#include "chrome/browser/ui/sora_little_window.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
+ #include "chrome/browser/ui/tabs/tab_strip_prefs.h"
+ #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
+@@ -404,6 +405,17 @@ void ToolbarView::Init() {
+                                    views::MinimumFlexSizeRule::kScaleToZero,
+                                    views::MaximumFlexSizeRule::kUnbounded));
+     }
++    if (sora::IsLittleWindow(browser_)) {
++      const std::u16string name =
++          l10n_util::GetStringUTF16(IDS_SORA_LITTLE_WINDOW_OPEN);
++      auto* const open = AddChildView(std::make_unique<ToolbarButton>(
++          base::BindRepeating(&sora::MoveLittleWindowToTab,
++                              base::Unretained(browser_.get()))));
++      open->SetHighlight(name, std::nullopt);
++      open->SetTooltipText(
++          l10n_util::GetStringUTF16(IDS_SORA_LITTLE_WINDOW_OPEN_TOOLTIP));
++      open->GetViewAccessibility().SetName(name);
++    }
+     initialized_ = true;
+     return;
+   }
+diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -599,6 +599,9 @@ void AddAppearanceStrings(content::WebUIDataSource* html_source,
+       {"autoPinNewTabGroups", IDS_SETTINGS_AUTO_PIN_NEW_TAB_GROUPS},
+       {"soraNewTabNextToActive", IDS_SORA_SETTINGS_NEW_TAB_NEXT_TO_ACTIVE},
+       {"soraClosedTabToast", IDS_SORA_SETTINGS_CLOSED_TAB_TOAST},
++      {"soraLittleWindow", IDS_SORA_SETTINGS_LITTLE_WINDOW},
++      {"soraLittleWindowDescription",
++       IDS_SORA_SETTINGS_LITTLE_WINDOW_DESCRIPTION},
+       {"soraChatsEnabled", IDS_SORA_SETTINGS_CHATS},
+       {"soraChatsEnabledDescription", IDS_SORA_SETTINGS_CHATS_DESCRIPTION},
+       {"soraKairiEnabled", IDS_SORA_SERVICE_KAIRI},
