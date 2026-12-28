@@ -292,7 +292,7 @@ diff --git a/chrome/browser/ui/omnibox/chrome_omnibox_client.cc b/chrome/browser
  #include "components/omnibox/browser/autocomplete_provider_client.h"
  #include "chrome/browser/ui/browser_window.h"
  #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
-@@ -978,6 +980,30 @@ void ChromeOmniboxClient::OnAutocompleteAccept(
+@@ -978,6 +980,32 @@ void ChromeOmniboxClient::OnAutocompleteAccept(
      return;
    }
  
@@ -302,6 +302,8 @@ diff --git a/chrome/browser/ui/omnibox/chrome_omnibox_client.cc b/chrome/browser
 +      command != match.additional_info.end()) {
 +    location_bar_->SoraConsumeNewTab();
 +    location_bar_->Revert();
++    // This closes the floating bar.
++    FocusWebContents();
 +    int command_id = 0;
 +    if (browser_ && base::StringToInt(command->second, &command_id) &&
 +        sora::IsOmniboxCommand(command_id)) {

@@ -191,13 +191,14 @@ diff --git a/chrome/browser/ui/views/frame/multi_contents_view.cc b/chrome/brows
  
  void MultiContentsView::ContentsSeparators::Reset() {
    top_separator = nullptr;
-@@ -259,6 +270,60 @@ bool MultiContentsView::IsInSplitView() const {
+@@ -259,6 +270,61 @@ bool MultiContentsView::IsInSplitView() const {
    return resize_area_->GetVisible();
  }
  
 +bool MultiContentsView::IsSoraCardLayout(const BrowserView* browser_view) {
++  // The focus also changes while the window goes away, after its browser.
 +  if (!browser_view || !browser_view->GetWidget() ||
-+      browser_view->IsFullscreen()) {
++      browser_view->GetWidget()->IsClosed() || browser_view->IsFullscreen()) {
 +    return false;
 +  }
 +  const auto* vertical_tabs =
@@ -252,7 +253,7 @@ diff --git a/chrome/browser/ui/views/frame/multi_contents_view.cc b/chrome/brows
  void MultiContentsView::SetWebContentsAtIndex(
      content::WebContents* web_contents,
      int index) {
-@@ -521,7 +586,7 @@ views::ProposedLayout MultiContentsView::CalculateProposedLayout(
+@@ -521,7 +587,7 @@ views::ProposedLayout MultiContentsView::CalculateProposedLayout(
        CalculateSeparatorLayouts(available_space, layouts.child_layouts);
  
    if (IsInSplitView()) {
@@ -261,7 +262,7 @@ diff --git a/chrome/browser/ui/views/frame/multi_contents_view.cc b/chrome/brows
    }
    ViewSizes sizes = GetViewSizes(available_space);
  
-@@ -559,6 +624,9 @@ views::ProposedLayout MultiContentsView::CalculateProposedLayout(
+@@ -559,6 +625,9 @@ views::ProposedLayout MultiContentsView::CalculateProposedLayout(
  }
  
  void MultiContentsView::BeforeApplyLayout(const views::ProposedLayout& layout) {
@@ -271,7 +272,7 @@ diff --git a/chrome/browser/ui/views/frame/multi_contents_view.cc b/chrome/brows
    if (!target_content_bounds_) {
      for (auto& contents : contents_container_views_) {
        contents->SetTargetContentBounds(std::nullopt);
-@@ -744,6 +812,9 @@ MultiContentsView::ViewSizes MultiContentsView::GetViewSizes(
+@@ -744,6 +813,9 @@ MultiContentsView::ViewSizes MultiContentsView::GetViewSizes(
      sizes.resize = GetSplitLayout() == split_tabs::SplitTabLayout::kSideBySide
                         ? resize_area_->GetPreferredSize().width()
                         : resize_area_->GetPreferredSize().height();
@@ -281,7 +282,7 @@ diff --git a/chrome/browser/ui/views/frame/multi_contents_view.cc b/chrome/brows
      sizes.start = std::round(visual_data_.split_ratio() *
                               (available_size - sizes.resize));
      sizes.end = available_size - sizes.start - sizes.resize;
-@@ -806,6 +877,7 @@ void MultiContentsView::UpdateContentsBorderAndOverlay() {
+@@ -806,6 +878,7 @@ void MultiContentsView::UpdateContentsBorderAndOverlay() {
      contents_container_view->UpdateBorderAndOverlay(
          is_in_split, is_active, is_active && active_contents_view_highlighted_);
    }

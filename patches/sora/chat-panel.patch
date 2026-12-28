@@ -951,7 +951,7 @@ diff --git a/chrome/browser/ui/views/sora_chats/BUILD.gn b/chrome/browser/ui/vie
 diff --git a/chrome/browser/ui/views/sora_chats/sora_chats_panel.cc b/chrome/browser/ui/views/sora_chats/sora_chats_panel.cc
 --- /dev/null
 +++ b/chrome/browser/ui/views/sora_chats/sora_chats_panel.cc
-@@ -0,0 +1,1036 @@
+@@ -0,0 +1,1038 @@
 +// Copyright 2026 The Sora Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -1186,7 +1186,8 @@ diff --git a/chrome/browser/ui/views/sora_chats/sora_chats_panel.cc b/chrome/bro
 +    service_button_->SetHorizontalAlignment(gfx::ALIGN_LEFT);
 +    service_button_->SetProperty(
 +        views::kFlexBehaviorKey,
-+        views::FlexSpecification(views::MinimumFlexSizeRule::kScaleToZero,
++        views::FlexSpecification(views::LayoutOrientation::kHorizontal,
++                                 views::MinimumFlexSizeRule::kScaleToZero,
 +                                 views::MaximumFlexSizeRule::kUnbounded));
 +    back_button_ = AddButton(header, &SoraChatsPanel::GoBack,
 +                             vector_icons::kArrowBackIcon, IDS_SORA_CHATS_BACK);
@@ -1216,7 +1217,8 @@ diff --git a/chrome/browser/ui/views/sora_chats/sora_chats_panel.cc b/chrome/bro
 +    notice_label->SetHorizontalAlignment(gfx::ALIGN_LEFT);
 +    notice_label->SetProperty(
 +        views::kFlexBehaviorKey,
-+        views::FlexSpecification(views::MinimumFlexSizeRule::kScaleToZero,
++        views::FlexSpecification(views::LayoutOrientation::kHorizontal,
++                                 views::MinimumFlexSizeRule::kScaleToZero,
 +                                 views::MaximumFlexSizeRule::kUnbounded,
 +                                 /*adjust_height_for_width=*/true));
 +    notice_->AddChildView(std::make_unique<views::MdTextButton>(

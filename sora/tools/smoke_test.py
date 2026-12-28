@@ -159,7 +159,7 @@ def check_translator(call, profile):
     call('POST', '/url', {'url': 'chrome://sora-translate/'})
     result = run(call, f'''const done = arguments[0];
         translateRuns([{{from: "en", to: "pt", files: {json.dumps(files)}}}],
-                      [[[0, "The book is on the table."]]])
+                      [["The book is on the table."]])
             .then((r) => done(JSON.stringify(r)), (e) => done("error: " + e))''', 'async')
     if 'livro' not in result:
         sys.exit(f'FAILED  the translator: {result}')

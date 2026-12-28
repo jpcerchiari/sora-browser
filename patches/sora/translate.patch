@@ -17,7 +17,7 @@ diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/res
  <translation id="3778830917191620815">downloads favoritos histórico library</translation>
  <translation id="8365817218327161834">Buscar em downloads, favoritos e histórico</translation>
 +<translation id="1536390784834419204">Traduzir página</translation>
-+<translation id="8437060076897531668">Traduzir esta página de <ph name="SOURCE"/> para <ph name="TARGET"/>? A tradução é feita neste computador: o Sora baixa os idiomas da Mozilla uma única vez (<ph name="SIZE"/> MB).</translation>
++<translation id="3673181682799569401">Traduzir de <ph name="SOURCE"/> para <ph name="TARGET"/> neste computador? Baixa <ph name="SIZE"/> MB da Mozilla, só uma vez.</translation>
 +<translation id="6234931954640401902">Baixar e traduzir</translation>
 +<translation id="5695645395003441137">Baixando os idiomas…</translation>
 +<translation id="8296973834606478934">Traduzido de <ph name="SOURCE"/> neste computador.</translation>
@@ -38,7 +38,7 @@ diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
 +    Translate page
 +  </message>
 +  <message name="IDS_SORA_TRANSLATE_ASK" desc="Translation of the page on this computer, with models from Mozilla: question before the first translation from a language. The size is in megabytes.">
-+    Translate this page from <ph name="SOURCE">$1<ex>English</ex></ph> to <ph name="TARGET">$2<ex>Portuguese</ex></ph>? It is done on this computer: Sora downloads the languages from Mozilla once (<ph name="SIZE">$3<ex>26</ex></ph> MB).
++    Translate from <ph name="SOURCE">$1<ex>English</ex></ph> to <ph name="TARGET">$2<ex>Portuguese</ex></ph> on this computer? Downloads <ph name="SIZE">$3<ex>26</ex></ph> MB from Mozilla, once.
 +  </message>
 +  <message name="IDS_SORA_TRANSLATE_DOWNLOAD" desc="Translation of the page on this computer, with models from Mozilla: button that agrees.">
 +    Download and translate
@@ -140,7 +140,17 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
  
  #include <stddef.h>
  
-@@ -2842,6 +2843,12 @@ void RenderViewContextMenu::AppendPageItems() {
+@@ -841,7 +842,8 @@ int CollapseCommandsForUMA(int id) {
+       (id >= kSoraChatsAskCommandId && id <= kSoraChatsTranslateCommandId) ||
+       id == kSoraOpenLinkInGlanceCommandId ||
+       id == kSoraSearchFischipediaCommandId || id == kSoraZapCommandId ||
+-      id == kSoraCustomizeSiteCommandId) {
++      id == kSoraCustomizeSiteCommandId || id == IDC_SORA_KAIRI ||
++      id == IDC_SORA_TRANSLATE) {
+     return IDC_CONTENT_CONTEXT_OPENLINKNEWTAB;
+   }
+ 
+@@ -2842,6 +2844,12 @@ void RenderViewContextMenu::AppendPageItems() {
      if (CanTranslate(/*menu_logging=*/true)) {
        AppendTranslateItem();
      }
@@ -153,7 +163,7 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
  
      menu_model_.AddSeparator(ui::NORMAL_SEPARATOR);
      return;
-@@ -2930,6 +2937,12 @@ void RenderViewContextMenu::AppendPageItems() {
+@@ -2930,6 +2938,12 @@ void RenderViewContextMenu::AppendPageItems() {
     if (base::CommandLine::ForCurrentProcess()->HasSwitch(translate::switches::kTranslateScriptURL))
      AppendTranslateItem();
    }
@@ -166,7 +176,7 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
  }
  
  void RenderViewContextMenu::AppendExitFullscreenItem() {
-@@ -3889,6 +3902,7 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
+@@ -3889,6 +3903,7 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
        return IsPasteEnabled();
  
      case IDC_SORA_KAIRI:
@@ -174,7 +184,7 @@ diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/
      case kSoraChatsSubmenuId:
      case kSoraChatsAskCommandId:
      case kSoraChatsSummarizeCommandId:
-@@ -4579,6 +4593,12 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
+@@ -4579,6 +4594,12 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
        break;
      }
  
@@ -221,9 +231,10 @@ diff --git a/chrome/browser/resources/sora_translate/BUILD.gn b/chrome/browser/r
 diff --git a/chrome/browser/resources/sora_translate/engine.html b/chrome/browser/resources/sora_translate/engine.html
 --- /dev/null
 +++ b/chrome/browser/resources/sora_translate/engine.html
-@@ -0,0 +1,3 @@
+@@ -0,0 +1,4 @@
 +<!doctype html>
 +<meta charset="utf-8">
++<script src="fetch.js"></script>
 +<script src="engine.js"></script>
 diff --git a/chrome/browser/resources/sora_translate/engine.js b/chrome/browser/resources/sora_translate/engine.js
 --- /dev/null
@@ -238,7 +249,7 @@ diff --git a/chrome/browser/resources/sora_translate/engine.js b/chrome/browser/
 +
 +'use strict';
 +
-+const worker = new Worker('translator-worker.js');
++const worker = new Worker('worker.js');
 +const calls = new Map();
 +let lastCall = 0;
 +let ready;
@@ -368,10 +379,32 @@ diff --git a/chrome/browser/resources/sora_translate/engine.js b/chrome/browser/
 +}
 +
 +document.addEventListener('DOMContentLoaded', () => chrome.send('ready'));
+diff --git a/chrome/browser/resources/sora_translate/fetch.js b/chrome/browser/resources/sora_translate/fetch.js
+--- /dev/null
++++ b/chrome/browser/resources/sora_translate/fetch.js
+@@ -0,0 +1,18 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++// chrome:// pages can't use fetch(), not even on their own files. This does what
++// engine.js and Bergamot's worker need of it.
++
++self.fetch = url => new Promise((resolve, reject) => {
++  const request = new XMLHttpRequest();
++  request.open('GET', url);
++  request.responseType = 'arraybuffer';
++  request.onload = () => resolve(new Response(request.response, {
++    status: request.status,
++    headers: {'Content-Type': request.getResponseHeader('Content-Type') ?? ''},
++  }));
++  request.onerror = () => reject(new Error(`Couldn't read ${url}`));
++  request.send();
++});
 diff --git a/chrome/browser/resources/sora_translate/page.js b/chrome/browser/resources/sora_translate/page.js
 --- /dev/null
 +++ b/chrome/browser/resources/sora_translate/page.js
-@@ -0,0 +1,276 @@
+@@ -0,0 +1,332 @@
 +// Copyright 2026 The Sora Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -394,7 +427,8 @@ diff --git a/chrome/browser/resources/sora_translate/page.js b/chrome/browser/re
 +  const MAX_LENGTH = 4000;
 +  const HAS_LETTER = /\p{L}/u;
 +
-+  // {id, nodes, originals, order, block}. `order` has the parent's children
++  // {id, nodes, originals, extra, order, block}. `extra` has the texts that the
++  // translation needed besides the page's own, and `order` the parent's children
 +  // from before the translation moved them.
 +  const pending = new Map();
 +  const sent = new Map();
@@ -417,7 +451,7 @@ diff --git a/chrome/browser/resources/sora_translate/page.js b/chrome/browser/re
 +      pending.delete(run.id);
 +      sent.delete(run.id);
 +      done.delete(run.id);
-+      run.nodes.forEach(n => runOfNode.delete(n));
++      [...run.nodes, ...run.extra].forEach(n => runOfNode.delete(n));
 +    }
 +    return run;
 +  }
@@ -432,7 +466,8 @@ diff --git a/chrome/browser/resources/sora_translate/page.js b/chrome/browser/re
 +    if (!nodes.some(node => HAS_LETTER.test(node.data))) {
 +      return;
 +    }
-+    const run = {id: ++lastId, nodes, block, originals: nodes.map(n => n.data)};
++    const run = {id: ++lastId, nodes, block, extra: [],
++                 originals: nodes.map(n => n.data)};
 +    nodes.forEach(node => runOfNode.set(node, run));
 +    pending.set(run.id, run);
 +  }
@@ -513,16 +548,18 @@ diff --git a/chrome/browser/resources/sora_translate/page.js b/chrome/browser/re
 +    return node;
 +  }
 +
-+  function reorder(run, pieces) {
++  // `nodes` are the run's, in the order of the translation.
++  function reorder(run, nodes) {
 +    const parent = run.block;
-+    const units = run.nodes.map(node => unitOf(node, parent));
++    const units = nodes.map(node => unitOf(node, parent));
 +    if (units.some(unit => !unit)) {
 +      return;
 +    }
-+    const before = [...new Set(units)];
-+    const after = [...new Set(pieces.map(([index]) => units[index]))];
-+    before.forEach(unit => after.includes(unit) || after.push(unit));
-+    if (before.length < 2 || before.every((unit, i) => unit === after[i])) {
++    const after = [...new Set(units)];
++    const before = after.toSorted(
++        (a, b) => a.compareDocumentPosition(b) &
++                Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
++    if (before.every((unit, i) => unit === after[i])) {
 +      return;
 +    }
 +    // Only when nothing else, such as an image, is between them.
@@ -532,31 +569,82 @@ diff --git a/chrome/browser/resources/sora_translate/page.js b/chrome/browser/re
 +        return;
 +      }
 +    }
-+    run.order = [parent, before, before.at(-1).nextSibling];
++    run.order = [parent, before.filter(unit => !run.extra.includes(unit)),
++                 before.at(-1).nextSibling];
 +    after.forEach(unit => parent.insertBefore(unit, run.order[2]));
 +  }
 +
++  // Gives each piece a text node of its own, so that the words stay in the order
++  // of the translation: [[node, text], ...]. The words of one text may end up
++  // apart, as in "have seen <a>it</a>" and "habe <a>es</a> gesehen".
++  function place(run, pieces) {
++    const free = new Set(run.nodes.keys());
++    pieces.forEach(([index]) => free.delete(index));
++    const placed = [];
++    const used = new Set();
++    let previous;
++    for (const [index, text] of pieces) {
++      let node = run.nodes[index];
++      if (!node) {
++        continue;
++      }
++      if (index !== previous && used.has(index)) {
++        const parent = node.parentNode;
++        const other = [...free].find(i => run.nodes[i].parentNode === parent);
++        if (other !== undefined) {
++          free.delete(other);
++          node = run.nodes[other];
++        } else if (parent === run.block) {
++          const extra = new Text();
++          runOfNode.set(extra, run);
++          run.extra.push(extra);
++          node.after(extra);
++          node = extra;
++        } else {
++          node = null;
++        }
++      } else if (index === previous) {
++        node = null;
++      }
++      used.add(index);
++      previous = index;
++      if (node) {
++        placed.push([node, text]);
++      } else {
++        placed.at(-1)[1] += text;
++      }
++    }
++    return placed;
++  }
++
 +  function apply(run, pieces) {
-+    if (!pieces || run.nodes.some(node => !node.isConnected)) {
++    if (!pieces?.length || run.nodes.some(node => !node.isConnected)) {
 +      return;
 +    }
-+    const texts = run.nodes.map(() => '');
-+    pieces.forEach(([index, text]) => {
-+      if (index < texts.length) {
-+        const gap = texts[index] && !/\s$/.test(texts[index]) &&
-+                !/^\s/.test(text) ? ' ' : '';
-+        texts[index] += gap + text;
-+      }
-+    });
++    const placed = place(run, pieces);
++    if (!placed.length) {
++      return;
++    }
 +    // The space around the run separates it from what isn't translated.
-+    const start = run.originals[0].match(/^\s*/)[0];
-+    const end = run.originals.at(-1).match(/\s*$/)[0];
-+    const first = pieces.length ? pieces[0][0] : 0;
-+    const last = pieces.length ? pieces.at(-1)[0] : 0;
-+    texts[first] = start + texts[first].trimStart();
-+    texts[last] = texts[last].trimEnd() + end;
-+    run.nodes.forEach((node, i) => node.data = texts[i]);
-+    reorder(run, pieces);
++    const first = placed[0];
++    const last = placed.at(-1);
++    first[1] = run.originals[0].match(/^\s*/)[0] + first[1].trimStart();
++    last[1] = last[1].trimEnd() + run.originals.at(-1).match(/\s*$/)[0];
++    // The space after a link isn't part of it.
++    for (let i = 0; i + 1 < placed.length; i++) {
++      const space = placed[i][1].match(/\s*$/)[0];
++      const outer = placed[i + 1][0].parentNode;
++      if (space && outer !== placed[i][0].parentNode &&
++          outer.contains(placed[i][0])) {
++        placed[i][1] = placed[i][1].trimEnd();
++        placed[i + 1][1] = space + placed[i + 1][1].trimStart();
++      }
++    }
++    const texts = new Map(placed);
++    // Those without words stay last.
++    const nodes = new Set([...texts.keys(), ...run.nodes]);
++    nodes.forEach(node => node.data = texts.get(node) ?? '');
++    reorder(run, [...nodes]);
 +    done.set(run.id, run);
 +  }
 +
@@ -618,6 +706,7 @@ diff --git a/chrome/browser/resources/sora_translate/page.js b/chrome/browser/re
 +      observer.disconnect();
 +      for (const run of done.values()) {
 +        run.nodes.forEach((node, i) => node.data = run.originals[i]);
++        run.extra.forEach(node => node.remove());
 +        if (run.order) {
 +          const [parent, units, next] = run.order;
 +          if (units.every(unit => unit.parentNode === parent) &&
@@ -637,7 +726,7 @@ diff --git a/chrome/browser/resources/sora_translate/page.js b/chrome/browser/re
 +  observe();
 +  if (title && HAS_LETTER.test(title.data)) {
 +    // Never in sight, so it goes in with the first texts.
-+    const run = {id: ++lastId, nodes: [title], block: title.parentNode,
++    const run = {id: ++lastId, nodes: [title], block: title.parentNode, extra: [],
 +                 originals: [title.data]};
 +    const step = globalThis.soraPageTranslator.step;
 +    globalThis.soraPageTranslator.step = results => {
@@ -651,7 +740,7 @@ diff --git a/chrome/browser/resources/sora_translate/page.js b/chrome/browser/re
 diff --git a/chrome/browser/resources/sora_translate/sora_translate_resources.grd b/chrome/browser/resources/sora_translate/sora_translate_resources.grd
 --- /dev/null
 +++ b/chrome/browser/resources/sora_translate/sora_translate_resources.grd
-@@ -0,0 +1,19 @@
+@@ -0,0 +1,21 @@
 +<?xml version="1.0" encoding="UTF-8"?>
 +<grit latest_public_release="0" current_release="1">
 +  <outputs>
@@ -664,13 +753,24 @@ diff --git a/chrome/browser/resources/sora_translate/sora_translate_resources.gr
 +    <includes>
 +      <include name="IDR_SORA_TRANSLATE_ENGINE_HTML" file="engine.html" type="BINDATA" />
 +      <include name="IDR_SORA_TRANSLATE_ENGINE_JS" file="engine.js" type="BINDATA" />
++      <include name="IDR_SORA_TRANSLATE_FETCH_JS" file="fetch.js" type="BINDATA" />
 +      <include name="IDR_SORA_TRANSLATE_PAGE_JS" file="page.js" type="BINDATA" />
-+      <include name="IDR_SORA_TRANSLATE_WORKER_JS" file="../../../../third_party/sora/bergamot/worker/translator-worker.js" type="BINDATA" />
++      <include name="IDR_SORA_TRANSLATE_WORKER_JS" file="worker.js" type="BINDATA" />
++      <include name="IDR_SORA_TRANSLATE_BERGAMOT_WORKER_JS" file="../../../../third_party/sora/bergamot/worker/translator-worker.js" type="BINDATA" />
 +      <include name="IDR_SORA_TRANSLATE_BERGAMOT_JS" file="../../../../third_party/sora/bergamot/worker/bergamot-translator-worker.js" type="BINDATA" />
 +      <include name="IDR_SORA_TRANSLATE_BERGAMOT_WASM" file="../../../../third_party/sora/bergamot/worker/bergamot-translator-worker.wasm" type="BINDATA" compress="gzip" />
 +    </includes>
 +  </release>
 +</grit>
+diff --git a/chrome/browser/resources/sora_translate/worker.js b/chrome/browser/resources/sora_translate/worker.js
+--- /dev/null
++++ b/chrome/browser/resources/sora_translate/worker.js
+@@ -0,0 +1,5 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++importScripts('fetch.js', 'translator-worker.js');
 diff --git a/chrome/browser/sora/translate/BUILD.gn b/chrome/browser/sora/translate/BUILD.gn
 --- /dev/null
 +++ b/chrome/browser/sora/translate/BUILD.gn
@@ -3313,7 +3413,15 @@ diff --git a/chrome/browser/sora/translate/sora_translate_models.h b/chrome/brow
 diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
 --- a/chrome/browser/ui/BUILD.gn
 +++ b/chrome/browser/ui/BUILD.gn
-@@ -683,6 +683,7 @@ if (!is_android) {
+@@ -310,6 +310,7 @@ if (!is_android) {
+       ":intent_picker_tab_helper",
+       ":singleton_tabs",
+       "//build:branding_buildflags",
++      "//chrome/browser/sora/translate",
+       "//chrome/browser/ui/tabs:sora_zap",
+       "//chrome/app:command_ids",
+       "//chrome/app/vector_icons",
+@@ -683,6 +684,7 @@ if (!is_android) {
        ":sora_keyboard_shortcuts",
        ":sora_library_host",
        ":sora_little_window",
@@ -3321,6 +3429,54 @@ diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
        ":browser_actions",
        ":browser_commands",
        ":browser_element_identifiers",
+diff --git a/chrome/browser/ui/actions/chrome_action_id.h b/chrome/browser/ui/actions/chrome_action_id.h
+--- a/chrome/browser/ui/actions/chrome_action_id.h
++++ b/chrome/browser/ui/actions/chrome_action_id.h
+@@ -404,6 +404,7 @@
+   E(kActionSoraKairi, IDC_SORA_KAIRI) \
+   E(kActionSoraChats, IDC_SORA_CHATS) \
+   E(kActionSoraLibrary, IDC_SORA_LIBRARY) \
++  E(kActionSoraTranslate, IDC_SORA_TRANSLATE) \
+   E(kActionSoraToggleCompactMode, IDC_SORA_TOGGLE_COMPACT_MODE) \
+   E(kActionSoraSelectWorkspace0, IDC_SORA_SELECT_WORKSPACE_0) \
+   E(kActionSoraSelectWorkspace1, IDC_SORA_SELECT_WORKSPACE_1) \
+diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_actions.cc
+--- a/chrome/browser/ui/browser_actions.cc
++++ b/chrome/browser/ui/browser_actions.cc
+@@ -2,6 +2,7 @@
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
++#include "chrome/browser/sora/translate/sora_page_translator.h"
+ #include "chrome/browser/ui/browser_actions.h"
+ 
+ #include <array>
+@@ -1736,6 +1737,25 @@ void BrowserActions::InitializeChromeMenuActions() {
+               vector_icons::kVideoLibraryIcon, ui::kColorIcon))
+           .Build());
+ 
++  root_action_item_->AddChild(
++      actions::ActionItem::Builder(
++          base::BindRepeating(
++              [](BrowserWindowInterface* bwi, actions::ActionItem* item,
++                 actions::ActionInvocationContext context) {
++                if (content::WebContents* const contents =
++                        bwi->GetTabStripModel()->GetActiveWebContents()) {
++                  sora::translate::PageTranslator::GetOrCreateForWebContents(
++                      contents)
++                      ->Toggle();
++                }
++              },
++              bwi))
++          .SetActionId(kActionSoraTranslate)
++          .SetText(l10n_util::GetStringUTF16(IDS_SORA_SHORTCUT_TRANSLATE))
++          .SetTooltipText(
++              l10n_util::GetStringUTF16(IDS_SORA_SHORTCUT_TRANSLATE))
++          .Build());
++
+   root_action_item_->AddChild(
+       actions::ActionItem::Builder(
+           base::BindRepeating(
 diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui/browser_command_controller.cc
 --- a/chrome/browser/ui/browser_command_controller.cc
 +++ b/chrome/browser/ui/browser_command_controller.cc
@@ -3440,7 +3596,7 @@ diff --git a/chrome/browser/ui/webui/sora_translate/BUILD.gn b/chrome/browser/ui
 diff --git a/chrome/browser/ui/webui/sora_translate/sora_translate_ui.cc b/chrome/browser/ui/webui/sora_translate/sora_translate_ui.cc
 --- /dev/null
 +++ b/chrome/browser/ui/webui/sora_translate/sora_translate_ui.cc
-@@ -0,0 +1,115 @@
+@@ -0,0 +1,118 @@
 +// Copyright 2026 The Sora Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -3519,7 +3675,10 @@ diff --git a/chrome/browser/ui/webui/sora_translate/sora_translate_ui.cc b/chrom
 +                                             sora::translate::kTranslateHost);
 +  source->SetDefaultResource(IDR_SORA_TRANSLATE_ENGINE_HTML);
 +  source->AddResourcePath("engine.js", IDR_SORA_TRANSLATE_ENGINE_JS);
-+  source->AddResourcePath("translator-worker.js", IDR_SORA_TRANSLATE_WORKER_JS);
++  source->AddResourcePath("fetch.js", IDR_SORA_TRANSLATE_FETCH_JS);
++  source->AddResourcePath("worker.js", IDR_SORA_TRANSLATE_WORKER_JS);
++  source->AddResourcePath("translator-worker.js",
++                          IDR_SORA_TRANSLATE_BERGAMOT_WORKER_JS);
 +  source->AddResourcePath("bergamot-translator-worker.js",
 +                          IDR_SORA_TRANSLATE_BERGAMOT_JS);
 +  source->AddResourcePath("bergamot-translator-worker.wasm",

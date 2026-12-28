@@ -17,12 +17,15 @@ diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
      "//components/omnibox/browser:sora_bangs",
      "//components/omnibox/browser:sora_commands",
      "//base/test:run_all_unittests",
-@@ -148,7 +150,20 @@ if (is_win) {
+@@ -148,7 +150,23 @@ if (is_win) {
        "//chrome/browser",
        "//chrome/browser/extensions",
        "//chrome/browser/search_engines",
 +      "//chrome/browser/sora/chats",
        "//chrome/browser/sora/kairi",
++      "//chrome/browser/renderer_context_menu:test_support",
++      "//chrome/browser/tab_group_sync",
++      "//components/saved_tab_groups/public",
 +      "//chrome/browser/sora/translate",
 +      "//chrome/browser/ui:sora_chats_host",
 +      "//chrome/browser/ui:sora_little_window",
@@ -50,12 +53,13 @@ diff --git a/chrome/browser/sora/sora_browsertest.cc b/chrome/browser/sora/sora_
  #include "base/strings/string_number_conversions.h"
  #include "base/strings/utf_string_conversions.h"
  #include "base/test/bind.h"
-@@ -18,33 +20,50 @@
+@@ -18,33 +20,52 @@
  #include "build/build_config.h"
  #include "chrome/app/chrome_command_ids.h"
  #include "chrome/browser/extensions/updater/chrome_extension_downloader_factory.h"
 +#include "chrome/browser/history/history_service_factory.h"
  #include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/renderer_context_menu/render_view_context_menu_test_util.h"
  #include "chrome/browser/search_engines/template_url_service_factory.h"
  #include "chrome/browser/sessions/sora_space_isolation.h"
  #include "chrome/browser/sora/kairi/kairi_agent_tabs.h"
@@ -63,6 +67,7 @@ diff --git a/chrome/browser/sora/sora_browsertest.cc b/chrome/browser/sora/sora_
  #include "chrome/browser/sora/kairi/kairi_tab_tools.h"
 +#include "chrome/browser/sora/translate/sora_page_translator.h"
 +#include "chrome/browser/sora/chats/sora_chats.h"
++#include "chrome/browser/tab_group_sync/tab_group_sync_service_factory.h"
  #include "chrome/browser/ui/actions/chrome_action_id.h"
  #include "chrome/browser/ui/browser_actions.h"
  #include "chrome/browser/ui/browser_commands.h"
@@ -101,7 +106,7 @@ diff --git a/chrome/browser/sora/sora_browsertest.cc b/chrome/browser/sora/sora_
  #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
  #include "chrome/browser/ui/webui/sora_onboarding/sora_extension_installer.h"
  #include "chrome/common/chrome_switches.h"
-@@ -53,13 +72,17 @@
+@@ -53,13 +74,18 @@
  #include "chrome/test/base/in_process_browser_test.h"
  #include "chrome/test/base/search_test_utils.h"
  #include "chrome/test/base/ui_test_utils.h"
@@ -112,6 +117,7 @@ diff --git a/chrome/browser/sora/sora_browsertest.cc b/chrome/browser/sora/sora_
 +#include "components/omnibox/browser/sora_commands.h"
  #include "components/prefs/pref_service.h"
  #include "components/prefs/scoped_user_pref_update.h"
++#include "components/saved_tab_groups/public/tab_group_sync_service.h"
  #include "components/search_engines/template_url.h"
  #include "components/search_engines/template_url_service.h"
  #include "components/tabs/public/tab_group.h"
@@ -119,7 +125,7 @@ diff --git a/chrome/browser/sora/sora_browsertest.cc b/chrome/browser/sora/sora_
  #include "content/public/browser/render_view_host.h"
  #include "content/public/browser/render_widget_host.h"
  #include "content/public/browser/render_widget_host_view.h"
-@@ -77,6 +100,8 @@
+@@ -77,6 +103,8 @@
  #include "extensions/common/extension.h"
  #include "net/dns/mock_host_resolver.h"
  #include "net/test/embedded_test_server/embedded_test_server.h"
@@ -128,7 +134,7 @@ diff --git a/chrome/browser/sora/sora_browsertest.cc b/chrome/browser/sora/sora_
  #include "testing/gmock/include/gmock/gmock.h"
  #include "ui/actions/actions.h"
  #include "ui/base/clipboard/clipboard.h"
-@@ -89,7 +114,10 @@
+@@ -89,7 +117,10 @@
  #include "ui/events/keycodes/dom/keycode_converter.h"
  #include "ui/views/controls/button/button.h"
  #include "ui/views/controls/button/button_controller.h"
@@ -139,7 +145,65 @@ diff --git a/chrome/browser/sora/sora_browsertest.cc b/chrome/browser/sora/sora_
  #include "ui/views/test/views_test_utils.h"
  #include "ui/views/view_utils.h"
  #include "ui/views/widget/widget.h"
-@@ -794,6 +822,373 @@ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, ControlTSuggestsTheRoutineResult) {
+@@ -659,6 +690,38 @@ IN_PROC_BROWSER_TEST_F(SoraRestartBrowserTest, SpacesComeBack) {
+   EXPECT_FALSE(workspaces()->IsIsolated(workspaces()->GetWorkspaces()[1]));
+ }
+ 
++// A link from another app, with the browser closed. The space that comes back is
++// connected to its saved group a moment later, which must not close the tab.
++class SoraStartWithLinkBrowserTest : public SoraRestartBrowserTest {
++ public:
++  void SetUpCommandLine(base::CommandLine* command_line) override {
++    SoraRestartBrowserTest::SetUpCommandLine(command_line);
++    if (GetTestPreCount() == 0) {
++      command_line->AppendArg("http://a.test/");
++    }
++  }
++};
++
++IN_PROC_BROWSER_TEST_F(SoraStartWithLinkBrowserTest, PRE_LinkStaysOpen) {
++  ASSERT_TRUE(ui_test_utils::NavigateToURL(browser(), GURL("chrome://version")));
++  ASSERT_TRUE(base::test::RunUntil(
++      [&] { return model()->GetTabGroupForTab(0).has_value(); }));
++}
++
++IN_PROC_BROWSER_TEST_F(SoraStartWithLinkBrowserTest, LinkStaysOpen) {
++  tab_groups::TabGroupSyncService* const service =
++      tab_groups::TabGroupSyncServiceFactory::GetForProfile(
++          browser()->GetProfile());
++  ASSERT_TRUE(base::test::RunUntil([&] {
++    const auto group = model()->GetTabGroupForTab(0);
++    const auto saved = group ? service->GetGroup(*group) : std::nullopt;
++    return saved && saved->saved_tabs().size() == 2;
++  })) << model()->count();
++  ASSERT_EQ(2, model()->count());
++  EXPECT_EQ(GURL("http://a.test/"), active()->GetVisibleURL());
++  EXPECT_EQ(model()->GetTabGroupForTab(0), model()->GetTabGroupForTab(1));
++}
++
+ // VIS-03
+ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, AddressBarShowsOnlyTheDomain) {
+   ASSERT_TRUE(ui_test_utils::NavigateToURL(
+@@ -769,6 +832,18 @@ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, KairiOpensOverASelection) {
+   chrome::ExecuteCommand(browser(), IDC_SORA_KAIRI);
+ }
+ 
++// Choosing an item records it, which needs every item of the menu to be known.
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, PageMenuItemsDontCrash) {
++  ASSERT_TRUE(
++      ui_test_utils::NavigateToURL(browser(), Page("a.test", "/title1.html")));
++  for (const int command : {IDC_SORA_KAIRI, IDC_SORA_TRANSLATE}) {
++    TestRenderViewContextMenu::Create(active(), active()->GetVisibleURL())
++        ->ExecuteCommand(command, 0);
++  }
++  EXPECT_TRUE(
++      sora::translate::PageTranslator::FromWebContents(active()));
++}
++
+ // KAI-09
+ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, ControlTSuggestsTheRoutineResult) {
+   ASSERT_TRUE(
+@@ -794,6 +869,373 @@ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, ControlTSuggestsTheRoutineResult) {
    }));
  }
  

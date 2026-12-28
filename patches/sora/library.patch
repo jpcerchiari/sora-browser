@@ -320,7 +320,7 @@ diff --git a/chrome/browser/ui/views/sora_library/BUILD.gn b/chrome/browser/ui/v
 diff --git a/chrome/browser/ui/views/sora_library/sora_library_view.cc b/chrome/browser/ui/views/sora_library/sora_library_view.cc
 --- /dev/null
 +++ b/chrome/browser/ui/views/sora_library/sora_library_view.cc
-@@ -0,0 +1,407 @@
+@@ -0,0 +1,408 @@
 +// Copyright 2026 The Sora Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -434,7 +434,7 @@ diff --git a/chrome/browser/ui/views/sora_library/sora_library_view.cc b/chrome/
 +  scroll->ClipHeightTo(kListHeight, kListHeight);
 +  scroll->SetHorizontalScrollBarMode(
 +      views::ScrollView::ScrollBarMode::kDisabled);
-+  scroll->SetBackgroundColor(std::nullopt);
++  scroll->SetBackgroundColor(ui::kColorDialogBackground);
 +  sections_ = scroll->SetContents(std::make_unique<views::BoxLayoutView>());
 +  sections_->SetOrientation(views::BoxLayout::Orientation::kVertical);
 +  sections_->SetBetweenChildSpacing(kPadding);
@@ -536,7 +536,8 @@ diff --git a/chrome/browser/ui/views/sora_library/sora_library_view.cc b/chrome/
 +  title->SetHorizontalAlignment(gfx::ALIGN_LEFT);
 +  title->SetProperty(
 +      views::kFlexBehaviorKey,
-+      views::FlexSpecification(views::MinimumFlexSizeRule::kScaleToZero,
++      views::FlexSpecification(views::LayoutOrientation::kHorizontal,
++                               views::MinimumFlexSizeRule::kScaleToZero,
 +                               views::MaximumFlexSizeRule::kUnbounded));
 +  auto* const link = heading->AddChildView(std::make_unique<views::Link>(
 +      l10n_util::GetStringUTF16(IDS_SORA_LIBRARY_SHOW_ALL)));
