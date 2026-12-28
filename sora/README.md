@@ -158,6 +158,7 @@ The Zen visual spec they follow is in [`zen-spec.md`](zen-spec.md).
 | `sora/little-window.patch` | With `sora.little_window.enabled` (Settings > Appearance, off by default), a link from another app opens in a small window, to read and close or move to a tab (its button, or Ctrl+O). Sites routed to a workspace still open there. |
 | `sora/library.patch` | The Library, in place of Downloads at the bottom of the sidebar: the latest downloads, bookmarks and history in a bubble, with one search over the three. Private windows don't list the history. |
 | `sora/translate.patch` | Translate page, in the page's menu and the address bar, on the computer: Bergamot (`third_party/sora/bergamot`, from `downloads.ini`, MPL 2.0) runs in a hidden `chrome://sora-translate` page with Mozilla's models for Firefox. The first time for a language it asks, then downloads the model from Mozilla's storage; the page's text is never sent. The catalog (`sora_translate_catalog.cc`) has the hash of each file. Only translates what is near the screen, and only the main frame. |
+| `sora/kairi-line-height.patch` | kAIri's bar grows to all it shows. Its height was limited by the window it was meant to size, so what came late (the question before the first use, with text selected; long answers) stayed in one line. |
 | `sora/feature-tests.patch` | Browser tests for the patches above. |
 
 ### UI strings

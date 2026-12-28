@@ -134,4 +134,5 @@ sora/chat-panel.patch
 sora/little-window.patch
 sora/library.patch
 sora/translate.patch
+sora/kairi-line-height.patch
 sora/feature-tests.patch

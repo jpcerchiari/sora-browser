@@ -1,0 +1,97 @@
+diff --git a/chrome/browser/resources/sora_kairi/app.css b/chrome/browser/resources/sora_kairi/app.css
+--- a/chrome/browser/resources/sora_kairi/app.css
++++ b/chrome/browser/resources/sora_kairi/app.css
+@@ -98,6 +98,22 @@ button {
+   max-height: 100vh;
+ }
+ 
++/* The window grows to fit these (see measure_() in app.ts), so their height
++   can't come from its own. Only what scrolls gives way. */
++#line > .actions,
++#line > .bottom,
++#line > .empty {
++  flex-shrink: 0;
++}
++
++#line > .card {
++  max-height: none;
++}
++
++#line > .agent-tabs {
++  max-height: 240px;
++}
++
+ .card {
+   animation: appear 120ms var(--ease-out);
+   border-bottom: 1px solid var(--separator);
+@@ -569,7 +585,7 @@ pre code {
+   flex-wrap: wrap;
+   gap: 6px 10px;
+   min-height: 62px;
+-  padding: 0 12px;
++  padding: 12px;
+ }
+ 
+ .empty span {
+diff --git a/chrome/browser/resources/sora_kairi/app.ts b/chrome/browser/resources/sora_kairi/app.ts
+--- a/chrome/browser/resources/sora_kairi/app.ts
++++ b/chrome/browser/resources/sora_kairi/app.ts
+@@ -8,6 +8,7 @@ import '/strings.m.js';
+ import {WebUiListenerMixinLit} from 'chrome://resources/cr_elements/web_ui_listener_mixin_lit.js';
+ import {loadTimeData} from 'chrome://resources/js/load_time_data.js';
+ import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
++import type {PropertyValues} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ 
+ import {getCss} from './app.css.js';
+ import {getHtml} from './app.html.js';
+@@ -124,6 +125,7 @@ export class KairiAppElement extends KairiAppElementBase {
+ 
+   private proxy_ = KairiBrowserProxy.getInstance();
+   private resizeObserver_: ResizeObserver|null = null;
++  private lineHeight_: number = 0;
+ 
+   override connectedCallback() {
+     super.connectedCallback();
+@@ -166,12 +168,37 @@ export class KairiAppElement extends KairiAppElementBase {
+     if (!root) {
+       return;
+     }
+-    this.resizeObserver_ = new ResizeObserver(() => {
+-      if (this.mode_ === 'line') {
+-        this.proxy_.resize(root.getBoundingClientRect().height);
+-      }
+-    });
++    this.resizeObserver_ = new ResizeObserver(() => this.measure_());
+     this.resizeObserver_.observe(root);
++    this.measure_();
++  }
++
++  override updated(changedProperties: PropertyValues<this>) {
++    super.updated(changedProperties);
++    this.measure_();
++  }
++
++  // The height the line's content wants, which its own box can't tell: that is
++  // never taller than the window.
++  private measure_() {
++    const line = this.shadowRoot.querySelector<HTMLElement>('#line');
++    if (!line || this.mode_ !== 'line') {
++      return;
++    }
++    let height = 0;
++    for (const child of line.children as HTMLCollectionOf<HTMLElement>) {
++      // A part can also change by itself, when the font arrives.
++      this.resizeObserver_?.observe(child);
++      height += Math.min(
++          Math.max(
++              child.getBoundingClientRect().height,
++              child.offsetHeight - child.clientHeight + child.scrollHeight),
++          parseFloat(getComputedStyle(child).maxHeight) || Infinity);
++    }
++    if (height !== this.lineHeight_) {
++      this.lineHeight_ = height;
++      this.proxy_.resize(height);
++    }
+   }
+ 
+   private async refresh_() {

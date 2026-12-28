@@ -106,7 +106,7 @@ diff --git a/chrome/browser/sora/sora_browsertest.cc b/chrome/browser/sora/sora_
  #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
  #include "chrome/browser/ui/webui/sora_onboarding/sora_extension_installer.h"
  #include "chrome/common/chrome_switches.h"
-@@ -53,13 +74,18 @@
+@@ -53,17 +74,23 @@
  #include "chrome/test/base/in_process_browser_test.h"
  #include "chrome/test/base/search_test_utils.h"
  #include "chrome/test/base/ui_test_utils.h"
@@ -125,7 +125,12 @@ diff --git a/chrome/browser/sora/sora_browsertest.cc b/chrome/browser/sora/sora_
  #include "content/public/browser/render_view_host.h"
  #include "content/public/browser/render_widget_host.h"
  #include "content/public/browser/render_widget_host_view.h"
-@@ -77,6 +103,8 @@
+ #include "content/public/browser/web_contents.h"
++#include "content/public/browser/web_ui.h"
+ #include "content/public/test/browser_test.h"
+ #include "content/public/test/browser_test_utils.h"
+ #include "content/public/test/hit_test_region_observer.h"
+@@ -77,6 +104,8 @@
  #include "extensions/common/extension.h"
  #include "net/dns/mock_host_resolver.h"
  #include "net/test/embedded_test_server/embedded_test_server.h"
@@ -134,7 +139,7 @@ diff --git a/chrome/browser/sora/sora_browsertest.cc b/chrome/browser/sora/sora_
  #include "testing/gmock/include/gmock/gmock.h"
  #include "ui/actions/actions.h"
  #include "ui/base/clipboard/clipboard.h"
-@@ -89,7 +117,10 @@
+@@ -89,7 +118,10 @@
  #include "ui/events/keycodes/dom/keycode_converter.h"
  #include "ui/views/controls/button/button.h"
  #include "ui/views/controls/button/button_controller.h"
@@ -145,7 +150,7 @@ diff --git a/chrome/browser/sora/sora_browsertest.cc b/chrome/browser/sora/sora_
  #include "ui/views/test/views_test_utils.h"
  #include "ui/views/view_utils.h"
  #include "ui/views/widget/widget.h"
-@@ -659,6 +690,38 @@ IN_PROC_BROWSER_TEST_F(SoraRestartBrowserTest, SpacesComeBack) {
+@@ -659,6 +691,38 @@ IN_PROC_BROWSER_TEST_F(SoraRestartBrowserTest, SpacesComeBack) {
    EXPECT_FALSE(workspaces()->IsIsolated(workspaces()->GetWorkspaces()[1]));
  }
  
@@ -184,7 +189,7 @@ diff --git a/chrome/browser/sora/sora_browsertest.cc b/chrome/browser/sora/sora_
  // VIS-03
  IN_PROC_BROWSER_TEST_F(SoraBrowserTest, AddressBarShowsOnlyTheDomain) {
    ASSERT_TRUE(ui_test_utils::NavigateToURL(
-@@ -769,6 +832,18 @@ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, KairiOpensOverASelection) {
+@@ -769,6 +833,18 @@ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, KairiOpensOverASelection) {
    chrome::ExecuteCommand(browser(), IDC_SORA_KAIRI);
  }
  
@@ -203,7 +208,7 @@ diff --git a/chrome/browser/sora/sora_browsertest.cc b/chrome/browser/sora/sora_
  // KAI-09
  IN_PROC_BROWSER_TEST_F(SoraBrowserTest, ControlTSuggestsTheRoutineResult) {
    ASSERT_TRUE(
-@@ -794,6 +869,373 @@ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, ControlTSuggestsTheRoutineResult) {
+@@ -794,6 +870,373 @@ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, ControlTSuggestsTheRoutineResult) {
    }));
  }
  
@@ -577,6 +582,58 @@ diff --git a/chrome/browser/sora/sora_browsertest.cc b/chrome/browser/sora/sora_
  // kAIri sends nothing before the user allows it.
  IN_PROC_BROWSER_TEST_F(SoraBrowserTest, KairiAsksBeforeFirstUse) {
    ASSERT_FALSE(prefs()->GetBoolean(prefs::kSoraKairiEnabled));
+@@ -825,6 +1268,51 @@ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, KairiAsksBeforeFirstUse) {
+   chrome::ExecuteCommand(browser(), IDC_SORA_KAIRI);
+ }
+ 
++// The bar grows to what it shows, however late that comes: with a selection,
++// the question before the first use used to stay cut at one line.
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, KairiGrowsToFit) {
++  ASSERT_TRUE(
++      ui_test_utils::NavigateToURL(browser(), Page("a.test", "/title1.html")));
++  active()->GetRenderViewHost()->GetWidget()->Focus();
++  ASSERT_TRUE(content::ExecJs(active(), "document.body.textContent = 'text'"));
++  active()->SelectAll();
++  ASSERT_TRUE(base::test::RunUntil([&] {
++    return active()->GetRenderWidgetHostView()->GetSelectedText() == u"text";
++  }));
++  ASSERT_TRUE(chrome::ExecuteCommand(browser(), IDC_SORA_KAIRI));
++  ASSERT_TRUE(
++      base::test::RunUntil([&] { return WidgetContents("SoraKairi"); }));
++  content::WebContents* const kairi = WidgetContents("SoraKairi");
++  EXPECT_TRUE(content::WaitForLoadStop(kairi));
++  const auto is_true = [&](const std::string& script) {
++    return content::EvalJs(kairi,
++                           "const root = document.querySelector("
++                           "'sora-kairi-app')?.shadowRoot;" +
++                               script,
++                           content::EXECUTE_SCRIPT_DEFAULT_OPTIONS,
++                           /*world_id=*/1) == true;
++  };
++  EXPECT_TRUE(base::test::RunUntil([&] {
++    return is_true(
++        "const button = root?.querySelector('#consent');"
++        "!!button && button.getBoundingClientRect().bottom <= innerHeight &&"
++        "    root.querySelector('strong').getBoundingClientRect().top >= 0");
++  }));
++  // More than the bar has room for, with the bar open.
++  base::ListValue tabs;
++  for (int i = 0; i < 20; ++i) {
++    tabs.Append(base::DictValue()
++                    .Set("id", i)
++                    .Set("title", "Tab")
++                    .Set("url", "https://a.test/"));
++  }
++  kairi->GetWebUI()->CallJavascriptFunctionUnsafe(
++      "cr.webUIListenerCallback", base::Value("kairi-agent-tabs"), tabs);
++  EXPECT_TRUE(
++      base::test::RunUntil([&] { return is_true("innerHeight > 200"); }));
++  chrome::ExecuteCommand(browser(), IDC_SORA_KAIRI);
++}
++
+ // The welcome page's switches start where the preferences are, and change them.
+ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, WelcomeAsksBeforeUsingServices) {
+   ASSERT_TRUE(
 diff --git a/chrome/browser/sora/sora_translate_unittest.cc b/chrome/browser/sora/sora_translate_unittest.cc
 --- /dev/null
 +++ b/chrome/browser/sora/sora_translate_unittest.cc
