@@ -1,0 +1,2325 @@
+diff --git a/chrome/app/chrome_command_ids.h b/chrome/app/chrome_command_ids.h
+--- a/chrome/app/chrome_command_ids.h
++++ b/chrome/app/chrome_command_ids.h
+@@ -133,6 +133,7 @@
+ #define IDC_SORA_KAIRI                34120
+ // 34121 is the archived tabs submenu (app_menu_model.cc).
+ #define IDC_SORA_TOGGLE_COMPACT_MODE  34122
++#define IDC_SORA_CHATS                34123
+ 
+ // Page-related commands
+ #define IDC_BOOKMARK_THIS_TAB           35000
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -9844,4 +9844,24 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+ <translation id="1041792115434131215">Nome da guia</translation>
+ <translation id="7814984987075446369">Ir para a guia que toca <ph name="TITLE"/></translation>
+ <translation id="9203478404496196495">Ativar som da guia</translation>
++<translation id="8270415538261918104">Abrir o painel de chats</translation>
++<translation id="9061675101485592165">chatgpt claude gemini conversa ia</translation>
++<translation id="7013881055245270446">Escolha um chat</translation>
++<translation id="4663196779515649868">O que você escrever vai para o site escolhido. Cada chat tem uma sessão própria, separada da sua navegação.</translation>
++<translation id="2341068862374362858">Opções do chat</translation>
++<translation id="2225407359662194609">Não achei o campo do chat.</translation>
++<translation id="3892148308691398805">Copiar texto</translation>
++<translation id="4642682707780803228">Adicionar o site desta guia</translation>
++<translation id="7839199289857623412">Usar a sessão do navegador</translation>
++<translation id="4572999986146796100">Limpar os dados do <ph name="CHAT"/></translation>
++<translation id="6069906494135272642">Remover <ph name="CHAT"/></translation>
++<translation id="5333866306643877108">Enviar para o <ph name="CHAT"/></translation>
++<translation id="8310191632376193234">Enviar para um chat</translation>
++<translation id="1651314514641918867">Perguntar</translation>
++<translation id="5209552458980660908">Sobre este texto:</translation>
++<translation id="8431293425680089857">Resuma este texto:</translation>
++<translation id="1080468198134462086">Explique este texto de forma simples:</translation>
++<translation id="4742160404815179321">Traduza este texto para o português:</translation>
++<translation id="3594287302356257246">Painel de chats</translation>
++<translation id="1371248327784566039">Mostra na barra lateral um botão para o ChatGPT, o Claude e outros ao lado da página, e envia para eles o texto selecionado</translation>
+ </translationbundle>
+\ No newline at end of file
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -870,4 +870,88 @@
+   <message name="IDS_SORA_MEDIA_UNMUTE" desc="Tooltip of the button, in the sidebar's media controls, that unmutes the tab.">
+     Unmute tab
+   </message>
++  <message name="IDS_SORA_SHORTCUT_CHATS" desc="The panel at the side of the page with a chat site such as ChatGPT: name of the command that opens or closes it.">
++    Open the chat panel
++  </message>
++  <message name="IDS_SORA_COMMAND_CHATS_WORDS" desc="The panel at the side of the page with a chat site such as ChatGPT: other words that find the command in the address bar, separated by spaces. Not shown. Keep the English words and add those of the language.">
++    chatgpt claude gemini ai
++  </message>
++  <message name="IDS_SORA_CHATS_PICK" desc="The panel at the side of the page with a chat site such as ChatGPT: title while the user picks a chat.">
++    Pick a chat
++  </message>
++  <message name="IDS_SORA_CHATS_PICK_BODY" desc="The panel at the side of the page with a chat site such as ChatGPT: text above the list of chats.">
++    What you write goes to the site that you pick. Each chat has a session of its own, apart from your browsing.
++  </message>
++  <message name="IDS_SORA_CHATS_BACK" desc="The panel at the side of the page with a chat site such as ChatGPT: button that goes back a page.">
++    Back
++  </message>
++  <message name="IDS_SORA_CHATS_RELOAD" desc="The panel at the side of the page with a chat site such as ChatGPT: button that reloads the page.">
++    Reload
++  </message>
++  <message name="IDS_SORA_CHATS_NEW" desc="The panel at the side of the page with a chat site such as ChatGPT: button that starts a new conversation.">
++    New conversation
++  </message>
++  <message name="IDS_SORA_CHATS_OPTIONS" desc="The panel at the side of the page with a chat site such as ChatGPT: button that opens the options of the chat.">
++    Chat options
++  </message>
++  <message name="IDS_SORA_CHATS_CLOSE" desc="The panel at the side of the page with a chat site such as ChatGPT: button that closes the panel.">
++    Close
++  </message>
++  <message name="IDS_SORA_CHATS_NO_FIELD" desc="The panel at the side of the page with a chat site such as ChatGPT: shown when the text sent from a page could not be put in the chat.">
++    Couldn't find the chat's field.
++  </message>
++  <message name="IDS_SORA_CHATS_COPY_TEXT" desc="The panel at the side of the page with a chat site such as ChatGPT: button, next to that message, that copies the text.">
++    Copy text
++  </message>
++  <message name="IDS_SORA_CHATS_ADD_PAGE" desc="The panel at the side of the page with a chat site such as ChatGPT: menu item that adds the site of the active tab as a chat.">
++    Add this tab's site
++  </message>
++  <message name="IDS_SORA_CHATS_OPEN_IN_TAB" desc="The panel at the side of the page with a chat site such as ChatGPT: menu item that opens the chat's page in a tab.">
++    Open in a tab
++  </message>
++  <message name="IDS_SORA_CHATS_SHARED_SESSION" desc="The panel at the side of the page with a chat site such as ChatGPT: checked menu item: the chat uses the cookies of the browser instead of its own.">
++    Use the browser's session
++  </message>
++  <message name="IDS_SORA_CHATS_CLEAR_DATA" desc="The panel at the side of the page with a chat site such as ChatGPT: menu item that signs out of the chat and deletes its data.">
++    Clear <ph name="CHAT">$1<ex>ChatGPT</ex></ph>'s data
++  </message>
++  <message name="IDS_SORA_CHATS_REMOVE" desc="The panel at the side of the page with a chat site such as ChatGPT: menu item that removes a chat that the user added.">
++    Remove <ph name="CHAT">$1<ex>chat.example.com</ex></ph>
++  </message>
++  <message name="IDS_SORA_CHATS_MENU_SEND_TO" desc="The panel at the side of the page with a chat site such as ChatGPT: page context menu item with the ways to send the selected text to the chat.">
++    Send to <ph name="CHAT">$1<ex>ChatGPT</ex></ph>
++  </message>
++  <message name="IDS_SORA_CHATS_MENU_SEND" desc="The panel at the side of the page with a chat site such as ChatGPT: the same item before the user picks a chat.">
++    Send to a chat
++  </message>
++  <message name="IDS_SORA_CHATS_MENU_ASK" desc="The panel at the side of the page with a chat site such as ChatGPT: item that sends the selected text as it is.">
++    Ask about it
++  </message>
++  <message name="IDS_SORA_CHATS_MENU_SUMMARIZE" desc="The panel at the side of the page with a chat site such as ChatGPT: item that asks for a summary of the selected text.">
++    Summarize
++  </message>
++  <message name="IDS_SORA_CHATS_MENU_EXPLAIN" desc="The panel at the side of the page with a chat site such as ChatGPT: item that asks what the selected text means.">
++    Explain
++  </message>
++  <message name="IDS_SORA_CHATS_MENU_TRANSLATE" desc="The panel at the side of the page with a chat site such as ChatGPT: item that asks for a translation of the selected text.">
++    Translate
++  </message>
++  <message name="IDS_SORA_CHATS_PROMPT_ASK" desc="The panel at the side of the page with a chat site such as ChatGPT: put in the chat before the selected text, for the user to go on with a question.">
++    About this text:
++  </message>
++  <message name="IDS_SORA_CHATS_PROMPT_SUMMARIZE" desc="The panel at the side of the page with a chat site such as ChatGPT: put in the chat before the selected text.">
++    Summarize this text:
++  </message>
++  <message name="IDS_SORA_CHATS_PROMPT_EXPLAIN" desc="The panel at the side of the page with a chat site such as ChatGPT: put in the chat before the selected text.">
++    Explain this text in simple words:
++  </message>
++  <message name="IDS_SORA_CHATS_PROMPT_TRANSLATE" desc="The panel at the side of the page with a chat site such as ChatGPT: put in the chat before the selected text. Translators: use your language.">
++    Translate this text into English:
++  </message>
++  <message name="IDS_SORA_SETTINGS_CHATS" desc="The panel at the side of the page with a chat site such as ChatGPT: settings toggle.">
++    Chat panel
++  </message>
++  <message name="IDS_SORA_SETTINGS_CHATS_DESCRIPTION" desc="The panel at the side of the page with a chat site such as ChatGPT: description of that toggle.">
++    Shows a button in the sidebar for ChatGPT, Claude and others next to the page, and sends selected text to them
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+--- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
++++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+@@ -34,6 +34,7 @@
+ #include "chrome/browser/ui/omnibox/omnibox_everywhere/omnibox_everywhere_prefs.h"
+ #include "chrome/browser/ui/safety_hub/safety_hub_prefs.h"
+ #include "chrome/browser/extensions/sora_ublock.h"
++#include "chrome/browser/sora/chats/sora_chats.h"
+ #include "chrome/browser/ui/tabs/tab_strip_prefs.h"
+ #include "chrome/browser/ui/toolbar/toolbar_pref_names.h"
+ #include "chrome/common/extensions/api/settings_private.h"
+@@ -302,6 +303,7 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
+       settings_api::PrefType::kBoolean;
+   (*s_allowlist)[tabs::kSoraClosedTabToast] =
+       settings_api::PrefType::kBoolean;
++  (*s_allowlist)[sora::chats::kEnabledPref] = settings_api::PrefType::kBoolean;
+   (*s_allowlist)[sora::kUBlockEnabled] = settings_api::PrefType::kBoolean;
+   (*s_allowlist)[::prefs::kSoraZappedElements] =
+       settings_api::PrefType::kDictionary;
+diff --git a/chrome/browser/renderer_context_menu/BUILD.gn b/chrome/browser/renderer_context_menu/BUILD.gn
+--- a/chrome/browser/renderer_context_menu/BUILD.gn
++++ b/chrome/browser/renderer_context_menu/BUILD.gn
+@@ -114,6 +114,8 @@ source_set("impl") {
+ 
+     deps += [
+       "//chrome/browser/sora:url_cleaner",
++      "//chrome/browser/sora/chats",
++      "//chrome/browser/ui:sora_chats_host",
+       "//chrome/browser/ui/tabs:sora_zap",
+       "//chrome/app:command_ids",
+       "//chrome/app:generated_resources",
+diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+@@ -4,10 +4,12 @@
+ 
+ #include "chrome/browser/renderer_context_menu/render_view_context_menu.h"
+ 
++#include "chrome/browser/ui/sora_chats_host.h"
+ #include "chrome/browser/ui/sora_kairi_host.h"
+ // nogncheck: header-only constants and URL helpers.
+ #include "chrome/browser/sora/kairi/kairi_fischipedia.h"  // nogncheck
+ 
++#include "chrome/browser/sora/chats/sora_chats.h"
+ #include "chrome/browser/sora/sora_url_cleaner.h"
+ 
+ #include <stddef.h>
+@@ -462,6 +464,11 @@ constexpr int kTabMenuIconSize = 16;
+ constexpr int kSoraOpenLinkInGlanceCommandId = 50119;
+ constexpr int kSoraSearchFischipediaCommandId = 50166;
+ constexpr int kSoraZapCommandId = 50182;
++constexpr int kSoraChatsAskCommandId = 50185;
++constexpr int kSoraChatsSummarizeCommandId = 50186;
++constexpr int kSoraChatsExplainCommandId = 50187;
++constexpr int kSoraChatsTranslateCommandId = 50188;
++constexpr int kSoraChatsSubmenuId = 50196;
+ constexpr int kSoraCustomizeSiteCommandId = 50189;
+ constexpr size_t kSoraFischipediaMaxSelection = 60;
+ 
+@@ -830,7 +837,9 @@ int CollapseCommandsForUMA(int id) {
+     return IDC_OPEN_LINK_IN_PROFILE_FIRST;
+   }
+ 
+-  if (id == kSoraOpenLinkInGlanceCommandId ||
++  if (id == kSoraChatsSubmenuId ||
++      (id >= kSoraChatsAskCommandId && id <= kSoraChatsTranslateCommandId) ||
++      id == kSoraOpenLinkInGlanceCommandId ||
+       id == kSoraSearchFischipediaCommandId || id == kSoraZapCommandId ||
+       id == kSoraCustomizeSiteCommandId) {
+     return IDC_CONTENT_CONTEXT_OPENLINKNEWTAB;
+@@ -1526,6 +1535,24 @@ void RenderViewContextMenu::InitMenu() {
+       !browser_context_->IsOffTheRecord()) {
+     menu_model_.AddItemWithStringId(IDC_SORA_KAIRI,
+                                     IDS_SORA_CONTENT_CONTEXT_KAIRI);
++    const PrefService& prefs =
++        *Profile::FromBrowserContext(browser_context_)->GetPrefs();
++    if (prefs.GetBoolean(sora::chats::kEnabledPref)) {
++      const std::optional<sora::chats::Chat> chat = sora::chats::FindChat(
++          prefs, prefs.GetString(sora::chats::kLastPref));
++      int id = kSoraChatsAskCommandId;
++      for (const int name :
++           {IDS_SORA_CHATS_MENU_ASK, IDS_SORA_CHATS_MENU_SUMMARIZE,
++            IDS_SORA_CHATS_MENU_EXPLAIN, IDS_SORA_CHATS_MENU_TRANSLATE}) {
++        sora_chats_submenu_model_.AddItemWithStringId(id++, name);
++      }
++      menu_model_.AddSubMenu(
++          kSoraChatsSubmenuId,
++          chat ? l10n_util::GetStringFUTF16(IDS_SORA_CHATS_MENU_SEND_TO,
++                                            chat->name)
++               : l10n_util::GetStringUTF16(IDS_SORA_CHATS_MENU_SEND),
++          &sora_chats_submenu_model_);
++    }
+   }
+   if (!params_.selection_text.empty() &&
+       params_.selection_text.size() <= kSoraFischipediaMaxSelection &&
+@@ -3862,6 +3889,11 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
+       return IsPasteEnabled();
+ 
+     case IDC_SORA_KAIRI:
++    case kSoraChatsSubmenuId:
++    case kSoraChatsAskCommandId:
++    case kSoraChatsSummarizeCommandId:
++    case kSoraChatsExplainCommandId:
++    case kSoraChatsTranslateCommandId:
+       return !!GetBrowser();
+ 
+     case kSoraSearchFischipediaCommandId:
+@@ -4527,6 +4559,26 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
+ #endif  // !BUILDFLAG(IS_ANDROID)
+       break;
+ 
++    case kSoraChatsAskCommandId:
++    case kSoraChatsSummarizeCommandId:
++    case kSoraChatsExplainCommandId:
++    case kSoraChatsTranslateCommandId: {
++      constexpr int kPrompts[] = {
++          IDS_SORA_CHATS_PROMPT_ASK, IDS_SORA_CHATS_PROMPT_SUMMARIZE,
++          IDS_SORA_CHATS_PROMPT_EXPLAIN, IDS_SORA_CHATS_PROMPT_TRANSLATE};
++      sora::ChatsHost* const chats = sora::ChatsHost::Get();
++      if (BrowserWindowInterface* const browser = GetBrowser();
++          browser && chats) {
++        // The text can have "$1" in it, so it isn't a placeholder's value.
++        const std::u16string prompt = l10n_util::GetStringUTF16(
++            UNSAFE_BUFFERS(kPrompts[id - kSoraChatsAskCommandId]));
++        chats->Send(browser, prompt.empty()
++                                 ? params_.selection_text
++                                 : prompt + u"\n\n" + params_.selection_text);
++      }
++      break;
++    }
++
+     case IDC_SORA_KAIRI:
+       if (BrowserWindowInterface* const browser = GetBrowser()) {
+         sora::ToggleKairi(browser);
+diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.h b/chrome/browser/renderer_context_menu/render_view_context_menu.h
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.h
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.h
+@@ -591,6 +591,7 @@ class RenderViewContextMenu
+ 
+   // Inspect sub-menu handling.
+   ui::SimpleMenuModel inspect_submenu_model_;
++  ui::SimpleMenuModel sora_chats_submenu_model_{this};
+ 
+   // Contextual tasks sub-menu handling.
+   ui::SimpleMenuModel contextual_tasks_submenu_model_;
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+@@ -250,6 +250,12 @@ export function getHtml(this: SettingsAppearancePageElement) {
+         sub-label="$i18n{soraUBlockEnabledDescription}">
+     </settings-toggle-button>
+ 
++    <settings-toggle-button class="hr" id="soraChatsEnabled"
++        pref-key="sora.chats.enabled"
++        label="$i18n{soraChatsEnabled}"
++        sub-label="$i18n{soraChatsEnabledDescription}">
++    </settings-toggle-button>
++
+     <settings-toggle-button class="hr" id="soraKairiEnabled"
+         pref-key="sora.kairi.enabled"
+         label="$i18n{soraKairiEnabled}"
+diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
+--- a/chrome/browser/sora/BUILD.gn
++++ b/chrome/browser/sora/BUILD.gn
+@@ -113,6 +113,7 @@ test("sora_unittests") {
+     "kairi/kairi_routines_unittest.cc",
+     "kairi/kairi_mcp_unittest.cc",
+     "sora_bangs_unittest.cc",
++    "sora_chats_unittest.cc",
+     "sora_commands_unittest.cc",
+     "sora_settings_backup_unittest.cc",
+     "sora_update_signature_unittest.cc",
+@@ -123,6 +124,7 @@ test("sora_unittests") {
+     ":update_signature",
+     ":url_cleaner",
+     "//components/prefs:test_support",
++    "//chrome/browser/sora/chats",
+     "//chrome/browser/sora/kairi:agent",
+     "//chrome/browser/sora/kairi:mcp",
+     "//components/omnibox/browser:sora_bangs",
+diff --git a/chrome/browser/sora/chats/BUILD.gn b/chrome/browser/sora/chats/BUILD.gn
+--- /dev/null
++++ b/chrome/browser/sora/chats/BUILD.gn
+@@ -0,0 +1,15 @@
++# Copyright 2026 The Sora Authors
++# Use of this source code is governed by a BSD-style license that can be
++# found in the LICENSE file.
++
++source_set("chats") {
++  sources = [
++    "sora_chats.cc",
++    "sora_chats.h",
++  ]
++  public_deps = [
++    "//base",
++    "//url",
++  ]
++  deps = [ "//components/prefs" ]
++}
+diff --git a/chrome/browser/sora/chats/sora_chats.cc b/chrome/browser/sora/chats/sora_chats.cc
+--- /dev/null
++++ b/chrome/browser/sora/chats/sora_chats.cc
+@@ -0,0 +1,151 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/sora/chats/sora_chats.h"
++
++#include <algorithm>
++#include <utility>
++
++#include "base/strings/strcat.h"
++#include "base/strings/string_util.h"
++#include "base/strings/utf_string_conversions.h"
++#include "base/values.h"
++#include "components/prefs/pref_registry_simple.h"
++#include "components/prefs/pref_service.h"
++#include "components/prefs/scoped_user_pref_update.h"
++#include "url/origin.h"
++#include "url/url_constants.h"
++
++namespace sora::chats {
++
++namespace {
++
++constexpr char kCustomIdPrefix[] = "custom-";
++constexpr char kNameKey[] = "name";
++constexpr char kUrlKey[] = "url";
++
++struct BuiltInChat {
++  const char* id;
++  const char16_t* name;
++  const char* url;
++};
++
++constexpr BuiltInChat kBuiltIn[] = {
++    {"chatgpt", u"ChatGPT", "https://chatgpt.com/"},
++    {"claude", u"Claude", "https://claude.ai/new"},
++    {"gemini", u"Gemini", "https://gemini.google.com/app"},
++    {"perplexity", u"Perplexity", "https://www.perplexity.ai/"},
++    {"copilot", u"Copilot", "https://copilot.microsoft.com/"},
++    {"grok", u"Grok", "https://grok.com/"},
++    {"deepseek", u"DeepSeek", "https://chat.deepseek.com/"},
++    {"kimi", u"Kimi", "https://www.kimi.com/"},
++};
++
++std::string_view WithoutWww(std::string_view host) {
++  if (host.starts_with("www.")) {
++    host.remove_prefix(4);
++  }
++  return host;
++}
++
++}  // namespace
++
++void RegisterPrefs(PrefRegistrySimple* registry) {
++  registry->RegisterBooleanPref(kEnabledPref, true);
++  registry->RegisterStringPref(kLastPref, std::string());
++  registry->RegisterListPref(kSharedPref);
++  registry->RegisterListPref(kCustomPref);
++}
++
++std::vector<Chat> GetChats(const PrefService& prefs) {
++  std::vector<Chat> chats;
++  for (const BuiltInChat& chat : kBuiltIn) {
++    chats.push_back({chat.id, chat.name, GURL(chat.url)});
++  }
++  for (const base::Value& value : prefs.GetList(kCustomPref)) {
++    const base::DictValue* const dict = value.GetIfDict();
++    const std::string* const spec = dict ? dict->FindString(kUrlKey) : nullptr;
++    const std::string* const name = dict ? dict->FindString(kNameKey) : nullptr;
++    const GURL url(spec ? *spec : std::string());
++    if (!IsValidChatUrl(url)) {
++      continue;
++    }
++    std::string id = base::StrCat({kCustomIdPrefix, url.host()});
++    if (std::ranges::contains(chats, id, &Chat::id)) {
++      continue;
++    }
++    chats.push_back({std::move(id),
++                     base::UTF8ToUTF16(name && !name->empty()
++                                           ? *name
++                                           : std::string(url.host())),
++                     url, /*custom=*/true});
++  }
++  return chats;
++}
++
++std::optional<Chat> FindChat(const PrefService& prefs, std::string_view id) {
++  std::vector<Chat> chats = GetChats(prefs);
++  const auto it = std::ranges::find(chats, id, &Chat::id);
++  return it == chats.end() ? std::nullopt : std::optional(std::move(*it));
++}
++
++bool IsValidChatUrl(const GURL& url) {
++  return url.is_valid() && url.SchemeIs(url::kHttpsScheme) &&
++         !url.host().empty() && !url.has_username() && !url.has_password();
++}
++
++std::string AddChat(PrefService& prefs, const GURL& url) {
++  if (!IsValidChatUrl(url)) {
++    return std::string();
++  }
++  for (const Chat& chat : GetChats(prefs)) {
++    if (WithoutWww(chat.url.host()) == WithoutWww(url.host())) {
++      return chat.id;
++    }
++  }
++  ScopedListPrefUpdate(&prefs, kCustomPref)
++      ->Append(base::DictValue()
++                   .Set(kNameKey, WithoutWww(url.host()))
++                   .Set(kUrlKey, url.GetWithoutRef().spec()));
++  return base::StrCat({kCustomIdPrefix, url.host()});
++}
++
++void RemoveChat(PrefService& prefs, std::string_view id) {
++  const std::optional<Chat> chat = FindChat(prefs, id);
++  if (!chat || !chat->custom) {
++    return;
++  }
++  ScopedListPrefUpdate(&prefs, kCustomPref)
++      ->EraseIf([&chat](const base::Value& value) {
++        const std::string* const url =
++            value.is_dict() ? value.GetDict().FindString(kUrlKey) : nullptr;
++        return url && GURL(*url).host() == chat->url.host();
++      });
++  SetUsesSharedSession(prefs, id, false);
++  if (prefs.GetString(kLastPref) == id) {
++    prefs.SetString(kLastPref, std::string());
++  }
++}
++
++bool UsesSharedSession(const PrefService& prefs, std::string_view id) {
++  return prefs.GetList(kSharedPref).contains(id);
++}
++
++void SetUsesSharedSession(PrefService& prefs,
++                          std::string_view id,
++                          bool shared) {
++  ScopedListPrefUpdate update(&prefs, kSharedPref);
++  update->EraseValue(base::Value(id));
++  if (shared) {
++    update->Append(id);
++  }
++}
++
++bool AcceptsText(const Chat& chat, const url::Origin& origin) {
++  return origin.scheme() == url::kHttpsScheme &&
++         WithoutWww(origin.host()) == WithoutWww(chat.url.host()) &&
++         origin.port() == chat.url.EffectiveIntPort();
++}
++
++}  // namespace sora::chats
+diff --git a/chrome/browser/sora/chats/sora_chats.h b/chrome/browser/sora/chats/sora_chats.h
+--- /dev/null
++++ b/chrome/browser/sora/chats/sora_chats.h
+@@ -0,0 +1,69 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_SORA_CHATS_SORA_CHATS_H_
++#define CHROME_BROWSER_SORA_CHATS_SORA_CHATS_H_
++
++#include <optional>
++#include <string>
++#include <string_view>
++#include <vector>
++
++#include "url/gurl.h"
++
++class PrefRegistrySimple;
++class PrefService;
++
++namespace url {
++class Origin;
++}  // namespace url
++
++// The chat sites of the panel at the side of the page. This only knows which
++// they are; the panel is in chrome/browser/ui/views/sora_chats.
++namespace sora::chats {
++
++// Whether the sidebar's button and the context menu's items are there.
++inline constexpr char kEnabledPref[] = "sora.chats.enabled";
++// The id of the chat last used. Empty until the user picks one, and nothing
++// loads before that.
++inline constexpr char kLastPref[] = "sora.chats.last";
++// The ids of the chats that use the browser's own session.
++inline constexpr char kSharedPref[] = "sora.chats.shared_session";
++// The chats that the user added: {"name", "url"}.
++inline constexpr char kCustomPref[] = "sora.chats.custom";
++
++inline constexpr char kPartitionDomain[] = "sorachat";
++
++struct Chat {
++  std::string id;
++  std::u16string name;
++  GURL url;
++  bool custom = false;
++};
++
++void RegisterPrefs(PrefRegistrySimple* registry);
++
++// The ones that come with the browser, then those of the user.
++std::vector<Chat> GetChats(const PrefService& prefs);
++std::optional<Chat> FindChat(const PrefService& prefs, std::string_view id);
++
++// Only https pages, without a user name or password.
++bool IsValidChatUrl(const GURL& url);
++
++// Returns the chat's id, or an empty string if `url` can't be one. Adding a
++// site that is already there gives the one there.
++std::string AddChat(PrefService& prefs, const GURL& url);
++// Only those that the user added.
++void RemoveChat(PrefService& prefs, std::string_view id);
++
++bool UsesSharedSession(const PrefService& prefs, std::string_view id);
++void SetUsesSharedSession(PrefService& prefs, std::string_view id, bool shared);
++
++// Whether text for `chat` may go into a page of `origin`: the chat's own site,
++// not its sign-in page elsewhere.
++bool AcceptsText(const Chat& chat, const url::Origin& origin);
++
++}  // namespace sora::chats
++
++#endif  // CHROME_BROWSER_SORA_CHATS_SORA_CHATS_H_
+diff --git a/chrome/browser/sora/sora_chats_unittest.cc b/chrome/browser/sora/sora_chats_unittest.cc
+--- /dev/null
++++ b/chrome/browser/sora/sora_chats_unittest.cc
+@@ -0,0 +1,96 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/sora/chats/sora_chats.h"
++
++#include "base/values.h"
++#include "components/prefs/testing_pref_service.h"
++#include "testing/gtest/include/gtest/gtest.h"
++#include "url/origin.h"
++
++namespace sora::chats {
++namespace {
++
++class SoraChatsTest : public testing::Test {
++ public:
++  SoraChatsTest() { RegisterPrefs(prefs_.registry()); }
++
++ protected:
++  TestingPrefServiceSimple prefs_;
++};
++
++TEST_F(SoraChatsTest, NothingIsPickedAtFirst) {
++  EXPECT_EQ("", prefs_.GetString(kLastPref));
++  for (const Chat& chat : GetChats(prefs_)) {
++    EXPECT_TRUE(IsValidChatUrl(chat.url)) << chat.id;
++    EXPECT_FALSE(UsesSharedSession(prefs_, chat.id)) << chat.id;
++    EXPECT_FALSE(chat.custom) << chat.id;
++  }
++}
++
++TEST_F(SoraChatsTest, OnlyHttpsPages) {
++  EXPECT_TRUE(IsValidChatUrl(GURL("https://chat.example/")));
++  for (const char* const url :
++       {"http://chat.example/", "chrome://settings/", "file:///etc/passwd",
++        "javascript:alert(1)", "data:text/html,a", "https://u:p@chat.example/",
++        "https://u@chat.example/", ""}) {
++    EXPECT_FALSE(IsValidChatUrl(GURL(url))) << url;
++    EXPECT_EQ("", AddChat(prefs_, GURL(url))) << url;
++  }
++  EXPECT_TRUE(prefs_.GetList(kCustomPref).empty());
++}
++
++TEST_F(SoraChatsTest, AddsAndRemoves) {
++  const std::string id = AddChat(prefs_, GURL("https://www.chat.example/a#b"));
++  const std::optional<Chat> chat = FindChat(prefs_, id);
++  ASSERT_TRUE(chat);
++  EXPECT_TRUE(chat->custom);
++  EXPECT_EQ(u"chat.example", chat->name);
++  EXPECT_EQ("https://www.chat.example/a", chat->url.spec());
++  EXPECT_EQ(id, AddChat(prefs_, GURL("https://chat.example/other")));
++
++  SetUsesSharedSession(prefs_, id, true);
++  prefs_.SetString(kLastPref, id);
++  RemoveChat(prefs_, id);
++  EXPECT_FALSE(FindChat(prefs_, id));
++  EXPECT_FALSE(UsesSharedSession(prefs_, id));
++  EXPECT_EQ("", prefs_.GetString(kLastPref));
++}
++
++TEST_F(SoraChatsTest, BuiltInOnesStay) {
++  EXPECT_EQ("claude", AddChat(prefs_, GURL("https://claude.ai/chat/1")));
++  EXPECT_TRUE(prefs_.GetList(kCustomPref).empty());
++  RemoveChat(prefs_, "claude");
++  EXPECT_TRUE(FindChat(prefs_, "claude"));
++}
++
++// The preferences can come from a settings backup.
++TEST_F(SoraChatsTest, IgnoresBadPreferences) {
++  const size_t built_in = GetChats(prefs_).size();
++  prefs_.SetList(kCustomPref,
++                 base::ListValue()
++                     .Append("text")
++                     .Append(base::DictValue().Set("name", "No address"))
++                     .Append(base::DictValue().Set("url", "http://a.example/"))
++                     .Append(base::DictValue().Set("url", "https://b.example/"))
++                     .Append(base::DictValue().Set("url", "https://b.example/c")));
++  EXPECT_EQ(built_in + 1, GetChats(prefs_).size());
++  EXPECT_EQ(u"b.example", GetChats(prefs_).back().name);
++}
++
++TEST_F(SoraChatsTest, TextOnlyGoesToTheChat) {
++  const auto accepts = [&](const char* id, const char* url) {
++    return AcceptsText(*FindChat(prefs_, id), url::Origin::Create(GURL(url)));
++  };
++  EXPECT_TRUE(accepts("chatgpt", "https://chatgpt.com/c/1"));
++  EXPECT_TRUE(accepts("perplexity", "https://perplexity.ai/"));
++  EXPECT_FALSE(accepts("chatgpt", "https://auth.openai.com/"));
++  EXPECT_FALSE(accepts("gemini", "https://accounts.google.com/"));
++  EXPECT_FALSE(accepts("chatgpt", "http://chatgpt.com/"));
++  EXPECT_FALSE(accepts("chatgpt", "https://chatgpt.com:8443/"));
++  EXPECT_FALSE(accepts("chatgpt", "https://chatgpt.com.evil.example/"));
++}
++
++}  // namespace
++}  // namespace sora::chats
+diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
+--- a/chrome/browser/ui/BUILD.gn
++++ b/chrome/browser/ui/BUILD.gn
+@@ -1050,6 +1050,7 @@ source_set("browser_ui_prefs") {
+   deps = [
+     ":sora_keyboard_shortcuts",
+     "//chrome/browser/profiles:profile",
++    "//chrome/browser/sora/chats",
+     "//chrome/browser/ui:ui_features",
+     "//chrome/browser/upgrade_detector",
+     "//chrome/common",
+@@ -1095,6 +1096,11 @@ if (!is_android) {
+   }
+ }
+ 
++source_set("sora_chats_host") {
++  sources = [ "sora_chats_host.h" ]
++  public_deps = [ "//base" ]
++}
++
+ source_set("sora_kairi_host") {
+   sources = [ "sora_kairi_host.h" ]
+   public_deps = [ "//base" ]
+diff --git a/chrome/browser/ui/accelerator_table.cc b/chrome/browser/ui/accelerator_table.cc
+--- a/chrome/browser/ui/accelerator_table.cc
++++ b/chrome/browser/ui/accelerator_table.cc
+@@ -139,6 +139,7 @@ constexpr AcceleratorMapping kAcceleratorMap[] = {
+     {ui::VKEY_D, ui::EF_ALT_DOWN, IDC_FOCUS_LOCATION},
+     {ui::VKEY_E, ui::EF_CONTROL_DOWN, IDC_FOCUS_SEARCH},
+     {ui::VKEY_K, ui::EF_CONTROL_DOWN, IDC_SORA_KAIRI},
++    {ui::VKEY_K, ui::EF_SHIFT_DOWN | ui::EF_CONTROL_DOWN, IDC_SORA_CHATS},
+     {ui::VKEY_T, ui::EF_SHIFT_DOWN | ui::EF_ALT_DOWN, IDC_FOCUS_TOOLBAR},
+     {ui::VKEY_RIGHT, ui::EF_ALT_DOWN, IDC_FORWARD},
+     {ui::VKEY_RIGHT, ui::EF_ALTGR_DOWN, IDC_FORWARD},
+@@ -317,6 +318,7 @@ constexpr AcceleratorMapping kAndroidAcceleratorMap[] = {
+ // Control+1..0 (as in Arc) instead of Alt+1..0.
+ constexpr AcceleratorMapping kSoraMacAcceleratorMap[] = {
+     {ui::VKEY_K, ui::EF_COMMAND_DOWN, IDC_SORA_KAIRI},
++    {ui::VKEY_K, ui::EF_SHIFT_DOWN | ui::EF_COMMAND_DOWN, IDC_SORA_CHATS},
+     // Command+Option+C inspects an element.
+     {ui::VKEY_C, ui::EF_COMMAND_DOWN | ui::EF_CONTROL_DOWN,
+      IDC_SORA_TOGGLE_COMPACT_MODE},
+diff --git a/chrome/browser/ui/actions/chrome_action_id.h b/chrome/browser/ui/actions/chrome_action_id.h
+--- a/chrome/browser/ui/actions/chrome_action_id.h
++++ b/chrome/browser/ui/actions/chrome_action_id.h
+@@ -402,6 +402,7 @@
+   E(kActionTtcToolbar) \
+   E(kActionSoraRestoreZapped) \
+   E(kActionSoraKairi, IDC_SORA_KAIRI) \
++  E(kActionSoraChats, IDC_SORA_CHATS) \
+   E(kActionSoraToggleCompactMode, IDC_SORA_TOGGLE_COMPACT_MODE) \
+   E(kActionSoraSelectWorkspace0, IDC_SORA_SELECT_WORKSPACE_0) \
+   E(kActionSoraSelectWorkspace1, IDC_SORA_SELECT_WORKSPACE_1) \
+diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_actions.cc
+--- a/chrome/browser/ui/browser_actions.cc
++++ b/chrome/browser/ui/browser_actions.cc
+@@ -155,6 +155,7 @@
+ #include "chrome/browser/ui/side_panel/side_panel_enums.h"
+ #include "chrome/browser/ui/side_panel/side_panel_ui.h"
+ #include "chrome/browser/ui/singleton_tabs.h"
++#include "chrome/browser/ui/sora_chats_host.h"
+ #include "chrome/browser/ui/sora_kairi_host.h"
+ #include "chrome/browser/ui/tabs/organizer/organizer_panel_controller.h"
+ #include "chrome/browser/ui/tabs/organizer/organizer_panel_utils.h"
+@@ -1700,6 +1701,23 @@ void BrowserActions::InitializeChromeMenuActions() {
+           .SetActionId(kActionSoraKairi)
+           .Build());
+ 
++  root_action_item_->AddChild(
++      actions::ActionItem::Builder(
++          base::BindRepeating(
++              [](BrowserWindowInterface* bwi, actions::ActionItem* item,
++                 actions::ActionInvocationContext context) {
++                if (sora::ChatsHost* const chats = sora::ChatsHost::Get()) {
++                  chats->Toggle(bwi);
++                }
++              },
++              bwi))
++          .SetActionId(kActionSoraChats)
++          .SetText(l10n_util::GetStringUTF16(IDS_SORA_SHORTCUT_CHATS))
++          .SetTooltipText(l10n_util::GetStringUTF16(IDS_SORA_SHORTCUT_CHATS))
++          .SetImage(ui::ImageModel::FromVectorIcon(vector_icons::kChatIcon,
++                                                   ui::kColorIcon))
++          .Build());
++
+   root_action_item_->AddChild(
+       actions::ActionItem::Builder(
+           base::BindRepeating(
+diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui/browser_command_controller.cc
+--- a/chrome/browser/ui/browser_command_controller.cc
++++ b/chrome/browser/ui/browser_command_controller.cc
+@@ -63,6 +63,7 @@
+ #include "chrome/browser/ui/actions/command_action_updater.h"
+ #include "chrome/browser/ui/browser_actions.h"
+ #include "chrome/browser/ui/browser_commands.h"
++#include "chrome/browser/ui/sora_chats_host.h"
+ #include "chrome/browser/ui/sora_kairi_host.h"
+ #include "chrome/browser/ui/sora_keyboard_shortcuts.h"
+ #include "chrome/browser/ui/browser_element_identifiers.h"
+@@ -1485,6 +1486,11 @@ void BrowserCommandController::HandleCommandWithDisposition(
+     case IDC_SORA_KAIRI:
+       sora::ToggleKairi(browser_);
+       break;
++    case IDC_SORA_CHATS:
++      if (sora::ChatsHost* const chats = sora::ChatsHost::Get()) {
++        chats->Toggle(browser_);
++      }
++      break;
+     case IDC_SORA_TOGGLE_COMPACT_MODE:
+       ToggleSoraCompactMode(browser_);
+       break;
+@@ -1858,6 +1864,10 @@ void BrowserCommandController::InitCommandState() {
+   command_updater_->UpdateCommandEnabled(
+       IDC_SORA_TOGGLE_COMPACT_MODE,
+       browser_->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL);
++  command_updater_->UpdateCommandEnabled(
++      IDC_SORA_CHATS,
++      browser_->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL &&
++          !browser_->GetProfile()->IsOffTheRecord());
+   command_updater_->UpdateCommandEnabled(
+       IDC_SORA_KAIRI,
+       browser_->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL &&
+diff --git a/chrome/browser/ui/browser_ui_prefs.cc b/chrome/browser/ui/browser_ui_prefs.cc
+--- a/chrome/browser/ui/browser_ui_prefs.cc
++++ b/chrome/browser/ui/browser_ui_prefs.cc
+@@ -11,6 +11,7 @@
+ #include "build/branding_buildflags.h"
+ #include "build/build_config.h"
+ #include "chrome/browser/extensions/sora_ublock.h"
++#include "chrome/browser/sora/chats/sora_chats.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/ui/sora_keyboard_shortcuts.h"
+ #include "chrome/browser/ui/ui_features.h"
+@@ -126,6 +127,7 @@ void RegisterBrowserUserPrefs(user_prefs::PrefRegistrySyncable* registry) {
+ #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+ 
+   sora::RegisterKeyboardShortcutsPref(registry);
++  sora::chats::RegisterPrefs(registry);
+   registry->RegisterBooleanPref(sora::kUBlockEnabled, true);
+   registry->RegisterBooleanPref(sora::kOnboardingCompleted, false);
+   registry->RegisterBooleanPref(prefs::kSoraKairiEnabled, false);
+diff --git a/chrome/browser/ui/sora_chats_host.h b/chrome/browser/ui/sora_chats_host.h
+--- /dev/null
++++ b/chrome/browser/ui/sora_chats_host.h
+@@ -0,0 +1,33 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_SORA_CHATS_HOST_H_
++#define CHROME_BROWSER_UI_SORA_CHATS_HOST_H_
++
++#include <string>
++
++class BrowserWindowInterface;
++
++namespace sora {
++
++// The chat panel, for code that can't depend on views.
++class ChatsHost {
++ public:
++  virtual ~ChatsHost() = default;
++
++  virtual void Toggle(BrowserWindowInterface* browser) = 0;
++  virtual void Hide(BrowserWindowInterface* browser) = 0;
++  // Puts `text` in the field of the chat last used, for the user to send.
++  virtual void Send(BrowserWindowInterface* browser,
++                    const std::u16string& text) = 0;
++
++  static ChatsHost*& Get() {
++    static constinit ChatsHost* host = nullptr;
++    return host;
++  }
++};
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_UI_SORA_CHATS_HOST_H_
+diff --git a/chrome/browser/ui/sora_keyboard_shortcuts.cc b/chrome/browser/ui/sora_keyboard_shortcuts.cc
+--- a/chrome/browser/ui/sora_keyboard_shortcuts.cc
++++ b/chrome/browser/ui/sora_keyboard_shortcuts.cc
+@@ -23,6 +23,7 @@ namespace {
+ 
+ constexpr CustomizableCommand kCommands[] = {
+     {IDC_SORA_KAIRI, IDS_SORA_SHORTCUT_KAIRI},
++    {IDC_SORA_CHATS, IDS_SORA_SHORTCUT_CHATS},
+     {IDC_NEW_TAB, IDS_SORA_SHORTCUT_NEW_TAB},
+     {IDC_CLOSE_TAB, IDS_SORA_SHORTCUT_CLOSE_TAB},
+     {IDC_RESTORE_TAB, IDS_SORA_SHORTCUT_RESTORE_TAB},
+diff --git a/chrome/browser/ui/sora_omnibox_commands.cc b/chrome/browser/ui/sora_omnibox_commands.cc
+--- a/chrome/browser/ui/sora_omnibox_commands.cc
++++ b/chrome/browser/ui/sora_omnibox_commands.cc
+@@ -40,6 +40,7 @@ constexpr Entry kEntries[] = {
+      IDS_SORA_COMMAND_RESTORE_WORDS},
+     {IDC_CLOSE_TAB, IDS_SORA_SHORTCUT_CLOSE_TAB, 0},
+     {IDC_SORA_KAIRI, IDS_SORA_SHORTCUT_KAIRI, IDS_SORA_COMMAND_KAIRI_WORDS},
++    {IDC_SORA_CHATS, IDS_SORA_SHORTCUT_CHATS, IDS_SORA_COMMAND_CHATS_WORDS},
+     {IDC_BOOKMARK_THIS_TAB, IDS_SORA_SHORTCUT_BOOKMARK, 0},
+     {IDC_FIND, IDS_SORA_SHORTCUT_FIND, 0},
+     {IDC_PRINT, IDS_SORA_COMMAND_PRINT, 0},
+diff --git a/chrome/browser/ui/views/BUILD.gn b/chrome/browser/ui/views/BUILD.gn
+--- a/chrome/browser/ui/views/BUILD.gn
++++ b/chrome/browser/ui/views/BUILD.gn
+@@ -1309,6 +1309,7 @@ source_set("chrome_browser_main_extra_parts_views") {
+     "//chrome/browser/ui:browser_commands",
+     "//chrome/browser/ui:sora_kairi_host",
+     "//chrome/browser/ui/browser_window",
++    "//chrome/browser/ui/views/sora_chats",
+     "//chrome/browser/ui/views/sora_kairi",
+     "//ui/base/accelerators/global_accelerator_listener",
+     "//build:branding_buildflags",
+diff --git a/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc b/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc
+--- a/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc
++++ b/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc
+@@ -25,6 +25,7 @@
+ #include "chrome/browser/ui/views/relaunch_notification/relaunch_notification_controller.h"
+ #include "chrome/browser/ui/sora_kairi_host.h"
+ #include "chrome/browser/ui/views/sora_global_hotkey.h"
++#include "chrome/browser/ui/views/sora_chats/sora_chats_panel.h"
+ #include "chrome/browser/ui/views/sora_kairi/sora_kairi_bar.h"
+ #include "chrome/common/chrome_paths.h"
+ #include "chrome/grit/generated_resources.h"
+@@ -203,6 +204,7 @@ void ChromeBrowserMainExtraPartsViews::PostBrowserStart() {
+   sora_global_hotkey_ = std::make_unique<sora::GlobalHotkey>();
+   sora::GetKairiToggleHandler() = base::BindRepeating(&SoraKairiBar::Toggle);
+   sora::GetKairiChatHandler() = base::BindRepeating(&SoraKairiBar::ShowChat);
++  SoraChatsPanel::Install();
+ }
+ 
+ void ChromeBrowserMainExtraPartsViews::PostMainMessageLoopRun() {
+diff --git a/chrome/browser/ui/views/sora_chats/BUILD.gn b/chrome/browser/ui/views/sora_chats/BUILD.gn
+--- /dev/null
++++ b/chrome/browser/ui/views/sora_chats/BUILD.gn
+@@ -0,0 +1,57 @@
++# Copyright 2026 The Sora Authors
++# Use of this source code is governed by a BSD-style license that can be
++# found in the LICENSE file.
++
++assert(!is_android)
++
++source_set("sora_chats") {
++  sources = [
++    "sora_chats_panel.cc",
++    "sora_chats_panel.h",
++  ]
++  public_deps = [
++    "//base",
++    "//chrome/browser/sora/chats",
++    "//chrome/browser/ui/tabs:tab_strip_model_observer",
++    "//content/public/browser",
++    "//ui/menus",
++    "//ui/views",
++    "//url",
++  ]
++  deps = [
++    "//cc/paint",
++    "//chrome/app:generated_resources",
++    "//chrome/browser:file_select_helper",
++    "//chrome/browser/profiles:profile",
++    "//chrome/browser/sessions",
++    "//chrome/browser/ui:browser_tabstrip",
++    "//chrome/browser/ui:sora_chats_host",
++    "//chrome/browser/ui/autofill",
++    "//chrome/browser/ui/browser_window",
++    "//chrome/browser/ui/color:color_headers",
++    "//chrome/browser/ui/tabs:tab_strip",
++    "//chrome/browser/ui/views:theme_copying_widget",
++    "//chrome/browser/ui/views/frame:browser_view_header",
++    "//chrome/browser/ui/views/frame:contents_container_view",
++    "//chrome/browser/ui/views/sora_kairi",
++    "//chrome/common",
++    "//components/infobars/content",
++    "//components/input",
++    "//components/javascript_dialogs",
++    "//components/prefs",
++    "//components/vector_icons",
++    "//components/zoom",
++    "//content/public/common",
++    "//services/network/public/mojom",
++    "//skia",
++    "//third_party/blink/public/common:headers",
++    "//ui/base",
++    "//ui/base/clipboard",
++    "//ui/base/metadata",
++    "//ui/color",
++    "//ui/events",
++    "//ui/gfx",
++    "//ui/gfx/geometry",
++    "//ui/views/controls/webview",
++  ]
++}
+diff --git a/chrome/browser/ui/views/sora_chats/sora_chats_panel.cc b/chrome/browser/ui/views/sora_chats/sora_chats_panel.cc
+--- /dev/null
++++ b/chrome/browser/ui/views/sora_chats/sora_chats_panel.cc
+@@ -0,0 +1,1038 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/views/sora_chats/sora_chats_panel.h"
++
++#include <algorithm>
++#include <optional>
++#include <utility>
++
++#include "base/functional/bind.h"
++#include "base/functional/callback_helpers.h"
++#include "base/json/string_escape.h"
++#include "base/no_destructor.h"
++#include "base/strings/strcat.h"
++#include "base/strings/string_util.h"
++#include "base/strings/utf_string_conversions.h"
++#include "base/task/sequenced_task_runner.h"
++#include "base/time/time.h"
++#include "cc/paint/paint_flags.h"
++#include "chrome/browser/file_select_helper.h"
++#include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/sessions/session_tab_helper_factory.h"
++#include "chrome/browser/ui/autofill/autofill_client_provider.h"
++#include "chrome/browser/ui/autofill/autofill_client_provider_factory.h"
++#include "chrome/browser/ui/browser_tabstrip.h"
++#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/color/chrome_color_id.h"
++#include "chrome/browser/ui/sora_chats_host.h"
++#include "chrome/browser/ui/tabs/tab_strip_model.h"
++#include "chrome/browser/ui/views/frame/browser_view.h"
++#include "chrome/browser/ui/views/frame/contents_container_view.h"
++#include "chrome/browser/ui/views/sora_kairi/sora_kairi_bar.h"
++#include "chrome/browser/ui/views/theme_copying_widget.h"
++#include "chrome/common/chrome_isolated_world_ids.h"
++#include "chrome/grit/generated_resources.h"
++#include "components/infobars/content/content_infobar_manager.h"
++#include "components/input/native_web_keyboard_event.h"
++#include "components/javascript_dialogs/app_modal_dialog_manager.h"
++#include "components/prefs/pref_service.h"
++#include "components/vector_icons/vector_icons.h"
++#include "components/zoom/zoom_controller.h"
++#include "content/public/browser/file_select_listener.h"
++#include "content/public/browser/keyboard_event_processing_result.h"
++#include "content/public/browser/navigation_controller.h"
++#include "content/public/browser/navigation_handle.h"
++#include "content/public/browser/page_navigator.h"
++#include "content/public/browser/render_frame_host.h"
++#include "content/public/browser/site_instance.h"
++#include "content/public/browser/storage_partition.h"
++#include "content/public/browser/storage_partition_config.h"
++#include "content/public/browser/web_contents.h"
++#include "content/public/common/referrer.h"
++#include "services/network/public/mojom/clear_data_filter.mojom.h"
++#include "services/network/public/mojom/cookie_manager.mojom.h"
++#include "services/network/public/mojom/network_context.mojom.h"
++#include "third_party/blink/public/common/input/web_input_event.h"
++#include "third_party/blink/public/mojom/window_features/window_features.mojom.h"
++#include "third_party/skia/include/core/SkColor.h"
++#include "ui/base/clipboard/scoped_clipboard_writer.h"
++#include "ui/base/l10n/l10n_util.h"
++#include "ui/base/metadata/metadata_header_macros.h"
++#include "ui/base/metadata/metadata_impl_macros.h"
++#include "ui/base/models/image_model.h"
++#include "ui/base/mojom/menu_source_type.mojom.h"
++#include "ui/base/page_transition_types.h"
++#include "ui/base/window_open_disposition.h"
++#include "ui/color/color_id.h"
++#include "ui/color/color_provider.h"
++#include "ui/events/keycodes/keyboard_codes.h"
++#include "ui/gfx/canvas.h"
++#include "ui/gfx/geometry/insets.h"
++#include "ui/gfx/geometry/rect.h"
++#include "ui/gfx/geometry/rect_f.h"
++#include "ui/gfx/geometry/rounded_corners_f.h"
++#include "ui/gfx/shadow_value.h"
++#include "ui/gfx/skia_paint_util.h"
++#include "ui/views/accessibility/view_accessibility.h"
++#include "ui/views/border.h"
++#include "ui/views/controls/button/image_button.h"
++#include "ui/views/controls/button/image_button_factory.h"
++#include "ui/views/controls/button/label_button.h"
++#include "ui/views/controls/button/md_text_button.h"
++#include "ui/views/controls/label.h"
++#include "ui/views/controls/menu/menu_runner.h"
++#include "ui/views/controls/webview/webview.h"
++#include "ui/views/layout/box_layout_view.h"
++#include "ui/views/layout/flex_layout_types.h"
++#include "ui/views/layout/flex_layout_view.h"
++#include "ui/views/view.h"
++#include "ui/views/view_class_properties.h"
++#include "ui/views/widget/widget.h"
++
++namespace {
++
++using sora::chats::Chat;
++
++// The same place and look as kAIri's chat.
++constexpr int kWidth = 420;
++constexpr int kGap = 8;
++constexpr float kRadius = 5.0f;
++constexpr gfx::Vector2d kShadowOffset(0, 3);
++constexpr double kShadowBlur = 2 * 8;
++constexpr SkAlpha kShadowAlpha = 0x3D;
++constexpr gfx::Insets kHeaderPadding = gfx::Insets::VH(4, 6);
++constexpr gfx::Insets kPickerPadding(16);
++constexpr int kIconSize = 16;
++constexpr int kSpacing = 8;
++
++constexpr base::TimeDelta kDiscardDelay = base::Minutes(30);
++constexpr base::TimeDelta kInsertRetryDelay = base::Milliseconds(400);
++constexpr base::TimeDelta kInsertCheckDelay = base::Milliseconds(300);
++constexpr int kMaxInsertAttempts = 25;
++constexpr size_t kMaxTextLength = 50'000;
++constexpr size_t kCheckedLength = 24;
++
++constexpr int kModifierMask =
++    blink::WebInputEvent::kShiftKey | blink::WebInputEvent::kControlKey |
++    blink::WebInputEvent::kAltKey | blink::WebInputEvent::kMetaKey;
++
++enum MenuCommand {
++  kUseBrowserSession = 1,
++  kAddActivePage,
++  kRemoveChat,
++  kClearData,
++  kOpenInTab,
++  kFirstChat = 100,
++};
++
++// Focuses the largest field for long text that is in sight. No selectors for
++// each site: those change often.
++constexpr char16_t kFindFieldScript[] = uR"js(
++(() => {
++  let best = null, area = 0;
++  for (const e of document.querySelectorAll(
++           'textarea, [contenteditable="true"], [contenteditable=""],' +
++           '[contenteditable="plaintext-only"]')) {
++    const r = e.getBoundingClientRect(), s = getComputedStyle(e);
++    if (e.disabled || e.readOnly || e.getAttribute('aria-hidden') === 'true' ||
++        s.visibility === 'hidden' || s.display === 'none' ||
++        r.width < 80 || r.height < 14 || r.bottom <= 0 ||
++        r.top >= innerHeight) {
++      continue;
++    }
++    if (r.width * r.height > area) {
++      best = e;
++      area = r.width * r.height;
++    }
++  }
++  if (!best) return false;
++  best.focus();
++  if (best.setSelectionRange) {
++    best.setSelectionRange(best.value.length, best.value.length);
++  } else {
++    getSelection().selectAllChildren(best);
++    getSelection().collapseToEnd();
++  }
++  return document.activeElement === best || best.contains(document.activeElement);
++})()
++)js";
++
++std::map<BrowserView*, std::unique_ptr<SoraChatsPanel>>& Panels() {
++  static base::NoDestructor<
++      std::map<BrowserView*, std::unique_ptr<SoraChatsPanel>>>
++      panels;
++  return *panels;
++}
++
++SoraChatsPanel* GetOrCreate(BrowserWindowInterface* browser) {
++  BrowserView* const browser_view =
++      BrowserView::GetBrowserViewForBrowser(browser);
++  if (!browser_view || !browser_view->GetWidget() ||
++      browser->GetType() != BrowserWindowInterface::TYPE_NORMAL ||
++      browser->GetProfile()->IsOffTheRecord()) {
++    return nullptr;
++  }
++  std::unique_ptr<SoraChatsPanel>& panel = Panels()[browser_view];
++  if (!panel) {
++    panel = std::make_unique<SoraChatsPanel>(browser_view);
++  }
++  return panel.get();
++}
++
++class ChatsHostImpl : public sora::ChatsHost {
++ public:
++  void Toggle(BrowserWindowInterface* browser) override {
++    if (SoraChatsPanel* const panel = GetOrCreate(browser)) {
++      if (panel->IsOpen()) {
++        panel->Close();
++      } else {
++        panel->Open();
++      }
++    }
++  }
++  void Hide(BrowserWindowInterface* browser) override {
++    if (SoraChatsPanel* const panel = SoraChatsPanel::Get(browser);
++        panel && panel->IsOpen()) {
++      panel->Close();
++    }
++  }
++  void Send(BrowserWindowInterface* browser,
++            const std::u16string& text) override {
++    if (SoraChatsPanel* const panel = GetOrCreate(browser)) {
++      panel->Send(text);
++    }
++  }
++};
++
++}  // namespace
++
++// The card: a row of buttons and, below, the page or the list of chats.
++class SoraChatsFrame : public views::View {
++  METADATA_HEADER(SoraChatsFrame, views::View)
++
++ public:
++  SoraChatsFrame(SoraChatsPanel* panel, Profile* profile) : panel_(panel) {
++    card_ = AddChildView(std::make_unique<views::FlexLayoutView>());
++    card_->SetOrientation(views::LayoutOrientation::kVertical);
++    card_->SetCrossAxisAlignment(views::LayoutAlignment::kStretch);
++
++    auto* const header =
++        card_->AddChildView(std::make_unique<views::FlexLayoutView>());
++    header->SetInteriorMargin(kHeaderPadding);
++    header->SetCrossAxisAlignment(views::LayoutAlignment::kCenter);
++    service_button_ =
++        header->AddChildView(std::make_unique<views::LabelButton>(
++            base::BindRepeating(
++                [](SoraChatsFrame* frame) {
++                  frame->panel_->ShowServicesMenu(frame->service_button_);
++                },
++                base::Unretained(this))));
++    service_button_->SetHorizontalAlignment(gfx::ALIGN_LEFT);
++    service_button_->SetProperty(
++        views::kFlexBehaviorKey,
++        views::FlexSpecification(views::LayoutOrientation::kHorizontal,
++                                 views::MinimumFlexSizeRule::kScaleToZero,
++                                 views::MaximumFlexSizeRule::kUnbounded));
++    back_button_ = AddButton(header, &SoraChatsPanel::GoBack,
++                             vector_icons::kArrowBackIcon, IDS_SORA_CHATS_BACK);
++    reload_button_ =
++        AddButton(header, &SoraChatsPanel::Reload, vector_icons::kRefreshIcon,
++                  IDS_SORA_CHATS_RELOAD);
++    new_button_ =
++        AddButton(header, &SoraChatsPanel::NewConversation,
++                  vector_icons::kEditSquareIcon, IDS_SORA_CHATS_NEW);
++    options_button_ = header->AddChildView(MakeButton(
++        base::BindRepeating(
++            [](SoraChatsFrame* frame) {
++              frame->panel_->ShowOptionsMenu(frame->options_button_);
++            },
++            base::Unretained(this)),
++        vector_icons::kSettingsIcon, IDS_SORA_CHATS_OPTIONS));
++    AddButton(header, &SoraChatsPanel::Close, vector_icons::kCloseIcon,
++              IDS_SORA_CHATS_CLOSE);
++
++    notice_ = card_->AddChildView(std::make_unique<views::FlexLayoutView>());
++    notice_->SetInteriorMargin(gfx::Insets::VH(kSpacing, kPickerPadding.left()));
++    notice_->SetCrossAxisAlignment(views::LayoutAlignment::kCenter);
++    auto* const notice_label =
++        notice_->AddChildView(std::make_unique<views::Label>(
++            l10n_util::GetStringUTF16(IDS_SORA_CHATS_NO_FIELD)));
++    notice_label->SetMultiLine(true);
++    notice_label->SetHorizontalAlignment(gfx::ALIGN_LEFT);
++    notice_label->SetProperty(
++        views::kFlexBehaviorKey,
++        views::FlexSpecification(views::LayoutOrientation::kHorizontal,
++                                 views::MinimumFlexSizeRule::kScaleToZero,
++                                 views::MaximumFlexSizeRule::kUnbounded,
++                                 /*adjust_height_for_width=*/true));
++    notice_->AddChildView(std::make_unique<views::MdTextButton>(
++        base::BindRepeating(&SoraChatsPanel::CopyPendingText,
++                            base::Unretained(panel_)),
++        l10n_util::GetStringUTF16(IDS_SORA_CHATS_COPY_TEXT)));
++    notice_->SetVisible(false);
++
++    picker_ = card_->AddChildView(std::make_unique<views::BoxLayoutView>());
++    picker_->SetOrientation(views::BoxLayout::Orientation::kVertical);
++    picker_->SetInsideBorderInsets(kPickerPadding);
++    picker_->SetBetweenChildSpacing(kSpacing);
++
++    web_view_ = card_->AddChildView(std::make_unique<views::WebView>(profile));
++    web_view_->SetProperty(
++        views::kFlexBehaviorKey,
++        views::FlexSpecification(views::LayoutOrientation::kVertical,
++                                 views::MinimumFlexSizeRule::kScaleToZero,
++                                 views::MaximumFlexSizeRule::kUnbounded));
++    web_view_->holder()->SetNativeViewCornerRadii(
++        gfx::RoundedCornersF(0, 0, kRadius, kRadius));
++  }
++  SoraChatsFrame(const SoraChatsFrame&) = delete;
++  SoraChatsFrame& operator=(const SoraChatsFrame&) = delete;
++  ~SoraChatsFrame() override = default;
++
++  views::WebView* web_view() { return web_view_; }
++
++  bool IsNoticeVisible() const { return notice_->GetVisible(); }
++  void SetNoticeVisible(bool visible) { notice_->SetVisible(visible); }
++
++  void ShowPage(const std::u16string& name, bool can_go_back) {
++    service_button_->SetText(name + u"  ▾");
++    service_button_->GetViewAccessibility().SetName(name);
++    back_button_->SetEnabled(can_go_back);
++    SetPageVisible(true);
++  }
++
++  void ShowPicker(const std::vector<Chat>& chats) {
++    const std::u16string title = l10n_util::GetStringUTF16(IDS_SORA_CHATS_PICK);
++    service_button_->SetText(title);
++    service_button_->GetViewAccessibility().SetName(title);
++    SetPageVisible(false);
++    picker_->RemoveAllChildViews();
++    auto* const label = picker_->AddChildView(std::make_unique<views::Label>(
++        l10n_util::GetStringUTF16(IDS_SORA_CHATS_PICK_BODY)));
++    label->SetMultiLine(true);
++    label->SetHorizontalAlignment(gfx::ALIGN_LEFT);
++    for (const Chat& chat : chats) {
++      picker_->AddChildView(std::make_unique<views::MdTextButton>(
++          base::BindRepeating(
++              [](SoraChatsPanel* panel, const std::string& id) {
++                // Later: the button that runs this goes away.
++                base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
++                    FROM_HERE, base::BindOnce(&SoraChatsPanel::ShowChat,
++                                              panel->GetWeakPtr(), id));
++              },
++              base::Unretained(panel_), chat.id),
++          chat.name));
++    }
++  }
++
++  gfx::Insets GetShadowInsets() const {
++    return -gfx::ShadowValue::GetMargin(GetShadows());
++  }
++
++  // views::View:
++  void Layout(PassKey) override { card_->SetBoundsRect(GetCard()); }
++
++  void OnPaint(gfx::Canvas* canvas) override {
++    cc::PaintFlags flags;
++    flags.setAntiAlias(true);
++    flags.setColor(GetColorProvider()->GetColor(ui::kColorDialogBackground));
++    flags.setLooper(gfx::CreateShadowDrawLooper(GetShadows()));
++    canvas->DrawRoundRect(gfx::RectF(GetCard()), kRadius, flags);
++  }
++
++ private:
++  using Action = void (SoraChatsPanel::*)();
++
++  static std::unique_ptr<views::ImageButton> MakeButton(
++      base::RepeatingClosure callback,
++      const gfx::VectorIcon& icon,
++      int name_id) {
++    auto button = views::CreateVectorImageButtonWithNativeTheme(
++        std::move(callback), icon, kIconSize);
++    const std::u16string name = l10n_util::GetStringUTF16(name_id);
++    button->SetTooltipText(name);
++    button->GetViewAccessibility().SetName(name);
++    return button;
++  }
++
++  views::ImageButton* AddButton(views::View* parent,
++                                Action action,
++                                const gfx::VectorIcon& icon,
++                                int name_id) {
++    return parent->AddChildView(MakeButton(
++        base::BindRepeating(action, base::Unretained(panel_)), icon, name_id));
++  }
++
++  void SetPageVisible(bool visible) {
++    web_view_->SetVisible(visible);
++    picker_->SetVisible(!visible);
++    back_button_->SetVisible(visible);
++    reload_button_->SetVisible(visible);
++    new_button_->SetVisible(visible);
++    options_button_->SetVisible(visible);
++  }
++
++  static gfx::ShadowValues GetShadows() {
++    return {gfx::ShadowValue(kShadowOffset, kShadowBlur,
++                             SkColorSetA(SK_ColorBLACK, kShadowAlpha))};
++  }
++
++  gfx::Rect GetCard() const {
++    gfx::Rect card = GetLocalBounds();
++    card.Inset(GetShadowInsets());
++    return card;
++  }
++
++  const raw_ptr<SoraChatsPanel> panel_;
++  raw_ptr<views::FlexLayoutView> card_ = nullptr;
++  raw_ptr<views::LabelButton> service_button_ = nullptr;
++  raw_ptr<views::ImageButton> back_button_ = nullptr;
++  raw_ptr<views::ImageButton> reload_button_ = nullptr;
++  raw_ptr<views::ImageButton> new_button_ = nullptr;
++  raw_ptr<views::ImageButton> options_button_ = nullptr;
++  raw_ptr<views::FlexLayoutView> notice_ = nullptr;
++  raw_ptr<views::BoxLayoutView> picker_ = nullptr;
++  raw_ptr<views::WebView> web_view_ = nullptr;
++};
++
++BEGIN_METADATA(SoraChatsFrame)
++END_METADATA
++
++SoraChatsPanel::SoraChatsPanel(BrowserView* browser_view)
++    : browser_view_(browser_view) {
++  browser_widget_observation_.Observe(browser_view->GetWidget());
++  browser_view->browser()->GetTabStripModel()->AddObserver(this);
++}
++
++SoraChatsPanel::~SoraChatsPanel() {
++  menu_runner_.reset();
++  if (frame_) {
++    frame_->web_view()->SetWebContents(nullptr);
++    frame_ = nullptr;
++  }
++  widget_.reset();
++  contents_.clear();
++}
++
++// static
++void SoraChatsPanel::Install() {
++  static base::NoDestructor<ChatsHostImpl> host;
++  sora::ChatsHost::Get() = host.get();
++}
++
++// static
++SoraChatsPanel* SoraChatsPanel::Get(BrowserWindowInterface* browser) {
++  const auto it = Panels().find(BrowserView::GetBrowserViewForBrowser(browser));
++  return it == Panels().end() ? nullptr : it->second.get();
++}
++
++base::WeakPtr<SoraChatsPanel> SoraChatsPanel::GetWeakPtr() {
++  return weak_factory_.GetWeakPtr();
++}
++
++content::WebContents* SoraChatsPanel::web_contents() {
++  const auto it = contents_.find(current_);
++  return it == contents_.end() ? nullptr : it->second.get();
++}
++
++bool SoraChatsPanel::IsShowingNotice() const {
++  return frame_ && frame_->IsNoticeVisible();
++}
++
++void SoraChatsPanel::Open() {
++  if (!widget_) {
++    auto widget =
++        std::make_unique<ThemeCopyingWidget>(browser_view_->GetWidget());
++    views::Widget::InitParams params(
++        views::Widget::InitParams::CLIENT_OWNS_WIDGET,
++        views::Widget::InitParams::TYPE_CONTROL);
++    params.name = "SoraChats";
++    params.parent = browser_view_->GetWidget()->GetNativeView();
++    params.opacity = views::Widget::InitParams::WindowOpacity::kTranslucent;
++    // Activatable, or aura refuses focus to the page inside and the keys go
++    // nowhere. A child of the browser's window, it never becomes the active one.
++    params.activatable = views::Widget::InitParams::Activatable::kYes;
++    widget->Init(std::move(params));
++    frame_ = widget->SetContentsView(
++        std::make_unique<SoraChatsFrame>(this, GetProfile()));
++    widget_ = std::move(widget);
++  }
++  discard_timer_.Stop();
++  // They take the same place.
++  SoraKairiBar::Hide(browser_view_->browser());
++  open_ = true;
++  ShowChat(current_.empty() ? GetProfile()->GetPrefs()->GetString(
++                                  sora::chats::kLastPref)
++                            : current_);
++}
++
++void SoraChatsPanel::Close() {
++  open_ = false;
++  if (widget_) {
++    widget_->Hide();
++  }
++  discard_timer_.Start(FROM_HERE, kDiscardDelay,
++                       base::BindOnce(&SoraChatsPanel::DiscardHidden,
++                                      base::Unretained(this)));
++  if (content::WebContents* const active =
++          browser_view_->browser()->GetTabStripModel()->GetActiveWebContents()) {
++    active->Focus();
++  }
++}
++
++void SoraChatsPanel::ShowChat(const std::string& id) {
++  PrefService* const prefs = GetProfile()->GetPrefs();
++  const std::optional<Chat> chat = sora::chats::FindChat(*prefs, id);
++  if (!chat) {
++    current_.clear();
++    frame_->web_view()->SetWebContents(nullptr);
++    frame_->ShowPicker(sora::chats::GetChats(*prefs));
++    Update();
++    return;
++  }
++
++  if (current_ != id) {
++    has_draft_ = false;
++  }
++  current_ = id;
++  prefs->SetString(sora::chats::kLastPref, id);
++  std::unique_ptr<content::WebContents>& contents = contents_[id];
++  if (!contents) {
++    content::WebContents::CreateParams params(GetProfile());
++    if (!sora::chats::UsesSharedSession(*prefs, id)) {
++      params.site_instance =
++          content::SiteInstance::CreateForFixedStoragePartition(
++              GetProfile(), chat->url,
++              content::StoragePartitionConfig::Create(
++                  GetProfile(), sora::chats::kPartitionDomain, id,
++                  /*in_memory=*/false));
++    }
++    contents = content::WebContents::Create(params);
++    // As in Glance: what extensions, zoom and forms expect of a page.
++    CreateSessionServiceTabHelper(contents.get());
++    zoom::ZoomController::CreateForWebContents(contents.get());
++    infobars::ContentInfoBarManager::CreateForWebContents(contents.get());
++    autofill::AutofillClientProviderFactory::GetForProfile(GetProfile())
++        .CreateClientForWebContents(contents.get());
++    contents->SetDelegate(this);
++    const auto last = last_urls_.find(id);
++    contents->GetController().LoadURL(
++        last == last_urls_.end() ? chat->url : last->second,
++        content::Referrer(), ui::PAGE_TRANSITION_AUTO_TOPLEVEL, std::string());
++  }
++  frame_->web_view()->SetWebContents(contents.get());
++  UpdateHeader();
++  Update();
++  if (widget_->IsVisible()) {
++    frame_->web_view()->RequestFocus();
++  }
++  if (!pending_text_.empty()) {
++    insert_attempts_ = 0;
++    TryToInsert();
++  }
++}
++
++void SoraChatsPanel::Send(const std::u16string& text) {
++  pending_text_ = text.substr(0, kMaxTextLength);
++  insert_attempts_ = 0;
++  insert_timer_.Stop();
++  if (frame_) {
++    frame_->SetNoticeVisible(false);
++  }
++  Open();
++}
++
++void SoraChatsPanel::ClearChatData(const std::string& id,
++                                   base::OnceClosure done) {
++  for (const auto& [browser_view, panel] : Panels()) {
++    if (panel->GetProfile() == GetProfile()) {
++      panel->DestroyContents(id);
++      panel->last_urls_.erase(id);
++    }
++  }
++  Profile* const profile = GetProfile();
++  content::StoragePartition* const partition = profile->GetStoragePartition(
++      content::StoragePartitionConfig::Create(
++          profile, sora::chats::kPartitionDomain, id, /*in_memory=*/false),
++      /*can_create=*/true);
++  if (!partition) {
++    std::move(done).Run();
++    return;
++  }
++  partition->ClearData(content::StoragePartition::REMOVE_DATA_MASK_ALL,
++                       /*filter_builder=*/nullptr,
++                       /*storage_key_policy_matcher=*/{},
++                       network::mojom::CookieDeletionFilter::New(),
++                       /*perform_storage_cleanup=*/true, base::Time(),
++                       base::Time::Max(), std::move(done));
++  partition->ClearCodeCaches(base::Time(), base::Time::Max(), {},
++                             base::DoNothing());
++  partition->GetNetworkContext()->ClearHttpCache(
++      base::Time(), base::Time::Max(), /*filter=*/nullptr, base::DoNothing());
++}
++
++void SoraChatsPanel::ShowServicesMenu(views::View* anchor) {
++  menu_chats_ = sora::chats::GetChats(*GetProfile()->GetPrefs());
++  menu_model_ = std::make_unique<ui::SimpleMenuModel>(this);
++  for (size_t i = 0; i < menu_chats_.size(); ++i) {
++    menu_model_->AddCheckItem(kFirstChat + static_cast<int>(i),
++                              menu_chats_[i].name);
++  }
++  menu_model_->AddSeparator(ui::NORMAL_SEPARATOR);
++  menu_model_->AddItemWithStringId(kAddActivePage, IDS_SORA_CHATS_ADD_PAGE);
++  RunMenu(anchor);
++}
++
++void SoraChatsPanel::ShowOptionsMenu(views::View* anchor) {
++  const std::optional<Chat> chat =
++      sora::chats::FindChat(*GetProfile()->GetPrefs(), current_);
++  if (!chat) {
++    return;
++  }
++  menu_model_ = std::make_unique<ui::SimpleMenuModel>(this);
++  menu_model_->AddItemWithStringId(kOpenInTab, IDS_SORA_CHATS_OPEN_IN_TAB);
++  menu_model_->AddSeparator(ui::NORMAL_SEPARATOR);
++  menu_model_->AddCheckItemWithStringId(kUseBrowserSession,
++                                        IDS_SORA_CHATS_SHARED_SESSION);
++  menu_model_->AddItem(kClearData,
++                       l10n_util::GetStringFUTF16(IDS_SORA_CHATS_CLEAR_DATA,
++                                                  chat->name));
++  if (chat->custom) {
++    menu_model_->AddItem(
++        kRemoveChat,
++        l10n_util::GetStringFUTF16(IDS_SORA_CHATS_REMOVE, chat->name));
++  }
++  RunMenu(anchor);
++}
++
++void SoraChatsPanel::RunMenu(views::View* anchor) {
++  menu_runner_ = std::make_unique<views::MenuRunner>(
++      menu_model_.get(), views::MenuRunner::HAS_MNEMONICS);
++  menu_runner_->RunMenuAt(widget_.get(), nullptr, anchor->GetBoundsInScreen(),
++                          views::MenuAnchorPosition::kTopLeft,
++                          ui::mojom::MenuSourceType::kNone);
++}
++
++void SoraChatsPanel::GoBack() {
++  if (content::WebContents* const contents = web_contents();
++      contents && contents->GetController().CanGoBack()) {
++    contents->GetController().GoBack();
++  }
++}
++
++void SoraChatsPanel::Reload() {
++  if (content::WebContents* const contents = web_contents()) {
++    contents->GetController().Reload(content::ReloadType::NORMAL,
++                                     /*check_for_repost=*/true);
++  }
++}
++
++void SoraChatsPanel::NewConversation() {
++  const std::optional<Chat> chat =
++      sora::chats::FindChat(*GetProfile()->GetPrefs(), current_);
++  if (content::WebContents* const contents = web_contents(); contents && chat) {
++    contents->GetController().LoadURL(chat->url, content::Referrer(),
++                                      ui::PAGE_TRANSITION_AUTO_TOPLEVEL,
++                                      std::string());
++  }
++}
++
++void SoraChatsPanel::CopyPendingText() {
++  if (!pending_text_.empty()) {
++    ui::ScopedClipboardWriter(ui::ClipboardBuffer::kCopyPaste)
++        .WriteText(pending_text_);
++  }
++  pending_text_.clear();
++  frame_->SetNoticeVisible(false);
++}
++
++content::WebContents* SoraChatsPanel::OpenURLFromTab(
++    content::WebContents* source,
++    const content::OpenURLParams& params,
++    base::OnceCallback<void(content::NavigationHandle&)>
++        navigation_handle_callback) {
++  if (params.disposition == WindowOpenDisposition::kCurrentTab) {
++    base::WeakPtr<content::NavigationHandle> handle =
++        source->GetController().LoadURLWithParams(
++            content::NavigationController::LoadURLParams(params));
++    if (navigation_handle_callback && handle) {
++      std::move(navigation_handle_callback).Run(*handle);
++    }
++    return source;
++  }
++  // Anything else is a tab of the window, in the browser's own session.
++  if (params.url.SchemeIsHTTPOrHTTPS()) {
++    chrome::AddTabAt(browser_view_->browser(), params.url, /*index=*/-1,
++                     params.disposition !=
++                         WindowOpenDisposition::kNewBackgroundTab);
++  }
++  return nullptr;
++}
++
++content::WebContents* SoraChatsPanel::AddNewContents(
++    content::WebContents* source,
++    std::unique_ptr<content::WebContents> new_contents,
++    const GURL& target_url,
++    WindowOpenDisposition disposition,
++    const blink::mojom::WindowFeatures& window_features,
++    bool user_gesture,
++    bool* was_blocked) {
++  if (!user_gesture) {
++    if (was_blocked) {
++      *was_blocked = true;
++    }
++    return nullptr;
++  }
++  if (disposition == WindowOpenDisposition::kNewPopup) {
++    // A sign-in window: it needs the chat's session and its opener.
++    return chrome::AddWebContents(browser_view_->browser(), source,
++                                  std::move(new_contents), target_url,
++                                  disposition, window_features);
++  }
++  // A link: as a tab, it would come back from the last session in the browser's
++  // own session, so it starts there.
++  if (target_url.SchemeIsHTTPOrHTTPS()) {
++    chrome::AddTabAt(
++        browser_view_->browser(), target_url, /*index=*/-1,
++        disposition != WindowOpenDisposition::kNewBackgroundTab);
++  }
++  return nullptr;
++}
++
++void SoraChatsPanel::CloseContents(content::WebContents* source) {
++  Close();
++}
++
++void SoraChatsPanel::LoadingStateChanged(content::WebContents* source,
++                                         bool should_show_loading_ui) {
++  if (source == web_contents()) {
++    UpdateHeader();
++  }
++}
++
++content::KeyboardEventProcessingResult SoraChatsPanel::PreHandleKeyboardEvent(
++    content::WebContents* source,
++    const input::NativeWebKeyboardEvent& event) {
++  const int modifiers = event.GetModifiers() & kModifierMask;
++  if (event.GetType() == blink::WebInputEvent::Type::kChar && !modifiers) {
++    has_draft_ = event.windows_key_code != ui::VKEY_RETURN;
++  }
++  if (event.GetType() == blink::WebInputEvent::Type::kRawKeyDown &&
++      modifiers == blink::WebInputEvent::kControlKey &&
++      event.windows_key_code == ui::VKEY_W) {
++    Close();
++    return content::KeyboardEventProcessingResult::HANDLED;
++  }
++  return content::KeyboardEventProcessingResult::NOT_HANDLED;
++}
++
++bool SoraChatsPanel::HandleKeyboardEvent(
++    content::WebContents* source,
++    const input::NativeWebKeyboardEvent& event) {
++  if (event.GetType() == blink::WebInputEvent::Type::kRawKeyDown &&
++      event.windows_key_code == ui::VKEY_ESCAPE &&
++      !(event.GetModifiers() & kModifierMask)) {
++    Close();
++    return true;
++  }
++  content::WebContents* const active =
++      browser_view_->browser()->GetTabStripModel()->GetActiveWebContents();
++  return active && active->GetDelegate() &&
++         active->GetDelegate()->HandleKeyboardEvent(source, event);
++}
++
++content::JavaScriptDialogManager* SoraChatsPanel::GetJavaScriptDialogManager(
++    content::WebContents* source) {
++  return javascript_dialogs::AppModalDialogManager::GetInstance();
++}
++
++void SoraChatsPanel::RunFileChooser(
++    content::RenderFrameHost* render_frame_host,
++    scoped_refptr<content::FileSelectListener> listener,
++    const blink::mojom::FileChooserParams& params) {
++  FileSelectHelper::RunFileChooser(render_frame_host, std::move(listener),
++                                   params);
++}
++
++bool SoraChatsPanel::IsCommandIdChecked(int command_id) const {
++  if (command_id == kUseBrowserSession) {
++    return sora::chats::UsesSharedSession(*GetProfile()->GetPrefs(), current_);
++  }
++  return command_id >= kFirstChat &&
++         menu_chats_[command_id - kFirstChat].id == current_;
++}
++
++bool SoraChatsPanel::IsCommandIdEnabled(int command_id) const {
++  switch (command_id) {
++    case kAddActivePage:
++      return sora::chats::IsValidChatUrl(ActivePageUrl());
++    case kClearData:
++      return !sora::chats::UsesSharedSession(*GetProfile()->GetPrefs(),
++                                             current_);
++    default:
++      return true;
++  }
++}
++
++void SoraChatsPanel::ExecuteCommand(int command_id, int event_flags) {
++  PrefService* const prefs = GetProfile()->GetPrefs();
++  const std::string id = current_;
++  if (command_id >= kFirstChat) {
++    ShowChat(std::string(menu_chats_[command_id - kFirstChat].id));
++    return;
++  }
++  switch (command_id) {
++    case kUseBrowserSession:
++      sora::chats::SetUsesSharedSession(
++          *prefs, id, !sora::chats::UsesSharedSession(*prefs, id));
++      // The page keeps the session that it started with.
++      for (const auto& [browser_view, panel] : Panels()) {
++        if (panel->GetProfile() == GetProfile()) {
++          panel->DestroyContents(id);
++          panel->last_urls_.erase(id);
++        }
++      }
++      ShowChat(id);
++      break;
++    case kAddActivePage:
++      if (const std::string added =
++              sora::chats::AddChat(*prefs, ActivePageUrl());
++          !added.empty()) {
++        ShowChat(added);
++      }
++      break;
++    case kRemoveChat:
++      ClearChatData(id, base::DoNothing());
++      sora::chats::RemoveChat(*prefs, id);
++      ShowChat(std::string());
++      break;
++    case kClearData:
++      ClearChatData(id, base::BindOnce(
++                            [](base::WeakPtr<SoraChatsPanel> panel,
++                               const std::string& id) {
++                              if (panel && panel->IsOpen() &&
++                                  panel->chat_id() == id) {
++                                panel->ShowChat(id);
++                              }
++                            },
++                            weak_factory_.GetWeakPtr(), id));
++      break;
++    case kOpenInTab:
++      if (content::WebContents* const contents = web_contents()) {
++        chrome::AddTabAt(browser_view_->browser(),
++                         contents->GetLastCommittedURL(), /*index=*/-1,
++                         /*foreground=*/true);
++      }
++      break;
++  }
++}
++
++void SoraChatsPanel::OnTabStripModelChanged(
++    TabStripModel* tab_strip_model,
++    const TabStripModelChange& change,
++    const TabStripSelectionChange& selection) {
++  if (selection.active_tab_changed() && open_) {
++    Update();
++  }
++}
++
++void SoraChatsPanel::OnViewBoundsChanged(views::View* observed_view) {
++  if (open_) {
++    Update();
++  }
++}
++
++void SoraChatsPanel::OnViewVisibilityChanged(views::View* observed_view,
++                                             views::View* starting_view,
++                                             bool visible) {
++  if (open_) {
++    Update();
++  }
++}
++
++void SoraChatsPanel::OnViewIsDeleting(views::View* observed_view) {
++  view_observations_.RemoveAllObservations();
++  container_ = nullptr;
++}
++
++void SoraChatsPanel::OnWidgetDestroying(views::Widget* widget) {
++  browser_view_->browser()->GetTabStripModel()->RemoveObserver(this);
++  browser_widget_observation_.Reset();
++  // Deletes this.
++  Panels().erase(browser_view_);
++}
++
++Profile* SoraChatsPanel::GetProfile() const {
++  return browser_view_->browser()->GetProfile();
++}
++
++void SoraChatsPanel::Update() {
++  if (!widget_) {
++    return;
++  }
++  if (!open_) {
++    widget_->Hide();
++    return;
++  }
++  content::WebContents* const active =
++      browser_view_->browser()->GetTabStripModel()->GetActiveWebContents();
++  views::View* const container =
++      active ? browser_view_->GetContentsContainerViewFor(active) : nullptr;
++  if (container != container_) {
++    view_observations_.RemoveAllObservations();
++    container_ = container;
++    for (views::View* view = container; view; view = view->parent()) {
++      view_observations_.AddObservation(view);
++    }
++  }
++  if (!container_ || !container_->IsDrawn()) {
++    widget_->Hide();
++    return;
++  }
++  const gfx::Rect area = container_->GetLocalBounds();
++  const int width = std::max(0, std::min(kWidth, area.width() - 2 * kGap));
++  gfx::Rect bounds(area.right() - width - kGap, area.y() + kGap, width,
++                   std::max(0, area.height() - 2 * kGap));
++  bounds.Inset(-frame_->GetShadowInsets());
++  widget_->SetBounds(container_->ConvertRectToWidget(bounds));
++  if (!widget_->IsVisible()) {
++    // ShowChat() gives it focus. Coming back to a tab doesn't take it.
++    widget_->ShowInactive();
++  }
++  widget_->StackAtTop();
++}
++
++void SoraChatsPanel::UpdateHeader() {
++  content::WebContents* const contents = web_contents();
++  const std::optional<Chat> chat =
++      sora::chats::FindChat(*GetProfile()->GetPrefs(), current_);
++  if (contents && chat) {
++    frame_->ShowPage(chat->name, contents->GetController().CanGoBack());
++  }
++}
++
++void SoraChatsPanel::DestroyContents(const std::string& id) {
++  const auto it = contents_.find(id);
++  if (it == contents_.end()) {
++    return;
++  }
++  if (frame_ && frame_->web_view()->web_contents() == it->second.get()) {
++    frame_->web_view()->SetWebContents(nullptr);
++  }
++  contents_.erase(it);
++}
++
++void SoraChatsPanel::DiscardHidden() {
++  std::vector<std::string> idle;
++  bool kept = false;
++  for (const auto& [id, contents] : contents_) {
++    if (contents->IsCurrentlyAudible() || contents->IsLoading() ||
++        (id == current_ && has_draft_)) {
++      kept = true;
++      continue;
++    }
++    if (contents->GetLastCommittedURL().SchemeIs(url::kHttpsScheme)) {
++      last_urls_[id] = contents->GetLastCommittedURL();
++    }
++    idle.push_back(id);
++  }
++  for (const std::string& id : idle) {
++    DestroyContents(id);
++  }
++  if (kept) {
++    discard_timer_.Start(FROM_HERE, kDiscardDelay,
++                         base::BindOnce(&SoraChatsPanel::DiscardHidden,
++                                        base::Unretained(this)));
++  }
++}
++
++void SoraChatsPanel::TryToInsert() {
++  content::WebContents* const contents = web_contents();
++  if (pending_text_.empty() || !contents || !open_) {
++    return;
++  }
++  if (++insert_attempts_ > kMaxInsertAttempts) {
++    InsertFailed();
++    return;
++  }
++  const std::optional<Chat> chat =
++      sora::chats::FindChat(*GetProfile()->GetPrefs(), current_);
++  content::RenderFrameHost* const frame = contents->GetPrimaryMainFrame();
++  if (contents->IsLoading() || !chat || !frame->IsRenderFrameLive() ||
++      !sora::chats::AcceptsText(*chat, frame->GetLastCommittedOrigin())) {
++    insert_timer_.Start(FROM_HERE, kInsertRetryDelay, this,
++                        &SoraChatsPanel::TryToInsert);
++    return;
++  }
++  frame->ExecuteJavaScriptInIsolatedWorld(
++      kFindFieldScript,
++      base::BindOnce(&SoraChatsPanel::OnFieldSearched,
++                     weak_factory_.GetWeakPtr()),
++      ISOLATED_WORLD_ID_CHROME_INTERNAL);
++}
++
++void SoraChatsPanel::OnFieldSearched(base::Value found) {
++  content::WebContents* const contents = web_contents();
++  if (pending_text_.empty() || !contents || !open_) {
++    return;
++  }
++  const std::optional<Chat> chat =
++      sora::chats::FindChat(*GetProfile()->GetPrefs(), current_);
++  // The page may have changed since the search.
++  if (!found.is_bool() || !found.GetBool() || !chat ||
++      !sora::chats::AcceptsText(
++          *chat, contents->GetPrimaryMainFrame()->GetLastCommittedOrigin())) {
++    insert_timer_.Start(FROM_HERE, kInsertRetryDelay, this,
++                        &SoraChatsPanel::TryToInsert);
++    return;
++  }
++  frame_->web_view()->RequestFocus();
++  contents->Replace(pending_text_);
++  has_draft_ = true;
++  insert_timer_.Start(FROM_HERE, kInsertCheckDelay, this,
++                      &SoraChatsPanel::CheckInserted);
++}
++
++void SoraChatsPanel::CheckInserted() {
++  content::WebContents* const contents = web_contents();
++  if (pending_text_.empty() || !contents) {
++    return;
++  }
++  // Editors change the white space, so only the first word counts.
++  const std::u16string_view trimmed =
++      base::TrimWhitespace(pending_text_, base::TRIM_LEADING);
++  const std::u16string start(trimmed.substr(
++      0, std::min(trimmed.find_first_of(base::kWhitespaceUTF16),
++                  kCheckedLength)));
++  contents->GetPrimaryMainFrame()->ExecuteJavaScriptInIsolatedWorld(
++      base::StrCat({u"(() => { const e = document.activeElement; return !!e && "
++                    u"(e.value ?? e.textContent ?? '').includes(",
++                    base::UTF8ToUTF16(base::GetQuotedJSONString(start)),
++                    u"); })()"}),
++      base::BindOnce(&SoraChatsPanel::OnInsertedChecked,
++                     weak_factory_.GetWeakPtr()),
++      ISOLATED_WORLD_ID_CHROME_INTERNAL);
++}
++
++void SoraChatsPanel::OnInsertedChecked(base::Value inserted) {
++  if (inserted.is_bool() && inserted.GetBool()) {
++    pending_text_.clear();
++    return;
++  }
++  // Trying again could put the text there twice.
++  InsertFailed();
++}
++
++void SoraChatsPanel::InsertFailed() {
++  if (frame_ && !pending_text_.empty()) {
++    frame_->SetNoticeVisible(true);
++  }
++}
++
++GURL SoraChatsPanel::ActivePageUrl() const {
++  content::WebContents* const active =
++      browser_view_->browser()->GetTabStripModel()->GetActiveWebContents();
++  return active ? active->GetLastCommittedURL() : GURL();
++}
+diff --git a/chrome/browser/ui/views/sora_chats/sora_chats_panel.h b/chrome/browser/ui/views/sora_chats/sora_chats_panel.h
+--- /dev/null
++++ b/chrome/browser/ui/views/sora_chats/sora_chats_panel.h
+@@ -0,0 +1,175 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_VIEWS_SORA_CHATS_SORA_CHATS_PANEL_H_
++#define CHROME_BROWSER_UI_VIEWS_SORA_CHATS_SORA_CHATS_PANEL_H_
++
++#include <map>
++#include <memory>
++#include <string>
++#include <vector>
++
++#include "base/functional/callback.h"
++#include "base/memory/raw_ptr.h"
++#include "base/memory/weak_ptr.h"
++#include "base/scoped_multi_source_observation.h"
++#include "base/scoped_observation.h"
++#include "base/timer/timer.h"
++#include "base/values.h"
++#include "chrome/browser/sora/chats/sora_chats.h"
++#include "chrome/browser/ui/tabs/tab_strip_model_observer.h"
++#include "content/public/browser/web_contents_delegate.h"
++#include "ui/menus/simple_menu_model.h"
++#include "ui/views/view_observer.h"
++#include "ui/views/widget/widget_observer.h"
++#include "url/gurl.h"
++
++class BrowserView;
++class BrowserWindowInterface;
++class Profile;
++class SoraChatsFrame;
++
++namespace content {
++class WebContents;
++}  // namespace content
++
++namespace views {
++class MenuRunner;
++class View;
++class Widget;
++}  // namespace views
++
++// The panel at the right of the page with a chat site, one per window. Each
++// chat has a session of its own unless the user asks for the browser's. The
++// panel only gets the text that the user sends to it, and never submits it.
++class SoraChatsPanel : public content::WebContentsDelegate,
++                       public ui::SimpleMenuModel::Delegate,
++                       public TabStripModelObserver,
++                       public views::ViewObserver,
++                       public views::WidgetObserver {
++ public:
++  explicit SoraChatsPanel(BrowserView* browser_view);
++  SoraChatsPanel(const SoraChatsPanel&) = delete;
++  SoraChatsPanel& operator=(const SoraChatsPanel&) = delete;
++  ~SoraChatsPanel() override;
++
++  // Sets the sora::ChatsHost that opens these.
++  static void Install();
++  // Null while the window has none.
++  static SoraChatsPanel* Get(BrowserWindowInterface* browser);
++
++  bool IsOpen() const { return open_; }
++  // The page shown, or null while the user picks a chat.
++  content::WebContents* web_contents();
++  const std::string& chat_id() const { return current_; }
++  bool IsShowingNotice() const;
++
++  void Open();
++  void Close();
++  void ShowChat(const std::string& id);
++  void Send(const std::u16string& text);
++  void ClearChatData(const std::string& id, base::OnceClosure done);
++
++  // For the frame.
++  base::WeakPtr<SoraChatsPanel> GetWeakPtr();
++  void ShowServicesMenu(views::View* anchor);
++  void ShowOptionsMenu(views::View* anchor);
++  void GoBack();
++  void Reload();
++  void NewConversation();
++  void CopyPendingText();
++
++  // content::WebContentsDelegate:
++  content::WebContents* OpenURLFromTab(
++      content::WebContents* source,
++      const content::OpenURLParams& params,
++      base::OnceCallback<void(content::NavigationHandle&)>
++          navigation_handle_callback) override;
++  content::WebContents* AddNewContents(
++      content::WebContents* source,
++      std::unique_ptr<content::WebContents> new_contents,
++      const GURL& target_url,
++      WindowOpenDisposition disposition,
++      const blink::mojom::WindowFeatures& window_features,
++      bool user_gesture,
++      bool* was_blocked) override;
++  void CloseContents(content::WebContents* source) override;
++  void LoadingStateChanged(content::WebContents* source,
++                           bool should_show_loading_ui) override;
++  content::KeyboardEventProcessingResult PreHandleKeyboardEvent(
++      content::WebContents* source,
++      const input::NativeWebKeyboardEvent& event) override;
++  bool HandleKeyboardEvent(content::WebContents* source,
++                           const input::NativeWebKeyboardEvent& event) override;
++  content::JavaScriptDialogManager* GetJavaScriptDialogManager(
++      content::WebContents* source) override;
++  void RunFileChooser(content::RenderFrameHost* render_frame_host,
++                      scoped_refptr<content::FileSelectListener> listener,
++                      const blink::mojom::FileChooserParams& params) override;
++
++  // ui::SimpleMenuModel::Delegate:
++  bool IsCommandIdChecked(int command_id) const override;
++  bool IsCommandIdEnabled(int command_id) const override;
++  void ExecuteCommand(int command_id, int event_flags) override;
++
++  // TabStripModelObserver:
++  void OnTabStripModelChanged(
++      TabStripModel* tab_strip_model,
++      const TabStripModelChange& change,
++      const TabStripSelectionChange& selection) override;
++
++  // views::ViewObserver:
++  void OnViewBoundsChanged(views::View* observed_view) override;
++  void OnViewVisibilityChanged(views::View* observed_view,
++                               views::View* starting_view,
++                               bool visible) override;
++  void OnViewIsDeleting(views::View* observed_view) override;
++
++  // views::WidgetObserver:
++  void OnWidgetDestroying(views::Widget* widget) override;
++
++ private:
++  Profile* GetProfile() const;
++  void Update();
++  void UpdateHeader();
++  void DestroyContents(const std::string& id);
++  void DiscardHidden();
++  void TryToInsert();
++  void OnFieldSearched(base::Value found);
++  void CheckInserted();
++  void OnInsertedChecked(base::Value inserted);
++  void InsertFailed();
++  void RunMenu(views::View* anchor);
++  GURL ActivePageUrl() const;
++
++  const raw_ptr<BrowserView> browser_view_;
++  std::unique_ptr<views::Widget> widget_;
++  raw_ptr<SoraChatsFrame> frame_ = nullptr;
++  raw_ptr<views::View> container_ = nullptr;
++  bool open_ = false;
++
++  std::string current_;
++  std::map<std::string, std::unique_ptr<content::WebContents>> contents_;
++  // Where to go back to in the chats whose pages were let go.
++  std::map<std::string, GURL> last_urls_;
++  base::OneShotTimer discard_timer_;
++  // The user typed something in the page and didn't press Enter.
++  bool has_draft_ = false;
++
++  std::u16string pending_text_;
++  int insert_attempts_ = 0;
++  base::OneShotTimer insert_timer_;
++
++  std::vector<sora::chats::Chat> menu_chats_;
++  std::unique_ptr<ui::SimpleMenuModel> menu_model_;
++  std::unique_ptr<views::MenuRunner> menu_runner_;
++
++  base::ScopedMultiSourceObservation<views::View, views::ViewObserver>
++      view_observations_{this};
++  base::ScopedObservation<views::Widget, views::WidgetObserver>
++      browser_widget_observation_{this};
++  base::WeakPtrFactory<SoraChatsPanel> weak_factory_{this};
++};
++
++#endif  // CHROME_BROWSER_UI_VIEWS_SORA_CHATS_SORA_CHATS_PANEL_H_
+diff --git a/chrome/browser/ui/views/sora_kairi/BUILD.gn b/chrome/browser/ui/views/sora_kairi/BUILD.gn
+--- a/chrome/browser/ui/views/sora_kairi/BUILD.gn
++++ b/chrome/browser/ui/views/sora_kairi/BUILD.gn
+@@ -18,6 +18,7 @@ source_set("sora_kairi") {
+   deps = [
+     "//cc/paint",
+     "//chrome/browser/profiles:profile",
++    "//chrome/browser/ui:sora_chats_host",
+     "//chrome/browser/ui/color:color_headers",
+     "//chrome/browser/sora/kairi",
+     "//chrome/browser/ui/browser_window",
+diff --git a/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.cc b/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.cc
+--- a/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.cc
++++ b/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.cc
+@@ -14,6 +14,7 @@
+ #include "chrome/browser/sora/kairi/kairi_service.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/color/chrome_color_id.h"
++#include "chrome/browser/ui/sora_chats_host.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
+ #include "chrome/browser/ui/views/frame/browser_view.h"
+ #include "chrome/browser/ui/views/frame/contents_container_view.h"
+@@ -187,6 +188,13 @@ void SoraKairiBar::ShowChat(BrowserWindowInterface* browser) {
+   bar->Open();
+ }
+ 
++void SoraKairiBar::Hide(BrowserWindowInterface* browser) {
++  const auto it = Bars().find(BrowserView::GetBrowserViewForBrowser(browser));
++  if (it != Bars().end() && it->second->open_) {
++    it->second->Close();
++  }
++}
++
+ SoraKairiBar::SoraKairiBar(BrowserView* browser_view)
+     : browser_view_(browser_view), line_height_(kDefaultLineHeight) {
+   browser_widget_observation_.Observe(browser_view->GetWidget());
+@@ -237,6 +245,10 @@ void SoraKairiBar::Open() {
+     sora::KairiHost::Register(web_view_->GetWebContents(), this);
+     widget_ = std::move(widget);
+   }
++  // The chat panel takes the same place.
++  if (sora::ChatsHost* const chats = sora::ChatsHost::Get()) {
++    chats->Hide(browser_view_->browser());
++  }
+   open_ = true;
+   Update();
+   if (widget_->IsVisible()) {
+diff --git a/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.h b/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.h
+--- a/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.h
++++ b/chrome/browser/ui/views/sora_kairi/sora_kairi_bar.h
+@@ -31,6 +31,7 @@ class SoraKairiBar : public sora::KairiHost,
+  public:
+   static void Toggle(BrowserWindowInterface* browser);
+   static void ShowChat(BrowserWindowInterface* browser);
++  static void Hide(BrowserWindowInterface* browser);
+ 
+   explicit SoraKairiBar(BrowserView* browser_view);
+   SoraKairiBar(const SoraKairiBar&) = delete;
+diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
+--- a/chrome/browser/ui/views/tabs/vertical/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
+@@ -23,6 +23,7 @@ source_set("vertical") {
+     "//chrome/browser/ui/views/tabs/common",
+     "//chrome/browser/ui/views/tabs/groups",
+     "//components/tab_groups",
++    "//components/prefs",
+     "//components/tabs:public",
+   ]
+ 
+@@ -63,6 +64,8 @@ source_set("impl") {
+     "//chrome/browser/glic",
+     "//chrome/browser/glic/browser_ui:glow",
+     "//chrome/browser/glic/browser_ui:glow_controller",
++    "//chrome/browser/profiles:profile",
++    "//chrome/browser/sora/chats",
+     "//chrome/browser/themes",
+     "//chrome/browser/ui:browser_commands",
+     "//chrome/browser/ui:browser_element_identifiers",
+diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
+--- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
++++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
+@@ -12,6 +12,8 @@
+ #include "chrome/browser/ui/views/frame/browser_view.h"
+ #include "chrome/browser/ui/views/tabs/shared/new_tab_button.h"
+ #include "chrome/browser/ui/views/tabs/shared/tab_strip_flat_edge_button.h"
++#include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/sora/chats/sora_chats.h"
+ #include "chrome/browser/ui/views/tabs/vertical/sora_workspace_views.h"
+ #include "chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h"
+ #include "chrome/browser/ui/views/tabs/vertical/top_container_button.h"
+@@ -70,6 +72,12 @@ VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
+   sora_footer_->SetOrientation(views::LayoutOrientation::kHorizontal);
+   sora_footer_->SetCrossAxisAlignment(views::LayoutAlignment::kCenter);
+   sora_downloads_button_ = AddSoraFooterButton(kActionShowDownloadsPage);
++  sora_chats_button_ = AddSoraFooterButton(kActionSoraChats);
++  sora_chats_enabled_.Init(
++      sora::chats::kEnabledPref, browser->GetProfile()->GetPrefs(),
++      base::BindRepeating(
++          &VerticalTabStripBottomContainer::UpdateSoraFooterVisibility,
++          base::Unretained(this)));
+   sora_footer_->AddChildView(std::make_unique<views::View>())
+       ->SetProperty(
+           views::kFlexBehaviorKey,
+@@ -105,6 +113,7 @@ bool VerticalTabStripBottomContainer::IsPositionInWindowCaption(
+     if (child == sora_footer_) {
+       for (views::View* footer_button :
+            {static_cast<views::View*>(sora_downloads_button_.get()),
++            static_cast<views::View*>(sora_chats_button_.get()),
+             static_cast<views::View*>(sora_new_workspace_button_.get()),
+             static_cast<views::View*>(sora_collapse_button_.get())}) {
+         gfx::Point point_in_button = point;
+@@ -272,6 +281,10 @@ void VerticalTabStripBottomContainer::UpdateSoraWorkspaces() {
+ }
+ 
+ void VerticalTabStripBottomContainer::UpdateSoraFooterVisibility() {
++  if (sora_chats_button_) {
++    sora_chats_button_->SetVisible(sora_chats_enabled_.GetValue() &&
++                                   !browser_->GetProfile()->IsOffTheRecord());
++  }
+   new_tab_button_->SetVisible(
+       !sora_footer_mode_ &&
+       (!sora_new_tab_action_ || sora_new_tab_action_->GetVisible()));
+diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
+--- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
++++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
+@@ -10,6 +10,7 @@
+ #include "base/callback_list.h"
+ #include "base/memory/raw_ptr.h"
+ #include "base/memory/weak_ptr.h"
++#include "components/prefs/pref_member.h"
+ #include "ui/actions/action_id.h"
+ #include "ui/base/metadata/metadata_header_macros.h"
+ #include "ui/views/layout/flex_layout_view.h"
+@@ -75,6 +76,8 @@ class VerticalTabStripBottomContainer : public views::FlexLayoutView {
+   std::unique_ptr<views::ActionViewController> sora_action_view_controller_;
+   raw_ptr<views::FlexLayoutView> sora_footer_ = nullptr;
+   raw_ptr<views::LabelButton> sora_downloads_button_ = nullptr;
++  raw_ptr<views::LabelButton> sora_chats_button_ = nullptr;
++  BooleanPrefMember sora_chats_enabled_;
+   raw_ptr<views::LabelButton> sora_collapse_button_ = nullptr;
+   base::WeakPtr<SoraWorkspacesController> sora_workspaces_;
+   raw_ptr<SoraWorkspaceSwitcher> sora_workspace_switcher_ = nullptr;
+diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -599,6 +599,8 @@ void AddAppearanceStrings(content::WebUIDataSource* html_source,
+       {"autoPinNewTabGroups", IDS_SETTINGS_AUTO_PIN_NEW_TAB_GROUPS},
+       {"soraNewTabNextToActive", IDS_SORA_SETTINGS_NEW_TAB_NEXT_TO_ACTIVE},
+       {"soraClosedTabToast", IDS_SORA_SETTINGS_CLOSED_TAB_TOAST},
++      {"soraChatsEnabled", IDS_SORA_SETTINGS_CHATS},
++      {"soraChatsEnabledDescription", IDS_SORA_SETTINGS_CHATS_DESCRIPTION},
+       {"soraKairiEnabled", IDS_SORA_SERVICE_KAIRI},
+       {"soraKairiEnabledDescription", IDS_SORA_KAIRI_CONSENT_BODY},
+       {"soraKairiAgentTools", IDS_SORA_SERVICE_AGENT_TOOLS},

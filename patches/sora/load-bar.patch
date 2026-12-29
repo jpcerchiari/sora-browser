@@ -1,0 +1,340 @@
+diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
+--- a/chrome/browser/ui/views/frame/BUILD.gn
++++ b/chrome/browser/ui/views/frame/BUILD.gn
+@@ -3187,7 +3187,11 @@ source_set("contents_container_view") {
+ }
+ 
+ source_set("contents_container_view_impl") {
+-  sources = [ "contents_container_view.cc" ]
++  sources = [
++    "contents_container_view.cc",
++    "sora_load_bar.cc",
++    "sora_load_bar.h",
++  ]
+   public_deps = [ ":contents_container_view" ]
+   deps = [
+     ":browser_view_header",
+@@ -3210,17 +3214,23 @@ source_set("contents_container_view_impl") {
+     "//chrome/browser/ui:ui_features",
+     "//chrome/browser/ui:view_ids",
+     "//chrome/browser/ui/ai_overlay_dialog",
++    "//chrome/browser/ui/color:color_headers",
+     "//chrome/browser/ui/read_anything:views",
+     "//chrome/browser/ui/views/indigo",
+     "//chrome/browser/ui/views/new_tab_footer",
++    "//chrome/common",
+     "//chrome/common:chrome_features",
++    "//components/prefs",
+     "//components/search",
+     "//content/public/browser",
+     "//ui/accessibility:ax_base",
+     "//ui/base/metadata",
++    "//ui/color",
+     "//ui/compositor",
++    "//ui/gfx/animation",
+     "//ui/gfx/geometry",
+     "//ui/views",
++    "//ui/views/controls/webview",
+   ]
+ }
+ 
+diff --git a/chrome/browser/ui/views/frame/contents_container_view.cc b/chrome/browser/ui/views/frame/contents_container_view.cc
+--- a/chrome/browser/ui/views/frame/contents_container_view.cc
++++ b/chrome/browser/ui/views/frame/contents_container_view.cc
+@@ -27,6 +27,7 @@
+ #include "chrome/browser/ui/views/frame/contents_web_view.h"
+ #include "chrome/browser/ui/views/frame/multi_contents_view_mini_toolbar.h"
+ #include "chrome/browser/ui/views/frame/scrim_view.h"
++#include "chrome/browser/ui/views/frame/sora_load_bar.h"
+ #include "chrome/browser/ui/views/frame/tab_modal_dialog_host.h"
+ #include "chrome/browser/ui/views/frame/top_container_view.h"
+ #include "chrome/browser/ui/views/indigo/indigo_toolbar.h"
+@@ -156,6 +157,9 @@ ContentsContainerView::ContentsContainerView(BrowserView* browser_view)
+             .Build());
+   }
+ 
++  sora_load_bar_ = AddChildView(std::make_unique<SoraLoadBar>(
++      contents_view_, browser_view->GetProfile()->GetPrefs()));
++
+   mini_toolbar_ = AddChildView(std::make_unique<MultiContentsViewMiniToolbar>(
+       browser_view, contents_view_));
+ 
+@@ -530,6 +534,11 @@ views::ProposedLayout ContentsContainerView::CalculateProposedLayout(
+       toast_anchor_view_.get(), toast_anchor_view_->GetVisible(),
+       gfx::BoundingRect(contents_rect.origin(), contents_rect.top_right()));
+ 
++  gfx::Rect load_bar_rect = contents_rect;
++  load_bar_rect.set_height(SoraLoadBar::kHeight);
++  layouts.child_layouts.emplace_back(
++      sora_load_bar_.get(), sora_load_bar_->GetVisible(), load_bar_rect);
++
+   if (glic_border_) {
+     // |glic_border_| should not be seen over devtools.
+     layouts.child_layouts.emplace_back(glic_border_.get(),
+diff --git a/chrome/browser/ui/views/frame/contents_container_view.h b/chrome/browser/ui/views/frame/contents_container_view.h
+--- a/chrome/browser/ui/views/frame/contents_container_view.h
++++ b/chrome/browser/ui/views/frame/contents_container_view.h
+@@ -23,6 +23,7 @@ class ContentsContainerOutline;
+ class ContentsWebView;
+ class MultiContentsViewMiniToolbar;
+ class ScrimView;
++class SoraLoadBar;
+ class ActorOverlayWebView;
+ class ReadAnythingImmersiveOverlayView;
+ 
+@@ -143,6 +144,8 @@ class ContentsContainerView : public views::View,
+ 
+   views::View* GetToastAnchorView() { return toast_anchor_view_; }
+ 
++  SoraLoadBar* sora_load_bar() { return sora_load_bar_; }
++
+  private:
+   void UpdateContentsClip();
+ 
+@@ -176,6 +179,9 @@ class ContentsContainerView : public views::View,
+ 
+   raw_ptr<ContentsWebView> contents_view_ = nullptr;
+ 
++  // The page's loading progress, in compact mode.
++  raw_ptr<SoraLoadBar> sora_load_bar_ = nullptr;
++
+   TabModalDialogHost web_contents_modal_dialog_host_;
+ 
+   // The view that contains devtools window for the WebContents.
+diff --git a/chrome/browser/ui/views/frame/sora_load_bar.cc b/chrome/browser/ui/views/frame/sora_load_bar.cc
+--- /dev/null
++++ b/chrome/browser/ui/views/frame/sora_load_bar.cc
+@@ -0,0 +1,154 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/views/frame/sora_load_bar.h"
++
++#include <algorithm>
++
++#include "base/functional/bind.h"
++#include "chrome/browser/ui/color/chrome_color_id.h"
++#include "chrome/common/pref_names.h"
++#include "components/prefs/pref_service.h"
++#include "content/public/browser/web_contents.h"
++#include "ui/base/metadata/metadata_impl_macros.h"
++#include "ui/color/color_provider.h"
++#include "ui/compositor/layer.h"
++#include "ui/gfx/animation/tween.h"
++#include "ui/gfx/canvas.h"
++#include "ui/gfx/geometry/rect_f.h"
++#include "ui/views/controls/webview/webview.h"
++
++namespace {
++
++constexpr base::TimeDelta kShowDelay = base::Milliseconds(200);
++constexpr base::TimeDelta kMoveDuration = base::Milliseconds(250);
++// Enough to see that something started before the first progress arrives.
++constexpr double kInitialProgress = 0.1;
++
++}  // namespace
++
++SoraLoadBar::SoraLoadBar(views::WebView* web_view, PrefService* prefs) {
++  SetVisible(false);
++  SetCanProcessEventsWithinSubtree(false);
++  SetPaintToLayer();
++  layer()->SetFillsBoundsOpaquely(false);
++  layer()->SetName("SoraLoadBar");
++  move_.SetSlideDuration(kMoveDuration);
++  move_.SetTweenType(gfx::Tween::EASE_OUT);
++  compact_mode_.Init(prefs::kSoraCompactModeEnabled, prefs,
++                     base::BindRepeating(&SoraLoadBar::OnCompactModeChanged,
++                                         base::Unretained(this)));
++  // `web_view` is a sibling of this view: both go away with their parent, and
++  // the subscriptions with this view.
++  attached_subscription_ =
++      web_view->AddWebContentsAttachedCallback(base::BindRepeating(
++          &SoraLoadBar::OnWebContentsAttached, base::Unretained(this)));
++  detached_subscription_ =
++      web_view->AddWebContentsDetachedCallback(base::BindRepeating(
++          &SoraLoadBar::OnWebContentsDetached, base::Unretained(this)));
++}
++
++SoraLoadBar::~SoraLoadBar() = default;
++
++void SoraLoadBar::OnPaint(gfx::Canvas* canvas) {
++  const double shown = move_.is_animating()
++                           ? move_.CurrentValueBetween(from_, progress_)
++                           : progress_;
++  gfx::RectF bar(GetLocalBounds());
++  bar.set_width(bar.width() * std::clamp(shown, 0.0, 1.0));
++  canvas->FillRect(gfx::ToEnclosingRect(bar),
++                   GetColorProvider()->GetColor(kColorSoraAccent));
++}
++
++void SoraLoadBar::OnThemeChanged() {
++  views::View::OnThemeChanged();
++  SchedulePaint();
++}
++
++void SoraLoadBar::DidStartLoading() {
++  Start();
++}
++
++void SoraLoadBar::DidStopLoading() {
++  Finish();
++}
++
++void SoraLoadBar::LoadProgressChanged(double progress) {
++  if (GetVisible() && !finishing_) {
++    MoveTo(std::max({progress_, progress, kInitialProgress}));
++  }
++}
++
++void SoraLoadBar::AnimationProgressed(const gfx::Animation* animation) {
++  SchedulePaint();
++}
++
++void SoraLoadBar::AnimationEnded(const gfx::Animation* animation) {
++  if (finishing_) {
++    Reset();
++  } else {
++    SchedulePaint();
++  }
++}
++
++void SoraLoadBar::OnWebContentsAttached(views::WebView* web_view) {
++  Reset();
++  Observe(web_view->web_contents());
++  if (web_contents() && web_contents()->IsLoading()) {
++    Start();
++  }
++}
++
++void SoraLoadBar::OnWebContentsDetached(views::WebView* web_view) {
++  Reset();
++  Observe(nullptr);
++}
++
++void SoraLoadBar::OnCompactModeChanged() {
++  Reset();
++  if (web_contents() && web_contents()->IsLoading()) {
++    Start();
++  }
++}
++
++void SoraLoadBar::Start() {
++  if (!compact_mode_.GetValue()) {
++    return;
++  }
++  Reset();
++  show_timer_.Start(FROM_HERE, kShowDelay, base::BindOnce(
++                                               [](SoraLoadBar* bar) {
++                                                 bar->SetVisible(true);
++                                                 bar->MoveTo(kInitialProgress);
++                                               },
++                                               base::Unretained(this)));
++}
++
++void SoraLoadBar::Finish() {
++  show_timer_.Stop();
++  if (GetVisible()) {
++    finishing_ = true;
++    MoveTo(1.0);
++  }
++}
++
++void SoraLoadBar::Reset() {
++  show_timer_.Stop();
++  finishing_ = false;
++  // Before stopping the animation, which calls AnimationEnded().
++  from_ = progress_ = 0.0;
++  move_.Reset();
++  SetVisible(false);
++}
++
++void SoraLoadBar::MoveTo(double progress) {
++  from_ = move_.is_animating() ? move_.CurrentValueBetween(from_, progress_)
++                               : progress_;
++  progress_ = progress;
++  move_.Reset();
++  move_.Show();
++}
++
++BEGIN_METADATA(SoraLoadBar)
++END_METADATA
+diff --git a/chrome/browser/ui/views/frame/sora_load_bar.h b/chrome/browser/ui/views/frame/sora_load_bar.h
+--- /dev/null
++++ b/chrome/browser/ui/views/frame/sora_load_bar.h
+@@ -0,0 +1,75 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_VIEWS_FRAME_SORA_LOAD_BAR_H_
++#define CHROME_BROWSER_UI_VIEWS_FRAME_SORA_LOAD_BAR_H_
++
++#include "base/callback_list.h"
++#include "base/time/time.h"
++#include "base/timer/timer.h"
++#include "components/prefs/pref_member.h"
++#include "content/public/browser/web_contents_observer.h"
++#include "ui/base/metadata/metadata_header_macros.h"
++#include "ui/gfx/animation/animation_delegate.h"
++#include "ui/gfx/animation/slide_animation.h"
++#include "ui/views/view.h"
++
++class PrefService;
++
++namespace views {
++class WebView;
++}
++
++// A thin line at the top of the page that follows its loading, only in compact
++// mode: there the sidebar, and the throbber with it, are hidden.
++class SoraLoadBar : public views::View,
++                    public content::WebContentsObserver,
++                    public gfx::AnimationDelegate {
++  METADATA_HEADER(SoraLoadBar, views::View)
++
++ public:
++  static constexpr int kHeight = 2;
++
++  SoraLoadBar(views::WebView* web_view, PrefService* prefs);
++  SoraLoadBar(const SoraLoadBar&) = delete;
++  SoraLoadBar& operator=(const SoraLoadBar&) = delete;
++  ~SoraLoadBar() override;
++
++  double progress_for_testing() const { return progress_; }
++
++  // views::View:
++  void OnPaint(gfx::Canvas* canvas) override;
++  void OnThemeChanged() override;
++
++  // content::WebContentsObserver:
++  void DidStartLoading() override;
++  void DidStopLoading() override;
++  void LoadProgressChanged(double progress) override;
++
++  // gfx::AnimationDelegate:
++  void AnimationProgressed(const gfx::Animation* animation) override;
++  void AnimationEnded(const gfx::Animation* animation) override;
++
++ private:
++  void OnWebContentsAttached(views::WebView* web_view);
++  void OnWebContentsDetached(views::WebView* web_view);
++  void OnCompactModeChanged();
++
++  void Start();
++  void Finish();
++  void Reset();
++  void MoveTo(double progress);
++
++  BooleanPrefMember compact_mode_;
++  // A page that loads at once shows no bar.
++  base::OneShotTimer show_timer_;
++  gfx::SlideAnimation move_{this};
++  double from_ = 0.0;
++  double progress_ = 0.0;
++  bool finishing_ = false;
++  base::CallbackListSubscription attached_subscription_;
++  base::CallbackListSubscription detached_subscription_;
++};
++
++#endif  // CHROME_BROWSER_UI_VIEWS_FRAME_SORA_LOAD_BAR_H_

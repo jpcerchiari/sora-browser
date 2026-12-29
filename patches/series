@@ -124,3 +124,15 @@ sora/workspace-switcher.patch
 sora/archive-notice.patch
 sora/ux-tests.patch
 sora/updater-stall.patch
+sora/ublock-security-lists.patch
+sora/load-bar.patch
+sora/closed-tab-toast.patch
+sora/address-bar-commands.patch
+sora/rename-tab.patch
+sora/media-bar.patch
+sora/chat-panel.patch
+sora/little-window.patch
+sora/library.patch
+sora/translate.patch
+sora/kairi-line-height.patch
+sora/feature-tests.patch

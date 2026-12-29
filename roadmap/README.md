@@ -53,8 +53,8 @@ the feature: extending what exists costs far less than reimplementing it.
 - [ ] Compare the colors with Zen side by side, in the light and dark themes.
 
 ## Visual
-- [ ] Sidebar footer: replace Downloads with the Library (the workspace icons and the "+" have
-  landed; the collapse button leaves the footer once compact mode gets the first-row button).
+- [ ] Sidebar footer: the Library, the workspace icons and the "+" have landed. Missing: the
+  collapse button leaves the footer once compact mode gets the first-row button.
 - [ ] Page actions and site chip only on sidebar hover (150ms fade); default cursor and 4px inner padding on the idle bar.
 - [ ] Floating bar, what is missing: uppercase shortcut chip, 28px "switch to tab" arrow,
   results frame shadow and radius, translucent background with blur, search mode icon and pill

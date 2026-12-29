@@ -1,0 +1,602 @@
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -9842,4 +9842,6 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+ <translation id="967315194137086689">clear apagar excluir cookies cache histórico</translation>
+ <translation id="7302999361397024774">Renomear guia</translation>
+ <translation id="1041792115434131215">Nome da guia</translation>
++<translation id="7814984987075446369">Ir para a guia que toca <ph name="TITLE"/></translation>
++<translation id="9203478404496196495">Ativar som da guia</translation>
+ </translationbundle>
+\ No newline at end of file
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -849,4 +849,25 @@
+   <message name="IDS_SORA_TAB_NAME_FIELD" desc="Accessible name of the field in which the user types a name for the tab.">
+     Tab name
+   </message>
++  <message name="IDS_SORA_MEDIA_GO_TO_TAB" desc="Accessible name of the button, in the sidebar's media controls, that goes to the tab that plays the media.">
++    Go to the tab playing <ph name="TITLE">$1<ex>Bohemian Rhapsody</ex></ph>
++  </message>
++  <message name="IDS_SORA_MEDIA_PLAY" desc="Tooltip of the button, in the sidebar's media controls, that resumes the media.">
++    Play
++  </message>
++  <message name="IDS_SORA_MEDIA_PAUSE" desc="Tooltip of the button, in the sidebar's media controls, that pauses the media.">
++    Pause
++  </message>
++  <message name="IDS_SORA_MEDIA_PREVIOUS" desc="Tooltip of the button, in the sidebar's media controls, that goes to the previous track.">
++    Previous track
++  </message>
++  <message name="IDS_SORA_MEDIA_NEXT" desc="Tooltip of the button, in the sidebar's media controls, that goes to the next track.">
++    Next track
++  </message>
++  <message name="IDS_SORA_MEDIA_MUTE" desc="Tooltip of the button, in the sidebar's media controls, that mutes the tab.">
++    Mute tab
++  </message>
++  <message name="IDS_SORA_MEDIA_UNMUTE" desc="Tooltip of the button, in the sidebar's media controls, that unmutes the tab.">
++    Unmute tab
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+@@ -71,6 +71,7 @@
+ #include "ui/views/controls/button/label_button.h"
+ #include "chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h"
+ #include "chrome/browser/ui/views/tabs/vertical/top_container_button.h"
++#include "chrome/browser/ui/views/tabs/vertical/sora_media_bar.h"
+ #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h"
+ #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_focus_swipe_controller.h"
+ #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_top_container.h"
+@@ -221,6 +222,7 @@ constexpr base::TimeDelta kSoraWorkspaceSwitchDuration =
+ constexpr gfx::Tween::Type kSoraWorkspaceSwitchTween = gfx::Tween::EASE_OUT_3;
+ 
+ constexpr int kSoraNavigationRowTop = 4;
++constexpr int kSoraMediaBarTop = 4;
+ constexpr int kSoraNewTabRowMargin = 2;
+ constexpr int kSoraNewTabRowPadding = 8;
+ constexpr int kSoraNewTabRowIconSize = 16;
+@@ -594,6 +596,15 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+         views::kMarginsKey, gfx::Insets::VH(0, region_horizontal_padding));
+   }
+ 
++  sora_media_bar_ = content_area_view_->AddChildViewAt(
++      std::make_unique<SoraMediaBar>(
++          browser_view->browser()->GetTabStripModel()),
++      *content_area_view_->GetIndexOf(bottom_button_container_));
++  sora_media_bar_->SetProperty(
++      views::kMarginsKey,
++      gfx::Insets::TLBR(kSoraMediaBarTop, region_horizontal_padding, 0,
++                        region_horizontal_padding));
++
+   gemini_button_ =
+       content_area_view_->AddChildView(std::make_unique<views::View>());
+ 
+@@ -1462,6 +1473,7 @@ void VerticalTabStripRegionView::UpdateSoraTabListRows(bool collapsed) {
+   sora_new_tab_row_->SetVisible(show_rows);
+   sora_workspace_indicator_->SetVisible(
+       show_rows && sora_workspace_indicator_->HasWorkspace());
++  sora_media_bar_->SetCollapsed(collapsed);
+   if (sora_kairi_tabs_row_) {
+     sora_kairi_tabs_row_->SetVisible(
+         !collapsed &&
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
+@@ -41,6 +41,7 @@
+ 
+ class BrowserView;
+ class SoraWorkspaceCreator;
++class SoraMediaBar;
+ class SoraWorkspaceIndicator;
+ class SoraWorkspacesController;
+ class VerticalTabStripTopContainer;
+@@ -294,6 +295,7 @@ class VerticalTabStripRegionView final
+   raw_ptr<SoraWorkspaceIndicator> sora_workspace_indicator_ = nullptr;
+   raw_ptr<SoraWorkspaceCreator> sora_workspace_creator_ = nullptr;
+   raw_ptr<views::View> sora_kairi_tabs_row_ = nullptr;
++  raw_ptr<SoraMediaBar> sora_media_bar_ = nullptr;
+   base::CallbackListSubscription sora_workspace_create_subscription_;
+   raw_ptr<views::View> sora_new_tab_row_ = nullptr;
+   base::CallbackListSubscription sora_new_tab_row_pressed_subscription_;
+diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
+--- a/chrome/browser/ui/views/tabs/vertical/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
+@@ -7,6 +7,7 @@ import("//chrome/common/features.gni")
+ 
+ source_set("vertical") {
+   sources = [
++    "sora_media_bar.h",
+     "sora_workspace_views.h",
+     "sora_workspaces_controller.h",
+     "top_container_button.h",
+@@ -44,6 +45,7 @@ source_set("vertical") {
+ 
+ source_set("impl") {
+   sources = [
++    "sora_media_bar.cc",
+     "sora_workspace_views.cc",
+     "sora_workspaces_controller.cc",
+     "top_container_button.cc",
+@@ -96,6 +98,8 @@ source_set("impl") {
+     "//components/tabs:impl",
+     "//components/vector_icons",
+     "//content/public/browser",
++    "//services/media_session/public/cpp",
++    "//services/media_session/public/mojom",
+     "//services/network/public/mojom",
+     "//skia",
+     "//third_party/abseil-cpp:absl",
+diff --git a/chrome/browser/ui/views/tabs/vertical/sora_media_bar.cc b/chrome/browser/ui/views/tabs/vertical/sora_media_bar.cc
+--- /dev/null
++++ b/chrome/browser/ui/views/tabs/vertical/sora_media_bar.cc
+@@ -0,0 +1,373 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/views/tabs/vertical/sora_media_bar.h"
++
++#include <algorithm>
++#include <optional>
++#include <string>
++#include <utility>
++#include <vector>
++
++#include "base/functional/bind.h"
++#include "base/time/time.h"
++#include "chrome/browser/ui/color/chrome_color_id.h"
++#include "chrome/browser/ui/tab_ui_helper.h"
++#include "chrome/browser/ui/tabs/tab_muted_utils.h"
++#include "chrome/browser/ui/tabs/tab_strip_model.h"
++#include "chrome/browser/ui/tabs/tab_strip_user_gesture_details.h"
++#include "chrome/browser/ui/views/tabs/vertical/top_container_button.h"
++#include "chrome/grit/generated_resources.h"
++#include "components/tabs/public/tab_interface.h"
++#include "components/vector_icons/vector_icons.h"
++#include "content/public/browser/media_session.h"
++#include "content/public/browser/web_contents.h"
++#include "content/public/browser/web_contents_observer.h"
++#include "mojo/public/cpp/bindings/receiver.h"
++#include "services/media_session/public/cpp/media_metadata.h"
++#include "services/media_session/public/mojom/media_session.mojom.h"
++#include "ui/base/l10n/l10n_util.h"
++#include "ui/base/metadata/metadata_impl_macros.h"
++#include "ui/base/models/image_model.h"
++#include "ui/color/color_id.h"
++#include "ui/gfx/geometry/insets.h"
++#include "ui/gfx/geometry/size.h"
++#include "ui/gfx/text_constants.h"
++#include "ui/gfx/vector_icon_types.h"
++#include "ui/views/accessibility/view_accessibility.h"
++#include "ui/views/background.h"
++#include "ui/views/border.h"
++#include "ui/views/controls/button/label_button.h"
++#include "ui/views/controls/highlight_path_generator.h"
++#include "ui/views/layout/flex_layout_types.h"
++#include "ui/views/view_class_properties.h"
++
++namespace {
++
++constexpr int kButtonSize = 28;
++constexpr int kIconSize = 16;
++constexpr int kRadius = 8;
++constexpr gfx::Insets kPadding = gfx::Insets::VH(4, 4);
++constexpr gfx::Insets kTitlePadding = gfx::Insets::VH(4, 6);
++
++}  // namespace
++
++// Follows the media of a tab.
++class SoraMediaBar::TabMedia
++    : public content::WebContentsObserver,
++      public media_session::mojom::MediaSessionObserver {
++ public:
++  TabMedia(content::WebContents* contents, SoraMediaBar* bar)
++      : content::WebContentsObserver(contents), bar_(bar) {
++    if (content::MediaSession* const session =
++            content::MediaSession::GetIfExists(contents)) {
++      MediaSessionCreated(session);
++    }
++  }
++  TabMedia(const TabMedia&) = delete;
++  TabMedia& operator=(const TabMedia&) = delete;
++  ~TabMedia() override = default;
++
++  bool IsControllable() const { return controllable_; }
++  bool IsPlaying() const { return playing_; }
++  base::TimeTicks last_played() const { return last_played_; }
++  const std::u16string& title() const { return title_; }
++  const std::u16string& artist() const { return artist_; }
++  bool Has(media_session::mojom::MediaSessionAction action) const {
++    return std::ranges::contains(actions_, action);
++  }
++
++  // content::WebContentsObserver:
++  void MediaSessionCreated(content::MediaSession* session) override {
++    receiver_.reset();
++    session->AddObserver(receiver_.BindNewPipeAndPassRemote());
++  }
++  void DidUpdateAudioMutingState(bool muted) override { bar_->Update(); }
++
++  // media_session::mojom::MediaSessionObserver:
++  void MediaSessionInfoChanged(
++      media_session::mojom::MediaSessionInfoPtr info) override {
++    const bool playing =
++        info && info->playback_state ==
++                    media_session::mojom::MediaPlaybackState::kPlaying;
++    controllable_ =
++        info && info->is_controllable &&
++        info->state !=
++            media_session::mojom::MediaSessionInfo::SessionState::kInactive;
++    if (playing && !playing_) {
++      last_played_ = base::TimeTicks::Now();
++    }
++    playing_ = playing;
++    bar_->Update();
++  }
++  void MediaSessionMetadataChanged(
++      const std::optional<media_session::MediaMetadata>& metadata) override {
++    title_ = metadata ? metadata->title : std::u16string();
++    artist_ = metadata ? metadata->artist : std::u16string();
++    bar_->Update();
++  }
++  void MediaSessionActionsChanged(
++      const std::vector<media_session::mojom::MediaSessionAction>& actions)
++      override {
++    actions_ = actions;
++    bar_->Update();
++  }
++  void MediaSessionImagesChanged(
++      const base::flat_map<media_session::mojom::MediaSessionImageType,
++                           std::vector<media_session::MediaImage>>& images)
++      override {}
++  void MediaSessionPositionChanged(
++      const std::optional<media_session::MediaPosition>& position) override {}
++
++ private:
++  const raw_ptr<SoraMediaBar> bar_;
++  bool controllable_ = false;
++  bool playing_ = false;
++  base::TimeTicks last_played_;
++  std::u16string title_;
++  std::u16string artist_;
++  std::vector<media_session::mojom::MediaSessionAction> actions_;
++  mojo::Receiver<media_session::mojom::MediaSessionObserver> receiver_{this};
++};
++
++SoraMediaBar::SoraMediaBar(TabStripModel* model) : model_(model) {
++  SetOrientation(views::LayoutOrientation::kVertical);
++  SetCrossAxisAlignment(views::LayoutAlignment::kStretch);
++  SetInteriorMargin(kPadding);
++  SetVisible(false);
++
++  title_button_ = AddChildView(std::make_unique<views::LabelButton>(
++      base::BindRepeating(&SoraMediaBar::GoToTab, base::Unretained(this))));
++  title_button_->SetHorizontalAlignment(gfx::ALIGN_LEFT);
++  title_button_->SetBorder(views::CreateEmptyBorder(kTitlePadding));
++  title_button_->SetImageLabelSpacing(kTitlePadding.left());
++  title_button_->SetElideBehavior(gfx::ELIDE_TAIL);
++  // Otherwise a long title makes the sidebar wider.
++  title_button_->SetMinSize(gfx::Size(0, kButtonSize));
++  title_button_->SetMaxSize(gfx::Size(1, kButtonSize));
++  title_button_->SetProperty(
++      views::kFlexBehaviorKey,
++      views::FlexSpecification(views::LayoutOrientation::kHorizontal,
++                               views::MinimumFlexSizeRule::kScaleToZero));
++
++  auto* const row = AddChildView(std::make_unique<views::FlexLayoutView>());
++  row->SetMainAxisAlignment(views::LayoutAlignment::kCenter);
++  previous_button_ =
++      AddButton(row, base::BindRepeating(&SoraMediaBar::PreviousTrack,
++                                         base::Unretained(this)));
++  play_button_ = AddButton(row, base::BindRepeating(&SoraMediaBar::PlayOrPause,
++                                                    base::Unretained(this)));
++  next_button_ = AddButton(row, base::BindRepeating(&SoraMediaBar::NextTrack,
++                                                    base::Unretained(this)));
++  mute_button_ = AddButton(row, base::BindRepeating(&SoraMediaBar::ToggleMute,
++                                                    base::Unretained(this)));
++  SetButton(previous_button_, vector_icons::kSkipPreviousIcon,
++            IDS_SORA_MEDIA_PREVIOUS);
++  SetButton(next_button_, vector_icons::kSkipNextIcon, IDS_SORA_MEDIA_NEXT);
++
++  for (int i = 0; i < model_->count(); ++i) {
++    AddTab(model_->GetWebContentsAt(i));
++  }
++  model_->AddObserver(this);
++  Update();
++}
++
++SoraMediaBar::~SoraMediaBar() {
++  model_->RemoveObserver(this);
++}
++
++views::LabelButton* SoraMediaBar::play_button() {
++  return play_button_;
++}
++
++void SoraMediaBar::SetCollapsed(bool collapsed) {
++  if (collapsed_ == collapsed) {
++    return;
++  }
++  collapsed_ = collapsed;
++  SetInteriorMargin(collapsed ? gfx::Insets() : kPadding);
++  Update();
++}
++
++void SoraMediaBar::OnTabStripModelChanged(
++    TabStripModel* tab_strip_model,
++    const TabStripModelChange& change,
++    const TabStripSelectionChange& selection) {
++  switch (change.type()) {
++    case TabStripModelChange::kInserted:
++      for (const auto& tab : change.GetInsert()->contents) {
++        AddTab(tab.contents);
++      }
++      break;
++    case TabStripModelChange::kRemoved:
++      for (const auto& tab : change.GetRemove()->contents) {
++        RemoveTab(tab.contents);
++      }
++      break;
++    case TabStripModelChange::kReplaced:
++      RemoveTab(change.GetReplace()->old_contents);
++      AddTab(change.GetReplace()->new_contents);
++      break;
++    case TabStripModelChange::kMoved:
++    case TabStripModelChange::kSelectionOnly:
++      break;
++  }
++  Update();
++}
++
++void SoraMediaBar::OnThemeChanged() {
++  views::FlexLayoutView::OnThemeChanged();
++  SetBackground(views::CreateRoundedRectBackground(
++      kColorTabBackgroundInactiveHoverFrameActive, kRadius));
++  title_button_->SetEnabledTextColors(
++      ui::ColorVariant(kColorTabForegroundInactiveFrameActive));
++}
++
++TopContainerButton* SoraMediaBar::AddButton(views::View* row,
++                                            base::RepeatingClosure callback) {
++  auto* const button = row->AddChildView(std::make_unique<TopContainerButton>());
++  button->SetIconSize(kIconSize);
++  button->SetPreferredSize(gfx::Size(kButtonSize, kButtonSize));
++  button->SetCallback(std::move(callback));
++  views::InstallRoundRectHighlightPathGenerator(button, gfx::Insets(), kRadius);
++  return button;
++}
++
++void SoraMediaBar::SetButton(TopContainerButton* button,
++                             const gfx::VectorIcon& icon,
++                             int name_id) {
++  button->UpdateIcon(ui::ImageModel::FromVectorIcon(icon, ui::kColorIcon));
++  const std::u16string name = l10n_util::GetStringUTF16(name_id);
++  button->SetTooltipText(name);
++  button->GetViewAccessibility().SetName(name);
++}
++
++void SoraMediaBar::AddTab(content::WebContents* contents) {
++  tabs_[contents] = std::make_unique<TabMedia>(contents, this);
++}
++
++void SoraMediaBar::RemoveTab(content::WebContents* contents) {
++  if (controlled_ == contents) {
++    controlled_ = nullptr;
++  }
++  tabs_.erase(contents);
++}
++
++void SoraMediaBar::Update() {
++  const TabMedia* media = nullptr;
++  content::WebContents* controlled = nullptr;
++  for (const auto& [contents, tab_media] : tabs_) {
++    if (!tab_media->IsControllable() || tab_media->last_played().is_null()) {
++      continue;
++    }
++    // What the user sees has its own controls.
++    const tabs::TabInterface* const tab =
++        tabs::TabInterface::MaybeGetFromContents(contents);
++    if (!tab || tab->IsVisible()) {
++      continue;
++    }
++    // One that plays goes before those paused.
++    if (!media ||
++        std::pair(tab_media->IsPlaying(), tab_media->last_played()) >
++            std::pair(media->IsPlaying(), media->last_played())) {
++      media = tab_media.get();
++      controlled = contents;
++    }
++  }
++  controlled_ = controlled;
++  if (GetVisible() != !!media) {
++    SetVisible(!!media);
++  }
++  if (!media) {
++    return;
++  }
++
++  const TabUIHelper* const tab_ui_helper =
++      TabUIHelper::From(tabs::TabInterface::GetFromContents(controlled));
++  std::u16string title = media->title();
++  if (title.empty()) {
++    title = tab_ui_helper->GetTitle();
++  }
++  title_button_->SetText(title);
++  title_button_->SetImageModel(
++      views::Button::STATE_NORMAL,
++      const_cast<TabUIHelper*>(tab_ui_helper)->GetFavicon());
++  title_button_->SetTooltipText(
++      media->artist().empty() ? title : title + u" – " + media->artist());
++  title_button_->GetViewAccessibility().SetName(
++      l10n_util::GetStringFUTF16(IDS_SORA_MEDIA_GO_TO_TAB, title));
++  title_button_->SetVisible(!collapsed_);
++
++  using Action = media_session::mojom::MediaSessionAction;
++  previous_button_->SetVisible(!collapsed_ &&
++                               media->Has(Action::kPreviousTrack));
++  next_button_->SetVisible(!collapsed_ && media->Has(Action::kNextTrack));
++  mute_button_->SetVisible(!collapsed_);
++  if (media->IsPlaying()) {
++    SetButton(play_button_, vector_icons::kPauseIcon, IDS_SORA_MEDIA_PAUSE);
++  } else {
++    SetButton(play_button_, vector_icons::kPlayArrowIcon, IDS_SORA_MEDIA_PLAY);
++  }
++  if (collapsed_) {
++    play_button_->SetTooltipText(title);
++  }
++  if (controlled->IsAudioMuted()) {
++    SetButton(mute_button_, vector_icons::kVolumeOffIcon,
++              IDS_SORA_MEDIA_UNMUTE);
++  } else {
++    SetButton(mute_button_, vector_icons::kVolumeUpIcon, IDS_SORA_MEDIA_MUTE);
++  }
++}
++
++void SoraMediaBar::GoToTab() {
++  const int index =
++      controlled_ ? model_->GetIndexOfWebContents(controlled_) : -1;
++  if (index >= 0) {
++    model_->ActivateTabAt(
++        index, TabStripUserGestureDetails(
++                   TabStripUserGestureDetails::GestureType::kMouse));
++  }
++}
++
++void SoraMediaBar::PlayOrPause() {
++  if (!controlled_) {
++    return;
++  }
++  content::MediaSession* const session =
++      content::MediaSession::GetIfExists(controlled_);
++  if (!session) {
++    return;
++  }
++  if (tabs_.at(controlled_)->IsPlaying()) {
++    session->Suspend(media_session::mojom::MediaSession::SuspendType::kUI);
++  } else {
++    session->Resume(media_session::mojom::MediaSession::SuspendType::kUI);
++  }
++}
++
++void SoraMediaBar::PreviousTrack() {
++  if (content::MediaSession* const session =
++          controlled_ ? content::MediaSession::GetIfExists(controlled_)
++                      : nullptr) {
++    session->PreviousTrack();
++  }
++}
++
++void SoraMediaBar::NextTrack() {
++  if (content::MediaSession* const session =
++          controlled_ ? content::MediaSession::GetIfExists(controlled_)
++                      : nullptr) {
++    session->NextTrack();
++  }
++}
++
++void SoraMediaBar::ToggleMute() {
++  if (controlled_) {
++    SetTabAudioMuted(controlled_, !controlled_->IsAudioMuted(),
++                     TabMutedReason::kAudioIndicator, std::string());
++  }
++}
++
++BEGIN_METADATA(SoraMediaBar)
++END_METADATA
+diff --git a/chrome/browser/ui/views/tabs/vertical/sora_media_bar.h b/chrome/browser/ui/views/tabs/vertical/sora_media_bar.h
+--- /dev/null
++++ b/chrome/browser/ui/views/tabs/vertical/sora_media_bar.h
+@@ -0,0 +1,91 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_VIEWS_TABS_VERTICAL_SORA_MEDIA_BAR_H_
++#define CHROME_BROWSER_UI_VIEWS_TABS_VERTICAL_SORA_MEDIA_BAR_H_
++
++#include <map>
++#include <memory>
++
++#include "base/memory/raw_ptr.h"
++#include "chrome/browser/ui/tabs/tab_strip_model_observer.h"
++#include "ui/base/metadata/metadata_header_macros.h"
++#include "ui/views/layout/flex_layout_view.h"
++
++class TabStripModel;
++class TopContainerButton;
++
++namespace content {
++class WebContents;
++}  // namespace content
++
++namespace gfx {
++struct VectorIcon;
++}  // namespace gfx
++
++namespace views {
++class LabelButton;
++}  // namespace views
++
++// Controls, at the bottom of the sidebar, for the media of a tab that isn't the
++// active one: the one that last started to play. A click on its title goes to
++// the tab. In the collapsed sidebar, only the play button.
++class SoraMediaBar : public views::FlexLayoutView,
++                     public TabStripModelObserver {
++  METADATA_HEADER(SoraMediaBar, views::FlexLayoutView)
++
++ public:
++  explicit SoraMediaBar(TabStripModel* model);
++  SoraMediaBar(const SoraMediaBar&) = delete;
++  SoraMediaBar& operator=(const SoraMediaBar&) = delete;
++  ~SoraMediaBar() override;
++
++  void SetCollapsed(bool collapsed);
++
++  // The tab that the controls are for, or null when they are hidden.
++  content::WebContents* controlled() const { return controlled_; }
++  views::LabelButton* title_button() { return title_button_; }
++  views::LabelButton* play_button();
++
++  // TabStripModelObserver:
++  void OnTabStripModelChanged(
++      TabStripModel* tab_strip_model,
++      const TabStripModelChange& change,
++      const TabStripSelectionChange& selection) override;
++
++  // views::FlexLayoutView:
++  void OnThemeChanged() override;
++
++ private:
++  class TabMedia;
++
++  TopContainerButton* AddButton(views::View* row,
++                                base::RepeatingClosure callback);
++  void SetButton(TopContainerButton* button,
++                 const gfx::VectorIcon& icon,
++                 int name_id);
++
++  void AddTab(content::WebContents* contents);
++  void RemoveTab(content::WebContents* contents);
++
++  void Update();
++  void GoToTab();
++  void PlayOrPause();
++  void PreviousTrack();
++  void NextTrack();
++  void ToggleMute();
++
++  const raw_ptr<TabStripModel> model_;
++  std::map<content::WebContents*, std::unique_ptr<TabMedia>> tabs_;
++  raw_ptr<content::WebContents> controlled_ = nullptr;
++  bool collapsed_ = false;
++
++  raw_ptr<views::LabelButton> title_button_ = nullptr;
++  raw_ptr<TopContainerButton> previous_button_ = nullptr;
++  raw_ptr<TopContainerButton> play_button_ = nullptr;
++  raw_ptr<TopContainerButton> next_button_ = nullptr;
++  raw_ptr<TopContainerButton> mute_button_ = nullptr;
++};
++
++#endif  // CHROME_BROWSER_UI_VIEWS_TABS_VERTICAL_SORA_MEDIA_BAR_H_

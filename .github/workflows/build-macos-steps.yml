@@ -47,7 +47,7 @@ jobs:
       - name: Prepare Xcode
         run: ./github_prepare_xcode.sh
       - name: Disable Spotlight
-        run: sudo mdutil -a -i off
+        run: sudo mdutil -a -i off || true  # Only saves time
       - name: Setup Python 3.13 (latest for depot_tools to work)
         uses: actions/setup-python@v7
         with:
@@ -88,7 +88,7 @@ jobs:
       - name: Prepare Xcode
         run: ./github_prepare_xcode.sh
       - name: Disable Spotlight
-        run: sudo mdutil -a -i off
+        run: sudo mdutil -a -i off || true  # Only saves time
       - name: Setup Environment and Toolchain
         run: ./github_setup_env_toolchain.sh ${{ inputs.arch }} | tee -a github_actions_setup_env_toolchain.log
       - name: Download resources
@@ -153,7 +153,7 @@ jobs:
       - name: Prepare Xcode
         run: ./github_prepare_xcode.sh
       - name: Disable spotlight
-        run: sudo mdutil -a -i off
+        run: sudo mdutil -a -i off || true  # Only saves time
       - name: Get previous logs
         uses: actions/download-artifact@v8
         with:
@@ -219,7 +219,7 @@ jobs:
       - name: Prepare Xcode
         run: ./github_prepare_xcode.sh
       - name: Disable spotlight
-        run: sudo mdutil -a -i off
+        run: sudo mdutil -a -i off || true  # Only saves time
       - name: Get previous logs
         uses: actions/download-artifact@v8
         with:
@@ -285,7 +285,7 @@ jobs:
       - name: Prepare Xcode
         run: ./github_prepare_xcode.sh
       - name: Disable spotlight
-        run: sudo mdutil -a -i off
+        run: sudo mdutil -a -i off || true  # Only saves time
       - name: Get previous logs
         uses: actions/download-artifact@v8
         with:
@@ -351,7 +351,7 @@ jobs:
       - name: Prepare Xcode
         run: ./github_prepare_xcode.sh
       - name: Disable spotlight
-        run: sudo mdutil -a -i off
+        run: sudo mdutil -a -i off || true  # Only saves time
       - name: Get previous logs
         uses: actions/download-artifact@v8
         with:
@@ -417,7 +417,7 @@ jobs:
       - name: Prepare Xcode
         run: ./github_prepare_xcode.sh
       - name: Disable spotlight
-        run: sudo mdutil -a -i off
+        run: sudo mdutil -a -i off || true  # Only saves time
       - name: Get previous logs
         uses: actions/download-artifact@v8
         with:
@@ -483,7 +483,7 @@ jobs:
       - name: Prepare Xcode
         run: ./github_prepare_xcode.sh
       - name: Disable spotlight
-        run: sudo mdutil -a -i off
+        run: sudo mdutil -a -i off || true  # Only saves time
       - name: Get previous logs
         uses: actions/download-artifact@v8
         with:
@@ -549,7 +549,7 @@ jobs:
       - name: Prepare Xcode
         run: ./github_prepare_xcode.sh
       - name: Disable spotlight
-        run: sudo mdutil -a -i off
+        run: sudo mdutil -a -i off || true  # Only saves time
       - name: Get previous logs
         uses: actions/download-artifact@v8
         with:
@@ -615,7 +615,7 @@ jobs:
       - name: Prepare Xcode
         run: ./github_prepare_xcode.sh
       - name: Disable spotlight
-        run: sudo mdutil -a -i off
+        run: sudo mdutil -a -i off || true  # Only saves time
       - name: Get previous logs
         uses: actions/download-artifact@v8
         with:
@@ -681,7 +681,7 @@ jobs:
       - name: Prepare Xcode
         run: ./github_prepare_xcode.sh
       - name: Disable spotlight
-        run: sudo mdutil -a -i off
+        run: sudo mdutil -a -i off || true  # Only saves time
       - name: Get previous logs
         uses: actions/download-artifact@v8
         with:
@@ -747,7 +747,7 @@ jobs:
       - name: Prepare Xcode
         run: ./github_prepare_xcode.sh
       - name: Disable spotlight
-        run: sudo mdutil -a -i off
+        run: sudo mdutil -a -i off || true  # Only saves time
       - name: Get previous logs
         uses: actions/download-artifact@v8
         with:
@@ -813,7 +813,7 @@ jobs:
       - name: Prepare Xcode
         run: ./github_prepare_xcode.sh
       - name: Disable spotlight
-        run: sudo mdutil -a -i off
+        run: sudo mdutil -a -i off || true  # Only saves time
       - name: Get previous logs
         uses: actions/download-artifact@v8
         with:
@@ -879,7 +879,7 @@ jobs:
       - name: Prepare Xcode
         run: ./github_prepare_xcode.sh
       - name: Disable spotlight
-        run: sudo mdutil -a -i off
+        run: sudo mdutil -a -i off || true  # Only saves time
       - name: Get previous logs
         uses: actions/download-artifact@v8
         with:
@@ -945,7 +945,7 @@ jobs:
       - name: Prepare Xcode
         run: ./github_prepare_xcode.sh
       - name: Disable spotlight
-        run: sudo mdutil -a -i off
+        run: sudo mdutil -a -i off || true  # Only saves time
       - name: Get previous logs
         uses: actions/download-artifact@v8
         with:
@@ -1011,7 +1011,7 @@ jobs:
       - name: Prepare Xcode
         run: ./github_prepare_xcode.sh
       - name: Disable spotlight
-        run: sudo mdutil -a -i off
+        run: sudo mdutil -a -i off || true  # Only saves time
       - name: Get previous logs
         uses: actions/download-artifact@v8
         with:
@@ -1077,7 +1077,7 @@ jobs:
       - name: Prepare Xcode
         run: ./github_prepare_xcode.sh
       - name: Disable spotlight
-        run: sudo mdutil -a -i off
+        run: sudo mdutil -a -i off || true  # Only saves time
       - name: Get previous logs
         uses: actions/download-artifact@v8
         with:
@@ -1143,7 +1143,7 @@ jobs:
       - name: Prepare Xcode
         run: ./github_prepare_xcode.sh
       - name: Disable spotlight
-        run: sudo mdutil -a -i off
+        run: sudo mdutil -a -i off || true  # Only saves time
       - name: Get previous logs
         uses: actions/download-artifact@v8
         with:
@@ -1209,7 +1209,7 @@ jobs:
       - name: Prepare Xcode
         run: ./github_prepare_xcode.sh
       - name: Disable spotlight
-        run: sudo mdutil -a -i off
+        run: sudo mdutil -a -i off || true  # Only saves time
       - name: Get previous logs
         uses: actions/download-artifact@v8
         with:
@@ -1275,7 +1275,7 @@ jobs:
       - name: Prepare Xcode
         run: ./github_prepare_xcode.sh
       - name: Disable spotlight
-        run: sudo mdutil -a -i off
+        run: sudo mdutil -a -i off || true  # Only saves time
       - name: Get previous logs
         uses: actions/download-artifact@v8
         with:
@@ -1341,7 +1341,7 @@ jobs:
       - name: Prepare Xcode
         run: ./github_prepare_xcode.sh
       - name: Disable spotlight
-        run: sudo mdutil -a -i off
+        run: sudo mdutil -a -i off || true  # Only saves time
       - name: Get previous logs
         uses: actions/download-artifact@v8
         with:

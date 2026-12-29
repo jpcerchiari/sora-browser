@@ -84,6 +84,17 @@ Every feature below is in the Windows build. The reference visual specification 
 | Glance | `Alt` + click opens a link in a card over the current page, without a new tab. |
 | Split view | Two tabs side by side, each in its own card. |
 | Compact mode | The sidebar collapses and comes back as a floating panel. |
+| Library | Downloads, bookmarks and history in one panel, with one search. |
+| Media controls | The tab that plays out of sight, at the bottom of the sidebar. |
+| Small window | Links from other apps open in a window to read and close (off by default). |
+
+### Sora features
+
+| Feature | Description |
+| --- | --- |
+| Web chats | ChatGPT, Claude, Gemini and others in a panel over the page, each with its own cookies. |
+| Local translation | Pages are translated on the computer, with the models of Firefox. |
+| Commands | The address bar runs Sora's commands: type `>` to list them. |
 
 The remaining work for each feature is listed in the [roadmap](roadmap/README.md).
 
@@ -191,6 +202,9 @@ suggestions are welcome in the [issues](../../issues). Before proposing a patch,
   MPL-2.0 license and its original header.
 - **[Helium](https://github.com/imputnet/helium)**: the inspiration for how the project is
   organized.
+- **[Bergamot Translator](https://github.com/browsermt/bergamot-translator)** and
+  **[Firefox's translation models](https://github.com/mozilla/translations)** (MPL-2.0): the local
+  translation.
 
 ## License
 

@@ -1,0 +1,864 @@
+diff --git a/chrome/app/chrome_command_ids.h b/chrome/app/chrome_command_ids.h
+--- a/chrome/app/chrome_command_ids.h
++++ b/chrome/app/chrome_command_ids.h
+@@ -134,6 +134,7 @@
+ // 34121 is the archived tabs submenu (app_menu_model.cc).
+ #define IDC_SORA_TOGGLE_COMPACT_MODE  34122
+ #define IDC_SORA_CHATS                34123
++#define IDC_SORA_LIBRARY              34124
+ 
+ // Page-related commands
+ #define IDC_BOOKMARK_THIS_TAB           35000
+diff --git a/chrome/app/resources/generated_resources_pt-BR.xtb b/chrome/app/resources/generated_resources_pt-BR.xtb
+--- a/chrome/app/resources/generated_resources_pt-BR.xtb
++++ b/chrome/app/resources/generated_resources_pt-BR.xtb
+@@ -9867,4 +9867,7 @@ Isso pode incluir informações sobre softwares instalados, arquivos, seu navega
+ <translation id="7598607036462968044">Levar esta página para a janela do Sora (Ctrl+O)</translation>
+ <translation id="6786635237316285560">Abrir links de outros apps em uma janela pequena</translation>
+ <translation id="5774056126524390756">Para ler e fechar, ou levar para uma guia. Sites que têm um espaço continuam abrindo nele</translation>
++<translation id="5580000943347215299">Biblioteca</translation>
++<translation id="3778830917191620815">downloads favoritos histórico library</translation>
++<translation id="8365817218327161834">Buscar em downloads, favoritos e histórico</translation>
+ </translationbundle>
+\ No newline at end of file
+diff --git a/chrome/app/sora_strings.grdp b/chrome/app/sora_strings.grdp
+--- a/chrome/app/sora_strings.grdp
++++ b/chrome/app/sora_strings.grdp
+@@ -966,4 +966,28 @@
+   <message name="IDS_SORA_SETTINGS_LITTLE_WINDOW_DESCRIPTION" desc="The small window that opens a link from another app: description of that toggle.">
+     To read and close, or move to a tab. Sites that have a space still open there
+   </message>
++  <message name="IDS_SORA_SHORTCUT_LIBRARY" desc="The Library, a bubble with the latest downloads, bookmarks and history: its name, also of the command and the button that open it.">
++    Library
++  </message>
++  <message name="IDS_SORA_COMMAND_LIBRARY_WORDS" desc="The Library, a bubble with the latest downloads, bookmarks and history: other words that find the command in the address bar, separated by spaces. Not shown. Keep the English words and add those of the language.">
++    downloads bookmarks history
++  </message>
++  <message name="IDS_SORA_LIBRARY_SEARCH" desc="The Library, a bubble with the latest downloads, bookmarks and history: placeholder of the search field.">
++    Search downloads, bookmarks and history
++  </message>
++  <message name="IDS_SORA_LIBRARY_DOWNLOADS" desc="The Library, a bubble with the latest downloads, bookmarks and history: heading.">
++    Downloads
++  </message>
++  <message name="IDS_SORA_LIBRARY_BOOKMARKS" desc="The Library, a bubble with the latest downloads, bookmarks and history: heading.">
++    Bookmarks
++  </message>
++  <message name="IDS_SORA_LIBRARY_HISTORY" desc="The Library, a bubble with the latest downloads, bookmarks and history: heading.">
++    History
++  </message>
++  <message name="IDS_SORA_LIBRARY_SHOW_ALL" desc="The Library, a bubble with the latest downloads, bookmarks and history: link, next to a heading, to the full page.">
++    Show all
++  </message>
++  <message name="IDS_SORA_LIBRARY_SHOW_IN_FOLDER" desc="The Library, a bubble with the latest downloads, bookmarks and history: button that shows a downloaded file in its folder.">
++    Show in folder
++  </message>
+ </grit-part>
+diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
+--- a/chrome/browser/ui/BUILD.gn
++++ b/chrome/browser/ui/BUILD.gn
+@@ -681,6 +681,7 @@ if (!is_android) {
+       ":accelerator_table",
+       ":sora_chats_host",
+       ":sora_keyboard_shortcuts",
++      ":sora_library_host",
+       ":sora_little_window",
+       ":browser_actions",
+       ":browser_commands",
+@@ -1117,6 +1118,11 @@ source_set("sora_onboarding_assembly") {
+   public_deps = [ "//base" ]
+ }
+ 
++source_set("sora_library_host") {
++  sources = [ "sora_library_host.h" ]
++  public_deps = [ "//base" ]
++}
++
+ source_set("sora_little_window") {
+   sources = [
+     "sora_little_window.cc",
+diff --git a/chrome/browser/ui/actions/chrome_action_id.h b/chrome/browser/ui/actions/chrome_action_id.h
+--- a/chrome/browser/ui/actions/chrome_action_id.h
++++ b/chrome/browser/ui/actions/chrome_action_id.h
+@@ -403,6 +403,7 @@
+   E(kActionSoraRestoreZapped) \
+   E(kActionSoraKairi, IDC_SORA_KAIRI) \
+   E(kActionSoraChats, IDC_SORA_CHATS) \
++  E(kActionSoraLibrary, IDC_SORA_LIBRARY) \
+   E(kActionSoraToggleCompactMode, IDC_SORA_TOGGLE_COMPACT_MODE) \
+   E(kActionSoraSelectWorkspace0, IDC_SORA_SELECT_WORKSPACE_0) \
+   E(kActionSoraSelectWorkspace1, IDC_SORA_SELECT_WORKSPACE_1) \
+diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_actions.cc
+--- a/chrome/browser/ui/browser_actions.cc
++++ b/chrome/browser/ui/browser_actions.cc
+@@ -157,6 +157,7 @@
+ #include "chrome/browser/ui/singleton_tabs.h"
+ #include "chrome/browser/ui/sora_chats_host.h"
+ #include "chrome/browser/ui/sora_kairi_host.h"
++#include "chrome/browser/ui/sora_library_host.h"
+ #include "chrome/browser/ui/tabs/organizer/organizer_panel_controller.h"
+ #include "chrome/browser/ui/tabs/organizer/organizer_panel_utils.h"
+ #include "chrome/browser/ui/tabs/saved_tab_groups/saved_tab_group_utils.h"
+@@ -1718,6 +1719,23 @@ void BrowserActions::InitializeChromeMenuActions() {
+                                                    ui::kColorIcon))
+           .Build());
+ 
++  root_action_item_->AddChild(
++      actions::ActionItem::Builder(
++          base::BindRepeating(
++              [](BrowserWindowInterface* bwi, actions::ActionItem* item,
++                 actions::ActionInvocationContext context) {
++                if (const auto& handler = sora::GetLibraryHandler()) {
++                  handler.Run(bwi);
++                }
++              },
++              bwi))
++          .SetActionId(kActionSoraLibrary)
++          .SetText(l10n_util::GetStringUTF16(IDS_SORA_SHORTCUT_LIBRARY))
++          .SetTooltipText(l10n_util::GetStringUTF16(IDS_SORA_SHORTCUT_LIBRARY))
++          .SetImage(ui::ImageModel::FromVectorIcon(
++              vector_icons::kVideoLibraryIcon, ui::kColorIcon))
++          .Build());
++
+   root_action_item_->AddChild(
+       actions::ActionItem::Builder(
+           base::BindRepeating(
+diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui/browser_command_controller.cc
+--- a/chrome/browser/ui/browser_command_controller.cc
++++ b/chrome/browser/ui/browser_command_controller.cc
+@@ -65,6 +65,7 @@
+ #include "chrome/browser/ui/browser_commands.h"
+ #include "chrome/browser/ui/sora_chats_host.h"
+ #include "chrome/browser/ui/sora_kairi_host.h"
++#include "chrome/browser/ui/sora_library_host.h"
+ #include "chrome/browser/ui/sora_little_window.h"
+ #include "chrome/browser/ui/sora_keyboard_shortcuts.h"
+ #include "chrome/browser/ui/browser_element_identifiers.h"
+@@ -1501,6 +1502,11 @@ void BrowserCommandController::HandleCommandWithDisposition(
+         chats->Toggle(browser_);
+       }
+       break;
++    case IDC_SORA_LIBRARY:
++      if (const auto& handler = sora::GetLibraryHandler()) {
++        handler.Run(browser_);
++      }
++      break;
+     case IDC_SORA_TOGGLE_COMPACT_MODE:
+       ToggleSoraCompactMode(browser_);
+       break;
+@@ -1878,6 +1884,9 @@ void BrowserCommandController::InitCommandState() {
+       IDC_SORA_CHATS,
+       browser_->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL &&
+           !browser_->GetProfile()->IsOffTheRecord());
++  command_updater_->UpdateCommandEnabled(
++      IDC_SORA_LIBRARY,
++      browser_->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL);
+   command_updater_->UpdateCommandEnabled(
+       IDC_SORA_KAIRI,
+       browser_->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL &&
+diff --git a/chrome/browser/ui/browser_element_identifiers.cc b/chrome/browser/ui/browser_element_identifiers.cc
+--- a/chrome/browser/ui/browser_element_identifiers.cc
++++ b/chrome/browser/ui/browser_element_identifiers.cc
+@@ -233,6 +233,7 @@ DEFINE_ELEMENT_IDENTIFIER_VALUE(kVerticalTabStripTopContainerElementId);
+ DEFINE_ELEMENT_IDENTIFIER_VALUE(kVerticalTabTitleElementId);
+ DEFINE_ELEMENT_IDENTIFIER_VALUE(kPageActionGmailOtpOptInElementId);
+ DEFINE_ELEMENT_IDENTIFIER_VALUE(kPageActionWalletReminderNoticeElementId);
++DEFINE_ELEMENT_IDENTIFIER_VALUE(kSoraLibraryButtonElementId);
+ DEFINE_ELEMENT_IDENTIFIER_VALUE(kSoraRestoreZappedElementId);
+ DEFINE_ELEMENT_IDENTIFIER_VALUE(kWebAppUninstallButtonElementId);
+ DEFINE_ELEMENT_IDENTIFIER_VALUE(kWebUIIPHDemoElementIdentifier);
+diff --git a/chrome/browser/ui/browser_element_identifiers.h b/chrome/browser/ui/browser_element_identifiers.h
+--- a/chrome/browser/ui/browser_element_identifiers.h
++++ b/chrome/browser/ui/browser_element_identifiers.h
+@@ -276,6 +276,7 @@ DECLARE_ELEMENT_IDENTIFIER_VALUE(kVerticalTabStripTopContainerElementId);
+ DECLARE_ELEMENT_IDENTIFIER_VALUE(kVerticalTabTitleElementId);
+ DECLARE_ELEMENT_IDENTIFIER_VALUE(kPageActionGmailOtpOptInElementId);
+ DECLARE_ELEMENT_IDENTIFIER_VALUE(kPageActionWalletReminderNoticeElementId);
++DECLARE_ELEMENT_IDENTIFIER_VALUE(kSoraLibraryButtonElementId);
+ DECLARE_ELEMENT_IDENTIFIER_VALUE(kSoraRestoreZappedElementId);
+ DECLARE_ELEMENT_IDENTIFIER_VALUE(kWebAppUninstallButtonElementId);
+ DECLARE_ELEMENT_IDENTIFIER_VALUE(kWebUIIPHDemoElementIdentifier);
+diff --git a/chrome/browser/ui/sora_keyboard_shortcuts.cc b/chrome/browser/ui/sora_keyboard_shortcuts.cc
+--- a/chrome/browser/ui/sora_keyboard_shortcuts.cc
++++ b/chrome/browser/ui/sora_keyboard_shortcuts.cc
+@@ -24,6 +24,7 @@ namespace {
+ constexpr CustomizableCommand kCommands[] = {
+     {IDC_SORA_KAIRI, IDS_SORA_SHORTCUT_KAIRI},
+     {IDC_SORA_CHATS, IDS_SORA_SHORTCUT_CHATS},
++    {IDC_SORA_LIBRARY, IDS_SORA_SHORTCUT_LIBRARY},
+     {IDC_NEW_TAB, IDS_SORA_SHORTCUT_NEW_TAB},
+     {IDC_CLOSE_TAB, IDS_SORA_SHORTCUT_CLOSE_TAB},
+     {IDC_RESTORE_TAB, IDS_SORA_SHORTCUT_RESTORE_TAB},
+diff --git a/chrome/browser/ui/sora_library_host.h b/chrome/browser/ui/sora_library_host.h
+--- /dev/null
++++ b/chrome/browser/ui/sora_library_host.h
+@@ -0,0 +1,26 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_SORA_LIBRARY_HOST_H_
++#define CHROME_BROWSER_UI_SORA_LIBRARY_HOST_H_
++
++#include "base/functional/callback.h"
++#include "base/no_destructor.h"
++
++class BrowserWindowInterface;
++
++namespace sora {
++
++// Opens or closes the Library. Set by chrome/browser/ui/views.
++inline base::RepeatingCallback<void(BrowserWindowInterface*)>&
++GetLibraryHandler() {
++  static base::NoDestructor<
++      base::RepeatingCallback<void(BrowserWindowInterface*)>>
++      handler;
++  return *handler;
++}
++
++}  // namespace sora
++
++#endif  // CHROME_BROWSER_UI_SORA_LIBRARY_HOST_H_
+diff --git a/chrome/browser/ui/sora_omnibox_commands.cc b/chrome/browser/ui/sora_omnibox_commands.cc
+--- a/chrome/browser/ui/sora_omnibox_commands.cc
++++ b/chrome/browser/ui/sora_omnibox_commands.cc
+@@ -41,6 +41,8 @@ constexpr Entry kEntries[] = {
+     {IDC_CLOSE_TAB, IDS_SORA_SHORTCUT_CLOSE_TAB, 0},
+     {IDC_SORA_KAIRI, IDS_SORA_SHORTCUT_KAIRI, IDS_SORA_COMMAND_KAIRI_WORDS},
+     {IDC_SORA_CHATS, IDS_SORA_SHORTCUT_CHATS, IDS_SORA_COMMAND_CHATS_WORDS},
++    {IDC_SORA_LIBRARY, IDS_SORA_SHORTCUT_LIBRARY,
++     IDS_SORA_COMMAND_LIBRARY_WORDS},
+     {IDC_BOOKMARK_THIS_TAB, IDS_SORA_SHORTCUT_BOOKMARK, 0},
+     {IDC_FIND, IDS_SORA_SHORTCUT_FIND, 0},
+     {IDC_PRINT, IDS_SORA_COMMAND_PRINT, 0},
+diff --git a/chrome/browser/ui/views/BUILD.gn b/chrome/browser/ui/views/BUILD.gn
+--- a/chrome/browser/ui/views/BUILD.gn
++++ b/chrome/browser/ui/views/BUILD.gn
+@@ -1308,9 +1308,11 @@ source_set("chrome_browser_main_extra_parts_views") {
+     "//chrome/browser/profiles",
+     "//chrome/browser/ui:browser_commands",
+     "//chrome/browser/ui:sora_kairi_host",
++    "//chrome/browser/ui:sora_library_host",
+     "//chrome/browser/ui/browser_window",
+     "//chrome/browser/ui/views/sora_chats",
+     "//chrome/browser/ui/views/sora_kairi",
++    "//chrome/browser/ui/views/sora_library",
+     "//ui/base/accelerators/global_accelerator_listener",
+     "//build:branding_buildflags",
+     "//chrome/app:generated_resources",
+diff --git a/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc b/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc
+--- a/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc
++++ b/chrome/browser/ui/views/chrome_browser_main_extra_parts_views.cc
+@@ -24,9 +24,11 @@
+ #include "chrome/browser/ui/views/media_router/media_router_dialog_controller_views.h"
+ #include "chrome/browser/ui/views/relaunch_notification/relaunch_notification_controller.h"
+ #include "chrome/browser/ui/sora_kairi_host.h"
++#include "chrome/browser/ui/sora_library_host.h"
+ #include "chrome/browser/ui/views/sora_global_hotkey.h"
+ #include "chrome/browser/ui/views/sora_chats/sora_chats_panel.h"
+ #include "chrome/browser/ui/views/sora_kairi/sora_kairi_bar.h"
++#include "chrome/browser/ui/views/sora_library/sora_library_view.h"
+ #include "chrome/common/chrome_paths.h"
+ #include "chrome/grit/generated_resources.h"
+ #include "components/constrained_window/constrained_window_views.h"
+@@ -205,6 +207,7 @@ void ChromeBrowserMainExtraPartsViews::PostBrowserStart() {
+   sora::GetKairiToggleHandler() = base::BindRepeating(&SoraKairiBar::Toggle);
+   sora::GetKairiChatHandler() = base::BindRepeating(&SoraKairiBar::ShowChat);
+   SoraChatsPanel::Install();
++  sora::GetLibraryHandler() = base::BindRepeating(&SoraLibraryView::Toggle);
+ }
+ 
+ void ChromeBrowserMainExtraPartsViews::PostMainMessageLoopRun() {
+diff --git a/chrome/browser/ui/views/sora_library/BUILD.gn b/chrome/browser/ui/views/sora_library/BUILD.gn
+--- /dev/null
++++ b/chrome/browser/ui/views/sora_library/BUILD.gn
+@@ -0,0 +1,45 @@
++# Copyright 2026 The Sora Authors
++# Use of this source code is governed by a BSD-style license that can be
++# found in the LICENSE file.
++
++assert(!is_android)
++
++source_set("sora_library") {
++  sources = [
++    "sora_library_view.cc",
++    "sora_library_view.h",
++  ]
++  public_deps = [
++    "//base",
++    "//components/history/core/browser",
++    "//ui/base",
++    "//ui/views",
++  ]
++  deps = [
++    "//base:i18n",
++    "//chrome/app:generated_resources",
++    "//chrome/browser/bookmarks",
++    "//chrome/browser/favicon",
++    "//chrome/browser/history",
++    "//chrome/browser/profiles:profile",
++    "//chrome/browser/ui:browser_element_identifiers",
++    "//chrome/browser/ui:chrome_pages",
++    "//chrome/browser/ui/browser_window",
++    "//chrome/browser/ui/navigator",
++    "//chrome/browser/ui/views/controls",
++    "//chrome/browser/ui/views/frame:browser_view_header",
++    "//components/bookmarks/browser",
++    "//components/download/public/common:public",
++    "//components/favicon/core",
++    "//components/favicon_base",
++    "//components/keyed_service/core",
++    "//components/query_parser",
++    "//components/url_formatter",
++    "//components/vector_icons",
++    "//content/public/browser",
++    "//ui/color",
++    "//ui/events",
++    "//ui/gfx",
++    "//url",
++  ]
++}
+diff --git a/chrome/browser/ui/views/sora_library/sora_library_view.cc b/chrome/browser/ui/views/sora_library/sora_library_view.cc
+--- /dev/null
++++ b/chrome/browser/ui/views/sora_library/sora_library_view.cc
+@@ -0,0 +1,408 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/views/sora_library/sora_library_view.h"
++
++#include <algorithm>
++#include <memory>
++#include <utility>
++#include <vector>
++
++#include "base/functional/bind.h"
++#include "base/i18n/case_conversion.h"
++#include "base/i18n/time_formatting.h"
++#include "base/strings/utf_string_conversions.h"
++#include "base/time/time.h"
++#include "chrome/browser/bookmarks/bookmark_model_factory.h"
++#include "chrome/browser/favicon/favicon_service_factory.h"
++#include "chrome/browser/history/history_service_factory.h"
++#include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/ui/browser_element_identifiers.h"
++#include "chrome/browser/ui/navigator/browser_navigator.h"
++#include "chrome/browser/ui/navigator/browser_navigator_params.h"
++#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/chrome_pages.h"
++#include "chrome/browser/ui/views/controls/hover_button.h"
++#include "chrome/browser/ui/views/frame/browser_view.h"
++#include "chrome/grit/generated_resources.h"
++#include "components/bookmarks/browser/bookmark_model.h"
++#include "components/bookmarks/browser/bookmark_node.h"
++#include "components/bookmarks/browser/bookmark_utils.h"
++#include "components/download/public/common/download_item.h"
++#include "components/favicon/core/favicon_service.h"
++#include "components/favicon_base/favicon_types.h"
++#include "components/history/core/browser/history_service.h"
++#include "components/keyed_service/core/service_access_type.h"
++#include "components/url_formatter/elide_url.h"
++#include "components/vector_icons/vector_icons.h"
++#include "content/public/browser/download_manager.h"
++#include "ui/base/l10n/l10n_util.h"
++#include "ui/base/metadata/metadata_impl_macros.h"
++#include "ui/base/models/image_model.h"
++#include "ui/base/mojom/dialog_button.mojom.h"
++#include "ui/base/page_transition_types.h"
++#include "ui/base/window_open_disposition.h"
++#include "ui/base/window_open_disposition_utils.h"
++#include "ui/color/color_id.h"
++#include "ui/events/event.h"
++#include "ui/events/keycodes/keyboard_codes.h"
++#include "ui/gfx/geometry/insets.h"
++#include "ui/gfx/geometry/size.h"
++#include "ui/views/accessibility/view_accessibility.h"
++#include "ui/views/bubble/bubble_dialog_delegate_view.h"
++#include "ui/views/controls/button/image_button.h"
++#include "ui/views/controls/button/image_button_factory.h"
++#include "ui/views/controls/image_view.h"
++#include "ui/views/controls/label.h"
++#include "ui/views/controls/link.h"
++#include "ui/views/controls/scroll_view.h"
++#include "ui/views/controls/textfield/textfield.h"
++#include "ui/views/focus/focus_manager.h"
++#include "ui/views/interaction/element_tracker_views.h"
++#include "ui/views/layout/box_layout.h"
++#include "ui/views/layout/box_layout_view.h"
++#include "ui/views/layout/fill_layout.h"
++#include "ui/views/layout/flex_layout_types.h"
++#include "ui/views/layout/flex_layout_view.h"
++#include "ui/views/style/typography.h"
++#include "ui/views/view_class_properties.h"
++#include "ui/views/view_tracker.h"
++#include "ui/views/widget/widget.h"
++#include "url/gurl.h"
++
++namespace {
++
++constexpr int kWidth = 400;
++constexpr int kListHeight = 480;
++constexpr int kPadding = 12;
++constexpr int kIconSize = 16;
++constexpr size_t kMaxDownloads = 5;
++constexpr size_t kMaxBookmarks = 5;
++constexpr int kMaxHistory = 30;
++// While searching, each section can have more of what matches.
++constexpr size_t kMaxFound = 20;
++constexpr base::TimeDelta kSearchDelay = base::Milliseconds(150);
++
++SoraLibraryView* g_open = nullptr;
++
++bool CanOpen(const download::DownloadItem& item) {
++  return item.GetState() == download::DownloadItem::COMPLETE &&
++         !item.IsDangerous() && !item.IsInsecure() &&
++         !item.GetFileExternallyRemoved();
++}
++
++}  // namespace
++
++SoraLibraryView::SoraLibraryView(BrowserWindowInterface* browser)
++    : browser_(browser) {
++  g_open = this;
++  SetLayoutManager(std::make_unique<views::BoxLayout>(
++      views::BoxLayout::Orientation::kVertical, gfx::Insets(kPadding),
++      kPadding));
++  search_ = AddChildView(std::make_unique<views::Textfield>());
++  search_->SetPlaceholderText(
++      l10n_util::GetStringUTF16(IDS_SORA_LIBRARY_SEARCH));
++  search_->GetViewAccessibility().SetName(
++      l10n_util::GetStringUTF16(IDS_SORA_LIBRARY_SEARCH));
++  search_->set_controller(this);
++
++  auto* const scroll = AddChildView(std::make_unique<views::ScrollView>());
++  scroll->ClipHeightTo(kListHeight, kListHeight);
++  scroll->SetHorizontalScrollBarMode(
++      views::ScrollView::ScrollBarMode::kDisabled);
++  scroll->SetBackgroundColor(ui::kColorDialogBackground);
++  sections_ = scroll->SetContents(std::make_unique<views::BoxLayoutView>());
++  sections_->SetOrientation(views::BoxLayout::Orientation::kVertical);
++  sections_->SetBetweenChildSpacing(kPadding);
++
++  downloads_ = AddSection(IDS_SORA_LIBRARY_DOWNLOADS, &chrome::ShowDownloads);
++  bookmarks_ =
++      AddSection(IDS_SORA_LIBRARY_BOOKMARKS, &chrome::ShowBookmarkManager);
++  // A private window doesn't show what was seen outside of it.
++  if (!browser->GetProfile()->IsOffTheRecord()) {
++    history_ = AddSection(
++        IDS_SORA_LIBRARY_HISTORY,
++        static_cast<void (*)(BrowserWindowInterface*)>(&chrome::ShowHistory));
++  }
++  Search();
++}
++
++SoraLibraryView::~SoraLibraryView() {
++  if (g_open == this) {
++    g_open = nullptr;
++  }
++}
++
++// static
++void SoraLibraryView::Toggle(BrowserWindowInterface* browser) {
++  if (g_open) {
++    const bool same = g_open->browser_ == browser;
++    g_open->GetWidget()->Close();
++    g_open = nullptr;
++    if (same) {
++      return;
++    }
++  }
++  BrowserView* const browser_view =
++      BrowserView::GetBrowserViewForBrowser(browser);
++  if (!browser_view) {
++    return;
++  }
++  views::View* anchor =
++      views::ElementTrackerViews::GetInstance()->GetFirstMatchingView(
++          kSoraLibraryButtonElementId,
++          views::ElementTrackerViews::GetContextForView(browser_view));
++  if (!anchor || !anchor->IsDrawn()) {
++    anchor = browser_view->contents_container();
++  }
++  auto bubble = std::make_unique<views::BubbleDialogDelegate>(
++      views::BubbleAnchor(anchor), views::BubbleBorder::LEFT_BOTTOM);
++  bubble->SetButtons(static_cast<int>(ui::mojom::DialogButton::kNone));
++  bubble->SetAccessibleTitle(
++      l10n_util::GetStringUTF16(IDS_SORA_SHORTCUT_LIBRARY));
++  bubble->SetShowTitle(false);
++  bubble->set_margins(gfx::Insets());
++  bubble->set_fixed_width(kWidth);
++  auto* const view =
++      bubble->SetContentsView(std::make_unique<SoraLibraryView>(browser));
++  bubble->SetInitiallyFocusedView(view->search());
++  views::BubbleDialogDelegate::CreateBubbleDeprecated(
++      std::move(bubble), views::Widget::InitParams::NATIVE_WIDGET_OWNS_WIDGET)
++      ->Show();
++}
++
++// static
++SoraLibraryView* SoraLibraryView::GetOpen() {
++  return g_open;
++}
++
++void SoraLibraryView::ContentsChanged(views::Textfield* sender,
++                                      const std::u16string& new_contents) {
++  search_timer_.Start(FROM_HERE, kSearchDelay, this, &SoraLibraryView::Search);
++}
++
++bool SoraLibraryView::HandleKeyEvent(views::Textfield* sender,
++                                     const ui::KeyEvent& key_event) {
++  if (key_event.type() != ui::EventType::kKeyPressed ||
++      key_event.key_code() != ui::VKEY_DOWN) {
++    return false;
++  }
++  for (views::BoxLayoutView* const rows :
++       {downloads_.get(), bookmarks_.get(), history_.get()}) {
++    if (rows && !rows->children().empty()) {
++      rows->children().front()->RequestFocus();
++      return true;
++    }
++  }
++  return false;
++}
++
++views::BoxLayoutView* SoraLibraryView::AddSection(
++    int title_id,
++    void (*show_all)(BrowserWindowInterface* browser)) {
++  auto* const section =
++      sections_->AddChildView(std::make_unique<views::BoxLayoutView>());
++  section->SetOrientation(views::BoxLayout::Orientation::kVertical);
++  auto* const heading =
++      section->AddChildView(std::make_unique<views::FlexLayoutView>());
++  auto* const title =
++      heading->AddChildView(std::make_unique<views::Label>(
++          l10n_util::GetStringUTF16(title_id), views::style::CONTEXT_LABEL,
++          views::style::STYLE_BODY_4_EMPHASIS));
++  title->SetHorizontalAlignment(gfx::ALIGN_LEFT);
++  title->SetProperty(
++      views::kFlexBehaviorKey,
++      views::FlexSpecification(views::LayoutOrientation::kHorizontal,
++                               views::MinimumFlexSizeRule::kScaleToZero,
++                               views::MaximumFlexSizeRule::kUnbounded));
++  auto* const link = heading->AddChildView(std::make_unique<views::Link>(
++      l10n_util::GetStringUTF16(IDS_SORA_LIBRARY_SHOW_ALL)));
++  link->SetCallback(base::BindRepeating(&SoraLibraryView::ShowAll,
++                                        base::Unretained(this), show_all));
++  auto* const rows =
++      section->AddChildView(std::make_unique<views::BoxLayoutView>());
++  rows->SetOrientation(views::BoxLayout::Orientation::kVertical);
++  return rows;
++}
++
++void SoraLibraryView::Search() {
++  const std::u16string query(search_->GetText());
++  favicon_tracker_.TryCancelAll();
++  ListDownloads(query);
++  ListBookmarks(query);
++  if (!history_) {
++    return;
++  }
++  history_tracker_.TryCancelAll();
++  if (history::HistoryService* const service =
++          HistoryServiceFactory::GetForProfile(
++              browser_->GetProfile(), ServiceAccessType::EXPLICIT_ACCESS)) {
++    history::QueryOptions options;
++    options.max_count = kMaxHistory;
++    options.duplicate_policy = history::QueryOptions::REMOVE_ALL_DUPLICATES;
++    service->QueryHistory(
++        query, options,
++        base::BindOnce(&SoraLibraryView::OnHistory, base::Unretained(this)),
++        &history_tracker_);
++  }
++}
++
++void SoraLibraryView::ListDownloads(const std::u16string& query) {
++  downloads_->RemoveAllChildViews();
++  std::vector<raw_ptr<download::DownloadItem, VectorExperimental>> items;
++  browser_->GetProfile()->GetDownloadManager()->GetAllDownloads(&items);
++  std::ranges::sort(items, std::ranges::greater(),
++                    [](const auto& item) { return item->GetStartTime(); });
++  const std::u16string lower_query = base::i18n::ToLower(query);
++  for (const auto& item : items) {
++    const std::u16string name =
++        item->GetFileNameToReportUser().LossyDisplayName();
++    if (item->IsTransient() || name.empty() ||
++        !base::i18n::ToLower(name).contains(lower_query)) {
++      continue;
++    }
++    if (downloads_->children().size() >=
++        (query.empty() ? kMaxDownloads : kMaxFound)) {
++      break;
++    }
++    const std::string guid = item->GetGuid();
++    auto icon = std::make_unique<views::ImageView>(
++        ui::ImageModel::FromVectorIcon(vector_icons::kInsertDriveFileOutlineOldIcon,
++                                       ui::kColorIcon, kIconSize));
++    std::unique_ptr<views::ImageButton> folder;
++    if (CanOpen(*item)) {
++      folder = views::CreateVectorImageButtonWithNativeTheme(
++          base::BindRepeating(&SoraLibraryView::ShowDownloadInFolder,
++                              base::Unretained(this), guid),
++          vector_icons::kFolderOpenIcon, kIconSize);
++      const std::u16string label =
++          l10n_util::GetStringUTF16(IDS_SORA_LIBRARY_SHOW_IN_FOLDER);
++      folder->SetTooltipText(label);
++      folder->GetViewAccessibility().SetName(label);
++    }
++    downloads_->AddChildView(std::make_unique<HoverButton>(
++        base::BindRepeating(&SoraLibraryView::OpenDownload,
++                            base::Unretained(this), guid),
++        std::move(icon), name,
++        base::TimeFormatShortDateAndTime(item->GetStartTime()),
++        std::move(folder)));
++  }
++  FinishSection(downloads_);
++}
++
++void SoraLibraryView::ListBookmarks(const std::u16string& query) {
++  bookmarks_->RemoveAllChildViews();
++  bookmarks::BookmarkModel* const model =
++      BookmarkModelFactory::GetForBrowserContext(browser_->GetProfile());
++  std::vector<const bookmarks::BookmarkNode*> nodes;
++  if (model && model->loaded()) {
++    if (query.empty()) {
++      bookmarks::GetMostRecentlyAddedEntries(model, kMaxBookmarks, &nodes);
++    } else {
++      bookmarks::QueryFields fields;
++      fields.word_phrase_query = std::make_unique<std::u16string>(query);
++      nodes = bookmarks::GetBookmarksMatchingProperties(model, fields,
++                                                        kMaxFound);
++    }
++  }
++  for (const bookmarks::BookmarkNode* const node : nodes) {
++    if (node->is_url()) {
++      AddPage(bookmarks_, node->GetTitle(), node->url());
++    }
++  }
++  FinishSection(bookmarks_);
++}
++
++void SoraLibraryView::OnHistory(history::QueryResults results) {
++  history_->RemoveAllChildViews();
++  for (const history::URLResult& result : results) {
++    AddPage(history_, result.title(), result.url());
++  }
++  FinishSection(history_);
++}
++
++void SoraLibraryView::FinishSection(views::BoxLayoutView* rows) {
++  // The heading goes with its rows.
++  rows->parent()->SetVisible(!rows->children().empty());
++}
++
++void SoraLibraryView::AddPage(views::BoxLayoutView* rows,
++                              const std::u16string& title,
++                              const GURL& url) {
++  auto icon = std::make_unique<views::ImageView>(ui::ImageModel::FromVectorIcon(
++      vector_icons::kGlobeIcon, ui::kColorIcon, kIconSize));
++  icon->SetImageSize(gfx::Size(kIconSize, kIconSize));
++  views::ImageView* const icon_view = icon.get();
++  const std::u16string site =
++      url_formatter::FormatUrlForDisplayOmitSchemePathAndTrivialSubdomains(url);
++  rows->AddChildView(std::make_unique<HoverButton>(
++      base::BindRepeating(&SoraLibraryView::OpenPage, base::Unretained(this),
++                          url),
++      std::move(icon), title.empty() ? site : title, site));
++  SetFavicon(icon_view, url);
++}
++
++void SoraLibraryView::SetFavicon(views::ImageView* view, const GURL& url) {
++  favicon::FaviconService* const service =
++      FaviconServiceFactory::GetForProfile(browser_->GetProfile(),
++                                           ServiceAccessType::EXPLICIT_ACCESS);
++  if (!service) {
++    return;
++  }
++  // The rows of the last search may be gone by then.
++  service->GetFaviconImageForPageURL(
++      url,
++      base::BindOnce(
++          [](std::unique_ptr<views::ViewTracker> tracker,
++             const favicon_base::FaviconImageResult& result) {
++            if (tracker->view() && !result.image.IsEmpty()) {
++              static_cast<views::ImageView*>(tracker->view())
++                  ->SetImage(ui::ImageModel::FromImage(result.image));
++            }
++          },
++          std::make_unique<views::ViewTracker>(view)),
++      &favicon_tracker_);
++}
++
++void SoraLibraryView::OpenPage(const GURL& url, const ui::Event& event) {
++  NavigateParams params(browser_, url, ui::PAGE_TRANSITION_AUTO_BOOKMARK);
++  params.disposition = ui::DispositionFromEventFlags(
++      event.flags(), WindowOpenDisposition::kNewForegroundTab);
++  const bool stay =
++      params.disposition == WindowOpenDisposition::kNewBackgroundTab;
++  Navigate(&params);
++  if (!stay) {
++    GetWidget()->Close();
++  }
++}
++
++void SoraLibraryView::OpenDownload(const std::string& guid) {
++  download::DownloadItem* const item =
++      browser_->GetProfile()->GetDownloadManager()->GetDownloadByGuid(guid);
++  // The downloads page has the warnings and the progress of the others.
++  if (item && CanOpen(*item)) {
++    item->OpenDownload();
++  } else {
++    chrome::ShowDownloads(browser_);
++  }
++  GetWidget()->Close();
++}
++
++void SoraLibraryView::ShowDownloadInFolder(const std::string& guid) {
++  if (download::DownloadItem* const item =
++          browser_->GetProfile()->GetDownloadManager()->GetDownloadByGuid(
++              guid)) {
++    item->ShowDownloadInShell();
++  }
++  GetWidget()->Close();
++}
++
++void SoraLibraryView::ShowAll(
++    void (*show_all)(BrowserWindowInterface* browser)) {
++  show_all(browser_);
++  GetWidget()->Close();
++}
++
++BEGIN_METADATA(SoraLibraryView)
++END_METADATA
+diff --git a/chrome/browser/ui/views/sora_library/sora_library_view.h b/chrome/browser/ui/views/sora_library/sora_library_view.h
+--- /dev/null
++++ b/chrome/browser/ui/views/sora_library/sora_library_view.h
+@@ -0,0 +1,92 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_VIEWS_SORA_LIBRARY_SORA_LIBRARY_VIEW_H_
++#define CHROME_BROWSER_UI_VIEWS_SORA_LIBRARY_SORA_LIBRARY_VIEW_H_
++
++#include <string>
++
++#include "base/functional/callback.h"
++#include "base/memory/raw_ptr.h"
++#include "base/memory/weak_ptr.h"
++#include "base/task/cancelable_task_tracker.h"
++#include "base/timer/timer.h"
++#include "components/history/core/browser/history_types.h"
++#include "ui/base/metadata/metadata_header_macros.h"
++#include "ui/views/controls/textfield/textfield_controller.h"
++#include "ui/views/view.h"
++
++class BrowserWindowInterface;
++class GURL;
++
++namespace views {
++class BoxLayoutView;
++class ImageView;
++class Textfield;
++}  // namespace views
++
++// The Library: the latest downloads, bookmarks and history in one bubble next
++// to the sidebar, with one search over the three.
++class SoraLibraryView : public views::View,
++                        public views::TextfieldController {
++  METADATA_HEADER(SoraLibraryView, views::View)
++
++ public:
++  explicit SoraLibraryView(BrowserWindowInterface* browser);
++  SoraLibraryView(const SoraLibraryView&) = delete;
++  SoraLibraryView& operator=(const SoraLibraryView&) = delete;
++  ~SoraLibraryView() override;
++
++  // Opens the bubble, or closes the one open.
++  static void Toggle(BrowserWindowInterface* browser);
++  // Null while it is closed.
++  static SoraLibraryView* GetOpen();
++
++  views::Textfield* search() { return search_; }
++  // The rows with the results, without the headings.
++  views::BoxLayoutView* downloads() { return downloads_; }
++  views::BoxLayoutView* bookmarks() { return bookmarks_; }
++  views::BoxLayoutView* history() { return history_; }
++
++  // views::TextfieldController:
++  void ContentsChanged(views::Textfield* sender,
++                       const std::u16string& new_contents) override;
++  bool HandleKeyEvent(views::Textfield* sender,
++                      const ui::KeyEvent& key_event) override;
++
++ private:
++  // A heading with a link to the full page, and the rows below it.
++  views::BoxLayoutView* AddSection(
++      int title_id,
++      void (*show_all)(BrowserWindowInterface* browser));
++
++  void Search();
++  void ListDownloads(const std::u16string& query);
++  void ListBookmarks(const std::u16string& query);
++  void OnHistory(history::QueryResults results);
++  void FinishSection(views::BoxLayoutView* rows);
++
++  void AddPage(views::BoxLayoutView* rows,
++               const std::u16string& title,
++               const GURL& url);
++  void SetFavicon(views::ImageView* view, const GURL& url);
++  void OpenPage(const GURL& url, const ui::Event& event);
++  void OpenDownload(const std::string& guid);
++  void ShowDownloadInFolder(const std::string& guid);
++  void ShowAll(void (*show_all)(BrowserWindowInterface* browser));
++
++  const raw_ptr<BrowserWindowInterface> browser_;
++  raw_ptr<views::Textfield> search_ = nullptr;
++  raw_ptr<views::BoxLayoutView> sections_ = nullptr;
++  raw_ptr<views::BoxLayoutView> downloads_ = nullptr;
++  raw_ptr<views::BoxLayoutView> bookmarks_ = nullptr;
++  raw_ptr<views::BoxLayoutView> history_ = nullptr;
++
++  base::OneShotTimer search_timer_;
++  base::CancelableTaskTracker history_tracker_;
++  base::CancelableTaskTracker favicon_tracker_;
++  base::WeakPtrFactory<SoraLibraryView> weak_factory_{this};
++};
++
++#endif  // CHROME_BROWSER_UI_VIEWS_SORA_LIBRARY_SORA_LIBRARY_VIEW_H_
+diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
+--- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
++++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
+@@ -71,7 +71,11 @@ VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
+   sora_footer_ = AddChildView(std::make_unique<views::FlexLayoutView>());
+   sora_footer_->SetOrientation(views::LayoutOrientation::kHorizontal);
+   sora_footer_->SetCrossAxisAlignment(views::LayoutAlignment::kCenter);
+-  sora_downloads_button_ = AddSoraFooterButton(kActionShowDownloadsPage);
++  sora_library_button_ = AddSoraFooterButton(kActionSoraLibrary);
++  if (sora_library_button_) {
++    sora_library_button_->SetProperty(views::kElementIdentifierKey,
++                                      kSoraLibraryButtonElementId);
++  }
+   sora_chats_button_ = AddSoraFooterButton(kActionSoraChats);
+   sora_chats_enabled_.Init(
+       sora::chats::kEnabledPref, browser->GetProfile()->GetPrefs(),
+@@ -112,7 +116,7 @@ bool VerticalTabStripBottomContainer::IsPositionInWindowCaption(
+     }
+     if (child == sora_footer_) {
+       for (views::View* footer_button :
+-           {static_cast<views::View*>(sora_downloads_button_.get()),
++           {static_cast<views::View*>(sora_library_button_.get()),
+             static_cast<views::View*>(sora_chats_button_.get()),
+             static_cast<views::View*>(sora_new_workspace_button_.get()),
+             static_cast<views::View*>(sora_collapse_button_.get())}) {
+diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
+--- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
++++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
+@@ -75,7 +75,7 @@ class VerticalTabStripBottomContainer : public views::FlexLayoutView {
+   bool sora_footer_mode_ = false;
+   std::unique_ptr<views::ActionViewController> sora_action_view_controller_;
+   raw_ptr<views::FlexLayoutView> sora_footer_ = nullptr;
+-  raw_ptr<views::LabelButton> sora_downloads_button_ = nullptr;
++  raw_ptr<views::LabelButton> sora_library_button_ = nullptr;
+   raw_ptr<views::LabelButton> sora_chats_button_ = nullptr;
+   BooleanPrefMember sora_chats_enabled_;
+   raw_ptr<views::LabelButton> sora_collapse_button_ = nullptr;

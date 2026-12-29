@@ -1,0 +1,740 @@
+diff --git a/chrome/browser/sora/BUILD.gn b/chrome/browser/sora/BUILD.gn
+--- a/chrome/browser/sora/BUILD.gn
++++ b/chrome/browser/sora/BUILD.gn
+@@ -117,6 +117,7 @@ test("sora_unittests") {
+     "sora_commands_unittest.cc",
+     "sora_settings_backup_unittest.cc",
+     "sora_update_signature_unittest.cc",
++    "sora_translate_unittest.cc",
+     "sora_url_cleaner_unittest.cc",
+   ]
+   deps = [
+@@ -127,6 +128,7 @@ test("sora_unittests") {
+     "//chrome/browser/sora/chats",
+     "//chrome/browser/sora/kairi:agent",
+     "//chrome/browser/sora/kairi:mcp",
++    "//chrome/browser/sora/translate:catalog",
+     "//components/omnibox/browser:sora_bangs",
+     "//components/omnibox/browser:sora_commands",
+     "//base/test:run_all_unittests",
+@@ -148,7 +150,23 @@ if (is_win) {
+       "//chrome/browser",
+       "//chrome/browser/extensions",
+       "//chrome/browser/search_engines",
++      "//chrome/browser/sora/chats",
+       "//chrome/browser/sora/kairi",
++      "//chrome/browser/renderer_context_menu:test_support",
++      "//chrome/browser/tab_group_sync",
++      "//components/saved_tab_groups/public",
++      "//chrome/browser/sora/translate",
++      "//chrome/browser/ui:sora_chats_host",
++      "//chrome/browser/ui:sora_little_window",
++      "//chrome/browser/ui:tab_ui_helper",
++      "//chrome/browser/ui/toasts",
++      "//chrome/browser/ui/toasts/api:toasts",
++      "//chrome/browser/ui/views/frame:contents_container_view",
++      "//chrome/browser/ui/startup",
++      "//chrome/browser/ui/views/sora_chats",
++      "//chrome/browser/ui/views/sora_library",
++      "//chrome/browser/ui/views/tabs/vertical",
++      "//components/omnibox/browser:sora_commands",
+       "//chrome/browser/ui/browser_window",
+       "//chrome/browser/ui/webui/sora_onboarding",
+       "//components/search_engines",
+diff --git a/chrome/browser/sora/sora_browsertest.cc b/chrome/browser/sora/sora_browsertest.cc
+--- a/chrome/browser/sora/sora_browsertest.cc
++++ b/chrome/browser/sora/sora_browsertest.cc
+@@ -10,6 +10,8 @@
+ #include <vector>
+ 
+ #include "base/command_line.h"
++#include "base/run_loop.h"
++#include "base/strings/strcat.h"
+ #include "base/strings/string_number_conversions.h"
+ #include "base/strings/utf_string_conversions.h"
+ #include "base/test/bind.h"
+@@ -18,33 +20,52 @@
+ #include "build/build_config.h"
+ #include "chrome/app/chrome_command_ids.h"
+ #include "chrome/browser/extensions/updater/chrome_extension_downloader_factory.h"
++#include "chrome/browser/history/history_service_factory.h"
+ #include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/renderer_context_menu/render_view_context_menu_test_util.h"
+ #include "chrome/browser/search_engines/template_url_service_factory.h"
+ #include "chrome/browser/sessions/sora_space_isolation.h"
+ #include "chrome/browser/sora/kairi/kairi_agent_tabs.h"
+ #include "chrome/browser/sora/kairi/kairi_routines.h"
+ #include "chrome/browser/sora/kairi/kairi_tab_tools.h"
++#include "chrome/browser/sora/translate/sora_page_translator.h"
++#include "chrome/browser/sora/chats/sora_chats.h"
++#include "chrome/browser/tab_group_sync/tab_group_sync_service_factory.h"
+ #include "chrome/browser/ui/actions/chrome_action_id.h"
+ #include "chrome/browser/ui/browser_actions.h"
+ #include "chrome/browser/ui/browser_commands.h"
+ #include "chrome/browser/ui/browser_tabstrip.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/omnibox/omnibox_controller.h"
++#include "chrome/browser/ui/omnibox/omnibox_edit_model.h"
+ #include "chrome/browser/ui/omnibox/omnibox_view.h"
++#include "chrome/browser/ui/sora_chats_host.h"
++#include "chrome/browser/ui/sora_little_window.h"
++#include "chrome/browser/ui/startup/startup_browser_creator_impl.h"
++#include "chrome/browser/ui/startup/startup_types.h"
++#include "chrome/browser/ui/tab_ui_helper.h"
+ #include "chrome/browser/ui/tabs/sora_workspace_routes.h"
+ #include "chrome/browser/ui/tabs/sora_zap_controller.h"
+ #include "chrome/browser/ui/tabs/tab_group_model.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
+ #include "chrome/browser/ui/tabs/tab_strip_prefs.h"
+ #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
++#include "chrome/browser/ui/toasts/api/toast_id.h"
++#include "chrome/browser/ui/toasts/toast_controller.h"
+ #include "chrome/browser/ui/toolbar/sora_archive_menu_model.h"
+ #include "chrome/browser/ui/views/frame/browser_view.h"
+ #include "chrome/browser/ui/views/frame/browser_widget.h"
++#include "chrome/browser/ui/views/frame/contents_container_view.h"
++#include "chrome/browser/ui/views/frame/sora_load_bar.h"
+ #include "chrome/browser/ui/views/frame/toolbar_button_provider.h"
+ #include "chrome/browser/ui/views/frame/top_container_view.h"
+ #include "chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h"
+ #include "chrome/browser/ui/views/location_bar/location_bar_view.h"
++#include "chrome/browser/ui/views/sora_chats/sora_chats_panel.h"
++#include "chrome/browser/ui/views/sora_library/sora_library_view.h"
++#include "chrome/browser/ui/views/tabs/vertical/sora_media_bar.h"
+ #include "chrome/browser/ui/views/tabs/vertical/sora_workspaces_controller.h"
++#include "chrome/browser/ui/views/toolbar/reload_button.h"
+ #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
+ #include "chrome/browser/ui/webui/sora_onboarding/sora_extension_installer.h"
+ #include "chrome/common/chrome_switches.h"
+@@ -53,17 +74,23 @@
+ #include "chrome/test/base/in_process_browser_test.h"
+ #include "chrome/test/base/search_test_utils.h"
+ #include "chrome/test/base/ui_test_utils.h"
++#include "components/history/core/browser/history_service.h"
+ #include "components/input/native_web_keyboard_event.h"
+ #include "components/omnibox/browser/autocomplete_controller.h"
++#include "components/omnibox/browser/omnibox_popup_selection.h"
++#include "components/omnibox/browser/sora_commands.h"
+ #include "components/prefs/pref_service.h"
+ #include "components/prefs/scoped_user_pref_update.h"
++#include "components/saved_tab_groups/public/tab_group_sync_service.h"
+ #include "components/search_engines/template_url.h"
+ #include "components/search_engines/template_url_service.h"
+ #include "components/tabs/public/tab_group.h"
++#include "content/public/browser/render_frame_host.h"
+ #include "content/public/browser/render_view_host.h"
+ #include "content/public/browser/render_widget_host.h"
+ #include "content/public/browser/render_widget_host_view.h"
+ #include "content/public/browser/web_contents.h"
++#include "content/public/browser/web_ui.h"
+ #include "content/public/test/browser_test.h"
+ #include "content/public/test/browser_test_utils.h"
+ #include "content/public/test/hit_test_region_observer.h"
+@@ -77,6 +104,8 @@
+ #include "extensions/common/extension.h"
+ #include "net/dns/mock_host_resolver.h"
+ #include "net/test/embedded_test_server/embedded_test_server.h"
++#include "net/test/embedded_test_server/http_request.h"
++#include "net/test/embedded_test_server/http_response.h"
+ #include "testing/gmock/include/gmock/gmock.h"
+ #include "ui/actions/actions.h"
+ #include "ui/base/clipboard/clipboard.h"
+@@ -89,7 +118,10 @@
+ #include "ui/events/keycodes/dom/keycode_converter.h"
+ #include "ui/views/controls/button/button.h"
+ #include "ui/views/controls/button/button_controller.h"
++#include "ui/views/controls/textfield/textfield.h"
+ #include "ui/views/controls/webview/webview.h"
++#include "ui/views/layout/box_layout_view.h"
++#include "ui/views/test/button_test_api.h"
+ #include "ui/views/test/views_test_utils.h"
+ #include "ui/views/view_utils.h"
+ #include "ui/views/widget/widget.h"
+@@ -659,6 +691,38 @@ IN_PROC_BROWSER_TEST_F(SoraRestartBrowserTest, SpacesComeBack) {
+   EXPECT_FALSE(workspaces()->IsIsolated(workspaces()->GetWorkspaces()[1]));
+ }
+ 
++// A link from another app, with the browser closed. The space that comes back is
++// connected to its saved group a moment later, which must not close the tab.
++class SoraStartWithLinkBrowserTest : public SoraRestartBrowserTest {
++ public:
++  void SetUpCommandLine(base::CommandLine* command_line) override {
++    SoraRestartBrowserTest::SetUpCommandLine(command_line);
++    if (GetTestPreCount() == 0) {
++      command_line->AppendArg("http://a.test/");
++    }
++  }
++};
++
++IN_PROC_BROWSER_TEST_F(SoraStartWithLinkBrowserTest, PRE_LinkStaysOpen) {
++  ASSERT_TRUE(ui_test_utils::NavigateToURL(browser(), GURL("chrome://version")));
++  ASSERT_TRUE(base::test::RunUntil(
++      [&] { return model()->GetTabGroupForTab(0).has_value(); }));
++}
++
++IN_PROC_BROWSER_TEST_F(SoraStartWithLinkBrowserTest, LinkStaysOpen) {
++  tab_groups::TabGroupSyncService* const service =
++      tab_groups::TabGroupSyncServiceFactory::GetForProfile(
++          browser()->GetProfile());
++  ASSERT_TRUE(base::test::RunUntil([&] {
++    const auto group = model()->GetTabGroupForTab(0);
++    const auto saved = group ? service->GetGroup(*group) : std::nullopt;
++    return saved && saved->saved_tabs().size() == 2;
++  })) << model()->count();
++  ASSERT_EQ(2, model()->count());
++  EXPECT_EQ(GURL("http://a.test/"), active()->GetVisibleURL());
++  EXPECT_EQ(model()->GetTabGroupForTab(0), model()->GetTabGroupForTab(1));
++}
++
+ // VIS-03
+ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, AddressBarShowsOnlyTheDomain) {
+   ASSERT_TRUE(ui_test_utils::NavigateToURL(
+@@ -769,6 +833,18 @@ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, KairiOpensOverASelection) {
+   chrome::ExecuteCommand(browser(), IDC_SORA_KAIRI);
+ }
+ 
++// Choosing an item records it, which needs every item of the menu to be known.
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, PageMenuItemsDontCrash) {
++  ASSERT_TRUE(
++      ui_test_utils::NavigateToURL(browser(), Page("a.test", "/title1.html")));
++  for (const int command : {IDC_SORA_KAIRI, IDC_SORA_TRANSLATE}) {
++    TestRenderViewContextMenu::Create(active(), active()->GetVisibleURL())
++        ->ExecuteCommand(command, 0);
++  }
++  EXPECT_TRUE(
++      sora::translate::PageTranslator::FromWebContents(active()));
++}
++
+ // KAI-09
+ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, ControlTSuggestsTheRoutineResult) {
+   ASSERT_TRUE(
+@@ -794,6 +870,373 @@ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, ControlTSuggestsTheRoutineResult) {
+   }));
+ }
+ 
++// A command found by its name runs, and its address alone doesn't.
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, AddressBarRunsCommands) {
++  ASSERT_TRUE(
++      ui_test_utils::NavigateToURL(browser(), Page("a.test", "/title1.html")));
++  const bool compact = prefs()->GetBoolean(prefs::kSoraCompactModeEnabled);
++  LocationBarView* const location_bar = browser_view()->GetLocationBarView();
++  AutocompleteController* const autocomplete =
++      location_bar->GetOmniboxController()->autocomplete_controller();
++  const auto type = [&](const std::u16string& text) {
++    chrome::FocusLocationBar(browser());
++    location_bar->GetOmniboxView()->SetUserText(text);
++  };
++  const auto accept = [&] {
++    location_bar->GetOmniboxController()->edit_model()->OpenSelection(
++        OmniboxPopupSelection(0));
++  };
++
++  type(u"> compact");
++  ASSERT_TRUE(base::test::RunUntil([&] {
++    const AutocompleteResult& result = autocomplete->result();
++    return !result.empty() && result.match_at(0).additional_info.contains(
++                                  sora::kCommandMatchInfo);
++  }));
++  accept();
++  EXPECT_TRUE(base::test::RunUntil([&] {
++    return prefs()->GetBoolean(prefs::kSoraCompactModeEnabled) != compact;
++  }));
++
++  // Without the sign it is offered, and the search stays first.
++  type(u"compact");
++  ASSERT_TRUE(base::test::RunUntil([&] {
++    const AutocompleteResult& result = autocomplete->result();
++    return result.size() > 1 && result.match_at(1).additional_info.contains(
++                                    sora::kCommandMatchInfo);
++  }));
++  EXPECT_FALSE(autocomplete->result().match_at(0).additional_info.contains(
++      sora::kCommandMatchInfo));
++
++  type(base::StrCat(
++      {base::ASCIIToUTF16(std::string(sora::kCommandUrlPrefix)),
++       base::NumberToString16(IDC_SORA_TOGGLE_COMPACT_MODE)}));
++  accept();
++  base::RunLoop().RunUntilIdle();
++  EXPECT_NE(compact, prefs()->GetBoolean(prefs::kSoraCompactModeEnabled));
++  prefs()->SetBoolean(prefs::kSoraCompactModeEnabled, compact);
++}
++
++// Closing a tab offers to reopen it, and private windows don't.
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, ClosedTabIsOfferedBack) {
++  ASSERT_TRUE(
++      ui_test_utils::NavigateToURL(browser(), Page("a.test", "/title1.html")));
++  const GURL closed = Page("b.test", "/title2.html");
++  ASSERT_TRUE(AddTabAtIndex(1, closed, ui::PAGE_TRANSITION_TYPED));
++  ToastController* const toasts = ToastController::From(browser());
++  ASSERT_TRUE(toasts);
++  chrome::ExecuteCommand(browser(), IDC_CLOSE_TAB);
++  ASSERT_TRUE(base::test::RunUntil([&] {
++    return toasts->GetCurrentToastId() == ToastId::kSoraTabClosed;
++  }));
++  EXPECT_EQ(1, model()->count());
++  chrome::RestoreTab(browser());
++  EXPECT_TRUE(base::test::RunUntil([&] { return model()->count() == 2; }));
++  EXPECT_EQ(closed, active()->GetVisibleURL());
++}
++
++// The page's loading only shows over it in compact mode.
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, LoadBarShowsInCompactMode) {
++  ASSERT_TRUE(
++      ui_test_utils::NavigateToURL(browser(), Page("a.test", "/title1.html")));
++  SoraLoadBar* const bar =
++      browser_view()->GetContentsContainerViewFor(active())->sora_load_bar();
++  ASSERT_TRUE(bar);
++  const auto load_slowly = [&] {
++    browser()->OpenURL(
++        content::OpenURLParams(Page("a.test", "/slow?3"), content::Referrer(),
++                               WindowOpenDisposition::kCurrentTab,
++                               ui::PAGE_TRANSITION_TYPED, false),
++        {});
++  };
++  prefs()->SetBoolean(prefs::kSoraCompactModeEnabled, true);
++  load_slowly();
++  EXPECT_TRUE(base::test::RunUntil([&] { return bar->GetVisible(); }));
++  EXPECT_TRUE(base::test::RunUntil([&] { return !bar->GetVisible(); }));
++  prefs()->SetBoolean(prefs::kSoraCompactModeEnabled, false);
++  load_slowly();
++  EXPECT_FALSE(bar->GetVisible());
++  EXPECT_TRUE(content::WaitForLoadStop(active()));
++  EXPECT_FALSE(bar->GetVisible());
++}
++
++// A tab keeps the name that the user gave it, also after closing it.
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, RenamedTabKeepsItsName) {
++  ASSERT_TRUE(
++      ui_test_utils::NavigateToURL(browser(), Page("a.test", "/title1.html")));
++  AddTypedTab(Page("b.test", "/title2.html"));
++  const auto title = [&] {
++    return TabUIHelper::From(model()->GetActiveTab())->GetTitle();
++  };
++  TabUIHelper::From(model()->GetActiveTab())->SetSoraName(u"Invoices");
++  EXPECT_EQ(u"Invoices", title());
++  ASSERT_TRUE(ui_test_utils::NavigateToURL(browser(),
++                                           Page("b.test", "/title3.html")));
++  EXPECT_EQ(u"Invoices", title());
++
++  chrome::ExecuteCommand(browser(), IDC_CLOSE_TAB);
++  ASSERT_TRUE(base::test::RunUntil([&] { return model()->count() == 1; }));
++  chrome::RestoreTab(browser());
++  ASSERT_TRUE(base::test::RunUntil([&] { return model()->count() == 2; }));
++  EXPECT_EQ(u"Invoices", title());
++
++  TabUIHelper::From(model()->GetActiveTab())->SetSoraName(std::u16string());
++  EXPECT_NE(u"Invoices", title());
++}
++
++// The media of a tab that isn't in sight can be paused from the sidebar.
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, MediaBarControlsAnotherTab) {
++  ASSERT_TRUE(
++      ui_test_utils::NavigateToURL(browser(), Page("a.test", "/title1.html")));
++  content::WebContents* const player = active();
++  // Ten seconds of silence: shorter sounds have no controls.
++  ASSERT_TRUE(content::ExecJs(player, R"((async () => {
++    const rate = 8000, size = rate * 10;
++    const view = new DataView(new ArrayBuffer(44 + size));
++    const text = (at, s) => {
++      for (let i = 0; i < s.length; i++) view.setUint8(at + i, s.charCodeAt(i));
++    };
++    text(0, 'RIFF'); view.setUint32(4, 36 + size, true); text(8, 'WAVEfmt ');
++    view.setUint32(16, 16, true); view.setUint16(20, 1, true);
++    view.setUint16(22, 1, true); view.setUint32(24, rate, true);
++    view.setUint32(28, rate, true); view.setUint16(32, 1, true);
++    view.setUint16(34, 8, true); text(36, 'data');
++    view.setUint32(40, size, true);
++    for (let i = 0; i < size; i++) view.setUint8(44 + i, 128);
++    window.audio = new Audio(URL.createObjectURL(new Blob([view])));
++    audio.loop = true;
++    await audio.play();
++  })())"));
++  auto* const bar = static_cast<SoraMediaBar*>(
++      FindView(browser_view()->vertical_tab_strip_region_view_for_testing(),
++               [](views::View* view) {
++                 return views::IsViewClass<SoraMediaBar>(view);
++               }));
++  ASSERT_TRUE(bar);
++  EXPECT_FALSE(bar->controlled());
++
++  AddTypedTab(Page("b.test", "/title2.html"));
++  ASSERT_TRUE(
++      base::test::RunUntil([&] { return bar->controlled() == player; }));
++  EXPECT_TRUE(bar->GetVisible());
++  views::test::ButtonTestApi(bar->play_button())
++      .NotifyClick(ui::KeyEvent(ui::EventType::kKeyPressed, ui::VKEY_RETURN,
++                                ui::DomCode::ENTER, 0));
++  EXPECT_TRUE(base::test::RunUntil(
++      [&] { return content::EvalJs(player, "audio.paused").ExtractBool(); }));
++
++  views::test::ButtonTestApi(bar->title_button())
++      .NotifyClick(ui::KeyEvent(ui::EventType::kKeyPressed, ui::VKEY_RETURN,
++                                ui::DomCode::ENTER, 0));
++  EXPECT_EQ(player, active());
++  EXPECT_FALSE(bar->controlled());
++}
++
++// A link from another app opens in a small window that can become a tab.
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, LittleWindowBecomesATab) {
++  const GURL url = Page("a.test", "/title1.html");
++  Profile* const profile = browser()->GetProfile();
++  EXPECT_FALSE(sora::ShouldOpenInLittleWindow(profile, url));
++  prefs()->SetBoolean(sora::kLittleWindowEnabled, true);
++  EXPECT_TRUE(sora::ShouldOpenInLittleWindow(profile, url));
++  EXPECT_FALSE(sora::ShouldOpenInLittleWindow(
++      profile, GURL("chrome://settings")));
++
++  base::CommandLine command_line(base::CommandLine::NO_PROGRAM);
++  command_line.AppendArg(url.spec());
++  StartupBrowserCreatorImpl launch(base::FilePath(), command_line,
++                                   chrome::startup::IsFirstRun::kNo);
++  BrowserWindowInterface* const little = launch.OpenURLsInBrowser(
++      browser(), chrome::startup::IsProcessStartup::kNo, {url});
++  ASSERT_TRUE(little);
++  ASSERT_NE(browser(), little);
++  EXPECT_TRUE(sora::IsLittleWindow(little));
++  EXPECT_FALSE(sora::IsLittleWindow(browser()));
++  EXPECT_EQ(1, model()->count());
++
++  content::WebContents* const page =
++      little->GetTabStripModel()->GetActiveWebContents();
++  EXPECT_TRUE(content::WaitForLoadStop(page));
++  sora::MoveLittleWindowToTab(little);
++  EXPECT_EQ(2, model()->count());
++  EXPECT_EQ(page, active());
++  EXPECT_EQ(url, active()->GetLastCommittedURL());
++}
++
++// One search over the history, the bookmarks and the downloads.
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, LibrarySearches) {
++  ui_test_utils::WaitForHistoryToLoad(HistoryServiceFactory::GetForProfile(
++      browser()->GetProfile(), ServiceAccessType::EXPLICIT_ACCESS));
++  ASSERT_TRUE(
++      ui_test_utils::NavigateToURL(browser(), Page("a.test", "/title2.html")));
++  ASSERT_TRUE(
++      ui_test_utils::NavigateToURL(browser(), Page("a.test", "/title3.html")));
++  chrome::ExecuteCommand(browser(), IDC_SORA_LIBRARY);
++  SoraLibraryView* const library = SoraLibraryView::GetOpen();
++  ASSERT_TRUE(library);
++  EXPECT_TRUE(base::test::RunUntil(
++      [&] { return library->history()->children().size() == 2u; }));
++
++  library->search()->SetText(u"More Awesomeness");
++  library->ContentsChanged(library->search(), u"More Awesomeness");
++  EXPECT_TRUE(base::test::RunUntil(
++      [&] { return library->history()->children().size() == 1u; }));
++  EXPECT_FALSE(library->downloads()->parent()->GetVisible());
++
++  chrome::ExecuteCommand(browser(), IDC_SORA_LIBRARY);
++  EXPECT_FALSE(SoraLibraryView::GetOpen());
++}
++
++// Translating asks before it downloads anything.
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, TranslationAsksBeforeDownloading) {
++  ASSERT_TRUE(
++      ui_test_utils::NavigateToURL(browser(), Page("a.test", "/title1.html")));
++  ASSERT_TRUE(content::ExecJs(
++      active(), "document.documentElement.lang = 'de'; document.title = ''"));
++  chrome::ExecuteCommand(browser(), IDC_SORA_TRANSLATE);
++  auto* const translator =
++      sora::translate::PageTranslator::FromWebContents(active());
++  ASSERT_TRUE(translator);
++  using Message = sora::translate::PageTranslator::Message;
++  EXPECT_TRUE(base::test::RunUntil(
++      [&] { return translator->message() != Message::kNone; }));
++  EXPECT_EQ(Message::kAskToDownload, translator->message());
++  ASSERT_TRUE(
++      ui_test_utils::NavigateToURL(browser(), Page("b.test", "/title2.html")));
++  EXPECT_EQ(Message::kNone, translator->message());
++}
++
++class SoraChatsBrowserTest : public SoraBrowserTest {
++ public:
++  void SetUpOnMainThread() override {
++    SoraBrowserTest::SetUpOnMainThread();
++    embedded_https_test_server().SetCertHostnames({"chat.test", "other.test"});
++    embedded_https_test_server().RegisterRequestHandler(base::BindRepeating(
++        [](const net::test_server::HttpRequest& request)
++            -> std::unique_ptr<net::test_server::HttpResponse> {
++          auto response =
++              std::make_unique<net::test_server::BasicHttpResponse>();
++          response->set_content_type("text/html");
++          if (request.relative_url == "/chat") {
++            response->set_content(
++                "<form onsubmit='window.sent = true; return false'>"
++                "<input><textarea rows=5 cols=30></textarea></form>");
++          } else if (request.relative_url == "/empty") {
++            response->set_content("<p>Sign in</p>");
++          } else {
++            return nullptr;
++          }
++          return response;
++        }));
++    ASSERT_TRUE(embedded_https_test_server().Start());
++  }
++
++ protected:
++  // Adds a chat with that page and picks it.
++  std::string PickChat(const std::string& path) {
++    base::ListValue chats;
++    chats.Append(base::DictValue()
++                     .Set("name", "Test")
++                     .Set("url", embedded_https_test_server()
++                                     .GetURL("chat.test", path)
++                                     .spec()));
++    prefs()->SetList("sora.chats.custom", std::move(chats));
++    const std::string id = sora::chats::GetChats(*prefs()).back().id;
++    prefs()->SetString(sora::chats::kLastPref, id);
++    return id;
++  }
++  SoraChatsPanel* panel() { return SoraChatsPanel::Get(browser()); }
++};
++
++// Nothing loads before the user picks a chat.
++IN_PROC_BROWSER_TEST_F(SoraChatsBrowserTest, AsksWhichChatFirst) {
++  chrome::ExecuteCommand(browser(), IDC_SORA_CHATS);
++  ASSERT_TRUE(ChildWidget("SoraChats"));
++  EXPECT_FALSE(panel()->web_contents());
++  chrome::ExecuteCommand(browser(), IDC_SORA_CHATS);
++  EXPECT_FALSE(ChildWidget("SoraChats"));
++}
++
++IN_PROC_BROWSER_TEST_F(SoraChatsBrowserTest, NoPanelInPrivateWindows) {
++  EXPECT_TRUE(chrome::IsCommandEnabled(browser(), IDC_SORA_CHATS));
++  EXPECT_FALSE(
++      chrome::IsCommandEnabled(CreateIncognitoBrowser(), IDC_SORA_CHATS));
++}
++
++// The text goes to the chat's field and waits there for the user.
++IN_PROC_BROWSER_TEST_F(SoraChatsBrowserTest, SentTextIsNotSubmitted) {
++  PickChat("/chat");
++  sora::ChatsHost::Get()->Send(browser(), u"Explain this: \"a\"\nb");
++  ASSERT_TRUE(panel()->web_contents());
++  EXPECT_TRUE(base::test::RunUntil([&] {
++    return content::EvalJs(panel()->web_contents(),
++                           "document.querySelector('textarea')?.value ?? ''")
++               .ExtractString() == "Explain this: \"a\"\nb";
++  }));
++  EXPECT_EQ(false, content::EvalJs(panel()->web_contents(), "!!window.sent"));
++  EXPECT_FALSE(panel()->IsShowingNotice());
++}
++
++// With no field to put it in, or at another site, it offers to copy the text.
++IN_PROC_BROWSER_TEST_F(SoraChatsBrowserTest, OffersToCopyWithoutAField) {
++  PickChat("/empty");
++  sora::ChatsHost::Get()->Send(browser(), u"Hello");
++  EXPECT_TRUE(
++      base::test::RunUntil([&] { return panel()->IsShowingNotice(); }));
++}
++
++IN_PROC_BROWSER_TEST_F(SoraChatsBrowserTest, OtherSitesDontGetTheText) {
++  PickChat("/chat");
++  chrome::ExecuteCommand(browser(), IDC_SORA_CHATS);
++  content::WebContents* const chat = panel()->web_contents();
++  ASSERT_TRUE(chat);
++  EXPECT_TRUE(content::WaitForLoadStop(chat));
++  ASSERT_TRUE(content::NavigateToURL(
++      chat, embedded_https_test_server().GetURL("other.test", "/chat")));
++  sora::ChatsHost::Get()->Send(browser(), u"Hello");
++  EXPECT_TRUE(
++      base::test::RunUntil([&] { return panel()->IsShowingNotice(); }));
++  EXPECT_EQ("",
++            content::EvalJs(chat, "document.querySelector('textarea').value"));
++}
++
++// A chat has cookies of its own, and clearing them leaves the browser's alone.
++IN_PROC_BROWSER_TEST_F(SoraChatsBrowserTest, SessionIsApartAndCanBeCleared) {
++  const std::string id = PickChat("/chat");
++  const GURL url = embedded_https_test_server().GetURL("chat.test", "/chat");
++  ASSERT_TRUE(ui_test_utils::NavigateToURL(browser(), url));
++  ASSERT_TRUE(content::ExecJs(
++      active(), "document.cookie = 'who=browser; max-age=3600'"));
++  chrome::ExecuteCommand(browser(), IDC_SORA_CHATS);
++  ASSERT_TRUE(content::WaitForLoadStop(panel()->web_contents()));
++  EXPECT_EQ("", content::EvalJs(panel()->web_contents(), "document.cookie"));
++  ASSERT_TRUE(content::ExecJs(panel()->web_contents(),
++                              "document.cookie = 'who=chat; max-age=3600'"));
++
++  base::test::TestFuture<void> cleared;
++  panel()->ClearChatData(id, cleared.GetCallback());
++  ASSERT_TRUE(cleared.Wait());
++  panel()->ShowChat(id);
++  ASSERT_TRUE(content::WaitForLoadStop(panel()->web_contents()));
++  EXPECT_EQ("", content::EvalJs(panel()->web_contents(), "document.cookie"));
++  EXPECT_EQ("who=browser", content::EvalJs(active(), "document.cookie"));
++}
++
++// Signing in with a popup needs the chat's session in it.
++IN_PROC_BROWSER_TEST_F(SoraChatsBrowserTest, PopupsKeepTheSession) {
++  PickChat("/chat");
++  chrome::ExecuteCommand(browser(), IDC_SORA_CHATS);
++  content::WebContents* const chat = panel()->web_contents();
++  ASSERT_TRUE(content::WaitForLoadStop(chat));
++  ui_test_utils::AllBrowserTabAddedWaiter waiter;
++  ASSERT_TRUE(content::ExecJs(
++      chat, "window.popup = open('/empty', '', 'width=300,height=300'); 0"));
++  content::WebContents* const popup = waiter.Wait();
++  ASSERT_TRUE(popup);
++  EXPECT_EQ(chat->GetPrimaryMainFrame()->GetStoragePartition(),
++            popup->GetPrimaryMainFrame()->GetStoragePartition());
++}
++
+ // kAIri sends nothing before the user allows it.
+ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, KairiAsksBeforeFirstUse) {
+   ASSERT_FALSE(prefs()->GetBoolean(prefs::kSoraKairiEnabled));
+@@ -825,6 +1268,51 @@ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, KairiAsksBeforeFirstUse) {
+   chrome::ExecuteCommand(browser(), IDC_SORA_KAIRI);
+ }
+ 
++// The bar grows to what it shows, however late that comes: with a selection,
++// the question before the first use used to stay cut at one line.
++IN_PROC_BROWSER_TEST_F(SoraBrowserTest, KairiGrowsToFit) {
++  ASSERT_TRUE(
++      ui_test_utils::NavigateToURL(browser(), Page("a.test", "/title1.html")));
++  active()->GetRenderViewHost()->GetWidget()->Focus();
++  ASSERT_TRUE(content::ExecJs(active(), "document.body.textContent = 'text'"));
++  active()->SelectAll();
++  ASSERT_TRUE(base::test::RunUntil([&] {
++    return active()->GetRenderWidgetHostView()->GetSelectedText() == u"text";
++  }));
++  ASSERT_TRUE(chrome::ExecuteCommand(browser(), IDC_SORA_KAIRI));
++  ASSERT_TRUE(
++      base::test::RunUntil([&] { return WidgetContents("SoraKairi"); }));
++  content::WebContents* const kairi = WidgetContents("SoraKairi");
++  EXPECT_TRUE(content::WaitForLoadStop(kairi));
++  const auto is_true = [&](const std::string& script) {
++    return content::EvalJs(kairi,
++                           "const root = document.querySelector("
++                           "'sora-kairi-app')?.shadowRoot;" +
++                               script,
++                           content::EXECUTE_SCRIPT_DEFAULT_OPTIONS,
++                           /*world_id=*/1) == true;
++  };
++  EXPECT_TRUE(base::test::RunUntil([&] {
++    return is_true(
++        "const button = root?.querySelector('#consent');"
++        "!!button && button.getBoundingClientRect().bottom <= innerHeight &&"
++        "    root.querySelector('strong').getBoundingClientRect().top >= 0");
++  }));
++  // More than the bar has room for, with the bar open.
++  base::ListValue tabs;
++  for (int i = 0; i < 20; ++i) {
++    tabs.Append(base::DictValue()
++                    .Set("id", i)
++                    .Set("title", "Tab")
++                    .Set("url", "https://a.test/"));
++  }
++  kairi->GetWebUI()->CallJavascriptFunctionUnsafe(
++      "cr.webUIListenerCallback", base::Value("kairi-agent-tabs"), tabs);
++  EXPECT_TRUE(
++      base::test::RunUntil([&] { return is_true("innerHeight > 200"); }));
++  chrome::ExecuteCommand(browser(), IDC_SORA_KAIRI);
++}
++
+ // The welcome page's switches start where the preferences are, and change them.
+ IN_PROC_BROWSER_TEST_F(SoraBrowserTest, WelcomeAsksBeforeUsingServices) {
+   ASSERT_TRUE(
+diff --git a/chrome/browser/sora/sora_translate_unittest.cc b/chrome/browser/sora/sora_translate_unittest.cc
+--- /dev/null
++++ b/chrome/browser/sora/sora_translate_unittest.cc
+@@ -0,0 +1,100 @@
++// Copyright 2026 The Sora Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include <set>
++#include <string>
++#include <tuple>
++
++#include "base/files/file_path.h"
++#include "base/files/file_util.h"
++#include "base/files/scoped_temp_dir.h"
++#include "base/test/task_environment.h"
++#include "base/test/test_future.h"
++#include "chrome/browser/sora/translate/sora_translate_catalog.h"
++#include "chrome/browser/sora/translate/sora_translate_models.h"
++#include "testing/gmock/include/gmock/gmock.h"
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace sora::translate {
++namespace {
++
++using ::testing::ElementsAre;
++using ::testing::IsEmpty;
++
++TEST(SoraTranslateCatalogTest, FindsTheModels) {
++  EXPECT_THAT(FindPairs("en", "pt"), ElementsAre(LanguagePair("en", "pt")));
++  EXPECT_THAT(FindPairs("de", "pt"), ElementsAre(LanguagePair("de", "en"),
++                                                 LanguagePair("en", "pt")));
++  EXPECT_THAT(FindPairs("pt", "pt"), IsEmpty());
++  EXPECT_THAT(FindPairs("", "pt"), IsEmpty());
++  EXPECT_THAT(FindPairs("xx", "pt"), IsEmpty());
++}
++
++TEST(SoraTranslateCatalogTest, UnderstandsTheTags) {
++  EXPECT_EQ("pt", NormalizeLanguage("pt-BR"));
++  EXPECT_EQ("en", NormalizeLanguage("en_US"));
++  EXPECT_EQ("zh", NormalizeLanguage("zh-CN"));
++  EXPECT_EQ("zh_hant", NormalizeLanguage("zh-TW"));
++  EXPECT_EQ("he", NormalizeLanguage("iw"));
++  EXPECT_EQ("", NormalizeLanguage(""));
++}
++
++TEST(SoraTranslateCatalogTest, EveryModelIsComplete) {
++  std::set<std::tuple<std::string, std::string>> pairs;
++  std::set<std::tuple<std::string, std::string, std::string>> files;
++  for (const ModelFile& file : GetModelFiles()) {
++    EXPECT_EQ(64u, std::string(file.sha256).size());
++    EXPECT_GT(file.size, 0);
++    EXPECT_TRUE(files.emplace(file.from, file.to, file.name).second);
++    pairs.emplace(file.from, file.to);
++  }
++  for (const auto& [from, to] : pairs) {
++    EXPECT_TRUE(files.contains({from, to, "model"}));
++    EXPECT_TRUE(files.contains({from, to, "lexicalShortlist"}));
++    EXPECT_TRUE(files.contains({from, to, "vocab"}) ||
++                (files.contains({from, to, "srcVocab"}) &&
++                 files.contains({from, to, "trgVocab"})));
++  }
++}
++
++TEST(SoraTranslateModelsTest, OnlyServesTheCatalog) {
++  const base::FilePath dir(FILE_PATH_LITERAL("models"));
++  EXPECT_FALSE(GetModelPath(dir, "en-pt/model").empty());
++  EXPECT_TRUE(GetModelPath(dir, "en-pt/../../Login Data").empty());
++  EXPECT_TRUE(GetModelPath(dir, "../model").empty());
++  EXPECT_TRUE(GetModelPath(dir, "").empty());
++}
++
++// A file that isn't the one in the catalog is never kept.
++TEST(SoraTranslateModelsTest, ChecksTheHash) {
++  base::ScopedTempDir dir;
++  ASSERT_TRUE(dir.CreateUniqueTempDir());
++  const base::FilePath downloaded = dir.GetPath().AppendASCII("download");
++  const base::FilePath target = dir.GetPath().AppendASCII("en-pt/model.gz");
++  constexpr char kHash[] =
++      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
++
++  ASSERT_TRUE(base::WriteFile(downloaded, "abd"));
++  EXPECT_FALSE(SaveModelFile(downloaded, target, kHash));
++  EXPECT_FALSE(base::PathExists(downloaded));
++  EXPECT_FALSE(base::PathExists(target));
++
++  ASSERT_TRUE(base::WriteFile(downloaded, "abc"));
++  EXPECT_TRUE(SaveModelFile(downloaded, target, kHash));
++  EXPECT_FALSE(base::PathExists(downloaded));
++  EXPECT_TRUE(base::PathExists(target));
++}
++
++TEST(SoraTranslateModelsTest, KnowsWhatIsMissing) {
++  base::test::TaskEnvironment environment;
++  base::ScopedTempDir dir;
++  ASSERT_TRUE(dir.CreateUniqueTempDir());
++  base::test::TestFuture<int64_t> missing;
++  ModelDownloader::GetMissingSize(dir.GetPath(), {{"en", "pt"}},
++                                  missing.GetCallback());
++  EXPECT_GT(missing.Get(), 1'000'000);
++}
++
++}  // namespace
++}  // namespace sora::translate
