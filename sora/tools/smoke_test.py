@@ -110,11 +110,26 @@ def fetch(call, url):
                      '.then(() => done("loaded"), () => done("blocked"))', 'async')
 
 
+def on_site(call, site, script):
+    """Runs the script in the site. A new profile may still be showing its new tab page."""
+    def check():
+        nonlocal result
+        call('POST', '/url', {'url': site})
+        there, result = run(call, f'return location.href === {json.dumps(site)} ?'
+                                  f'[true, (() => {{ {script} }})()] : [false, null]')
+        return there
+
+    result = None
+    wait_for('the site opens', check)
+    return result
+
+
 def check_browser(call, site, kept):
-    call('POST', '/url', {'url': site})
+    value = on_site(call, site, 'return localStorage.kept')
     if kept:
-        wait_for('the profile survived the update',
-                 lambda: run(call, 'return localStorage.kept') == 'yes', 5)
+        if value != 'yes':
+            sys.exit(f'FAILED  the profile survived the update: {value}')
+        print('ok      the profile survived the update')
     wait_for('pages run scripts', lambda: run(
         call, 'i.value = "a" + 1; return document.title + i.value') == 'smokea1')
     wait_for('https works', lambda: fetch(call, 'https://example.com/') == 'loaded')
@@ -206,8 +221,7 @@ def main():
             install(args.previous)
             with browser(args.driver, exe, profile, args.headless) as (version, call):
                 print(f'previous version {version}')
-                call('POST', '/url', {'url': site})
-                run(call, 'localStorage.kept = "yes"')
+                on_site(call, site, 'localStorage.kept = "yes"')
                 time.sleep(5)  # It reaches the disk a little later.
         if args.installer:
             install(args.installer)
